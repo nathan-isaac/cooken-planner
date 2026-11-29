@@ -6,23 +6,25 @@ export function MacroBar({ split, target }: { split: MacroSplit; target?: MacroS
   const empty = split.protein + split.carbs + split.fat === 0;
   return (
     <div
-      className="macro-bar"
+      className="relative flex h-2 min-w-15 flex-1 overflow-visible rounded bg-surface-2"
       role="img"
       aria-label={`Protein ${pct(split.protein)}, carbs ${pct(split.carbs)}, fat ${pct(split.fat)}`}
     >
       {!empty && (
         <>
-          <span className="seg protein" style={{ width: pct(split.protein) }} />
-          <span className="seg carbs" style={{ width: pct(split.carbs) }} />
-          <span className="seg fat" style={{ width: pct(split.fat) }} />
+          <span className="rounded-l bg-protein" style={{ width: pct(split.protein) }} />
+          <span className="bg-carbs" style={{ width: pct(split.carbs) }} />
+          <span className="rounded-r bg-fat" style={{ width: pct(split.fat) }} />
         </>
       )}
-      {target && (
-        <>
-          <i className="tick" style={{ left: pct(target.protein) }} />
-          <i className="tick" style={{ left: pct(target.protein + target.carbs) }} />
-        </>
-      )}
+      {target &&
+        [target.protein, target.protein + target.carbs].map((at) => (
+          <i
+            key={at}
+            className="absolute -inset-y-[3px] -ml-px w-0.5 rounded-xs bg-ink"
+            style={{ left: pct(at) }}
+          />
+        ))}
     </div>
   );
 }

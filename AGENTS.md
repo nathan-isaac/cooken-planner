@@ -10,7 +10,7 @@ Plans the user's weekly meals from their ingredients, rules and meal list.
 
 ## Layout
 
-- `apps/planner` - the web UI (React, Vite+).
+- `apps/planner` - the web UI (React, Tailwind CSS v4, Vite+).
 - `packages/plan` - pure planning logic: nutrition math, rules, auto-fill. Unit-tested.
 - `packages/plan/data` - nutrition table (per 100 g, source per item) and meal templates.
 

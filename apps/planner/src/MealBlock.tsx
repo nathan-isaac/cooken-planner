@@ -47,20 +47,23 @@ export function MealBlock({ slot, meal, report, target, onChange }: Props) {
   };
 
   return (
-    <section className={`meal ${slot}`} aria-label={SLOT_LABEL[slot]}>
-      <header className="meal-head">
-        <label className="slot-label" htmlFor={`${id}-meal`}>
+    <section className="grid gap-2 border-b border-line px-3.5 py-3" aria-label={SLOT_LABEL[slot]}>
+      <header className="flex items-baseline justify-between">
+        <label
+          className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase"
+          htmlFor={`${id}-meal`}
+        >
           {SLOT_LABEL[slot]}
         </label>
         {meal && report && (
-          <span className="meal-kcal">
-            {kcal(report.totals.kcal)} <small>kcal</small>
+          <span className="font-semibold">
+            {kcal(report.totals.kcal)} <small className="font-normal text-muted">kcal</small>
           </span>
         )}
       </header>
       <select
         id={`${id}-meal`}
-        className="meal-select"
+        className="w-full cursor-pointer rounded-lg border border-line bg-surface px-2.5 py-[7px] font-display text-[15.5px] font-medium"
         value={meal?.template ?? ""}
         onChange={(e) => choose(e.target.value)}
         title={template?.note}
@@ -75,21 +78,24 @@ export function MealBlock({ slot, meal, report, target, onChange }: Props) {
 
       {meal && report && (
         <>
-          <div className="meal-macros">
+          <div className="flex items-center gap-2.5">
             <MacroBar split={report.split} target={target.split} />
-            <span className="meal-ratio">{ratio(report.split)}</span>
+            <span className="text-xs whitespace-nowrap text-muted">{ratio(report.split)}</span>
           </div>
-          <table className="items">
+          <table className="w-full border-collapse text-[13px]">
             <tbody>
               {meal.items.map((p, i) => {
                 const ing = TABLE.get(p.ingredient);
                 const itemKcal = ((ing?.per100g.kcal ?? 0) * p.grams) / 100;
                 return (
                   <tr key={`${p.ingredient}-${i}`}>
-                    <td className="item-name" title={ing?.source.description}>
+                    <td
+                      className="w-full max-w-0 truncate py-0.5 pr-2"
+                      title={ing?.source.description}
+                    >
                       {ing?.name ?? p.ingredient}
                     </td>
-                    <td className="item-grams">
+                    <td className="py-0.5 whitespace-nowrap">
                       <input
                         id={`${id}-g-${i}`}
                         aria-label={`${ing?.name ?? p.ingredient} grams`}
@@ -99,14 +105,15 @@ export function MealBlock({ slot, meal, report, target, onChange }: Props) {
                         step={1}
                         value={p.grams}
                         onChange={(e) => setGrams(i, Math.max(0, Number(e.target.value) || 0))}
+                        className="w-[58px] rounded-md border border-transparent bg-surface-2 px-1.5 py-0.5 text-right hover:border-line focus:border-line"
                       />
-                      <span className="unit">g</span>
+                      <span className="ml-[3px] text-muted">g</span>
                     </td>
-                    <td className="item-kcal">{kcal(itemKcal)}</td>
-                    <td className="item-remove">
+                    <td className="min-w-10 py-0.5 pl-2 text-right text-muted">{kcal(itemKcal)}</td>
+                    <td className="py-0.5">
                       <button
                         type="button"
-                        className="icon-btn"
+                        className="size-[22px] cursor-pointer rounded-md text-base leading-none text-muted hover:bg-fail-bg hover:text-fail"
                         aria-label={`Remove ${ing?.name ?? p.ingredient}`}
                         onClick={() => remove(i)}
                       >
@@ -118,10 +125,10 @@ export function MealBlock({ slot, meal, report, target, onChange }: Props) {
               })}
             </tbody>
           </table>
-          <div className="meal-actions">
+          <div className="flex gap-2">
             <select
               id={`${id}-add`}
-              className="add-select"
+              className="w-full min-w-0 flex-1 cursor-pointer rounded-lg border border-line bg-surface px-2.5 py-[7px] text-[13px] text-muted"
               aria-label="Add ingredient"
               value=""
               onChange={(e) => addIngredient(e.target.value)}
@@ -135,7 +142,7 @@ export function MealBlock({ slot, meal, report, target, onChange }: Props) {
             </select>
             <button
               type="button"
-              className="ghost-btn"
+              className="flex-none cursor-pointer rounded-lg border border-line px-2.5 py-1.5 text-[13px] font-medium hover:border-accent hover:text-accent"
               title="Rescale these ingredients to the meal target"
               onClick={() => onChange(refitMeal(meal, template, target, TABLE))}
             >

@@ -26,11 +26,20 @@ export function DayCard({ day, plan, report, targets, onChange }: Props) {
   const allPass = report.checks.every((c) => c.pass);
   const check = (id: string) => report.checks.find((c) => c.id === id);
   return (
-    <article className={`day ${allPass ? "pass" : "fail"}`} aria-labelledby={`day-${day}`}>
-      <header className="day-head">
-        <h3 id={`day-${day}`}>{DAY_NAMES[day]}</h3>
-        <span className="day-kcal">
-          {kcal(report.totals.kcal)} <small>kcal</small>
+    <article
+      className="grid min-w-0 snap-start overflow-hidden rounded-[10px] border border-line bg-surface"
+      aria-labelledby={`day-${day}`}
+    >
+      <header
+        className={`flex items-baseline justify-between border-b-[3px] px-3.5 pt-3 pb-2.5 ${
+          allPass ? "border-pass" : "border-fail"
+        }`}
+      >
+        <h3 id={`day-${day}`} className="text-lg font-bold">
+          {DAY_NAMES[day]}
+        </h3>
+        <span className="font-semibold">
+          {kcal(report.totals.kcal)} <small className="font-normal text-muted">kcal</small>
         </span>
       </header>
 
@@ -45,42 +54,42 @@ export function DayCard({ day, plan, report, targets, onChange }: Props) {
         />
       ))}
 
-      <footer className="day-totals">
-        <div className="totals-macros">
+      <footer className="grid gap-2.5 bg-surface-2 px-3.5 pt-3 pb-3.5">
+        <div className="flex items-center gap-2.5">
           <MacroBar split={report.split} target={TARGETS.macros} />
-          <span className="meal-ratio">{ratio(report.split)}</span>
+          <span className="text-xs whitespace-nowrap text-muted">{ratio(report.split)}</span>
         </div>
-        <dl className="totals-grid">
+        <dl className="grid grid-cols-3 gap-x-2.5 gap-y-1.5">
           <div>
-            <dt>Protein</dt>
-            <dd>{grams(report.totals.protein)}</dd>
+            <dt className="text-[11px] tracking-[0.06em] text-muted uppercase">Protein</dt>
+            <dd className="font-semibold">{grams(report.totals.protein)}</dd>
           </div>
           <div>
-            <dt>Carbs</dt>
-            <dd>{grams(report.totals.carbs)}</dd>
+            <dt className="text-[11px] tracking-[0.06em] text-muted uppercase">Carbs</dt>
+            <dd className="font-semibold">{grams(report.totals.carbs)}</dd>
           </div>
           <div>
-            <dt>Fat</dt>
-            <dd>{grams(report.totals.fat)}</dd>
+            <dt className="text-[11px] tracking-[0.06em] text-muted uppercase">Fat</dt>
+            <dd className="font-semibold">{grams(report.totals.fat)}</dd>
           </div>
           <div>
-            <dt>Fiber</dt>
-            <dd>{grams(report.totals.fiber)}</dd>
+            <dt className="text-[11px] tracking-[0.06em] text-muted uppercase">Fiber</dt>
+            <dd className="font-semibold">{grams(report.totals.fiber)}</dd>
           </div>
           <div>
-            <dt>Veg</dt>
-            <dd>{grams(report.vegetables)}</dd>
+            <dt className="text-[11px] tracking-[0.06em] text-muted uppercase">Veg</dt>
+            <dd className="font-semibold">{grams(report.vegetables)}</dd>
           </div>
           <div>
-            <dt>Walnuts</dt>
-            <dd>{grams(report.walnuts)}</dd>
+            <dt className="text-[11px] tracking-[0.06em] text-muted uppercase">Walnuts</dt>
+            <dd className="font-semibold">{grams(report.walnuts)}</dd>
           </div>
         </dl>
-        <ul className="day-checks">
+        <ul className="grid gap-1 text-[12.5px]">
           {(["kcal", "macros", "fiber-veg", "walnuts"] as const).map((id) => {
             const c = check(id);
             return c ? (
-              <li key={id} title={c.detail}>
+              <li key={id} title={c.detail} className="flex items-center gap-2">
                 <Status pass={c.pass} />
                 <span>{c.label}</span>
               </li>

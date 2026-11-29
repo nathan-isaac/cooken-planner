@@ -28,3 +28,11 @@ For now: a specific app to plan the user's meals from this data
 - "Same kcal / ratio" tolerance: within 20 kcal and 2 percentage points per macro.
 - Daily macro tolerance: within 2 percentage points of 30/30/40.
 - Nutrition values per 100 g from USDA FoodData Central unless noted per item.
+- Breakfast target 750 kcal at 27/23/50; lunch completes the day (1025 kcal, ~32/35/33) and carries
+  the fiber (beans). Auto-fill only offers weeks that pass every rule.
+
+## Tech
+
+- pnpm monorepo, Vite+ (`vp`), TypeScript 7, React 19.
+- Styling: Tailwind CSS v4 via `@tailwindcss/vite` (user's choice, 2026-11-28). Palette tokens are CSS
+  variables in `apps/planner/src/style.css` (light + dark), exposed to utilities with `@theme inline`.
