@@ -576,6 +576,9 @@
       "fat": 0.5,
       "fiber": 2.8
     },
+    "units": {
+      "tbsp": 1
+    },
     "source": {
       "name": "USDA FDC (SR Legacy)",
       "fdcId": 169997,
@@ -665,6 +668,9 @@
       "fat": 0.6,
       "fiber": 1.6
     },
+    "units": {
+      "tbsp": 2.7
+    },
     "source": {
       "name": "USDA FDC (SR Legacy)",
       "fdcId": 172232,
@@ -681,6 +687,9 @@
       "carbs": 7,
       "fat": 1.1,
       "fiber": 2.1
+    },
+    "units": {
+      "tbsp": 0.6
     },
     "source": {
       "name": "USDA FDC (SR Legacy)",

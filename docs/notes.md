@@ -38,6 +38,15 @@ For now: a specific app to plan the user's meals from this data
 - Meals come from the user's breakfast and lunch lists, adjusted to fit the criteria.
 - Ingredients come from the user's organic ingredient list (not all have to be used).
 
+## UI notes
+
+- 2026-11-28, "+ Add an ingredient" list: "group by macro". Groups are computed from the nutrition
+  table, never hand-tagged: Protein, Carbs, Fat by which macro gives the most of the ingredient's kcal
+  per 100 g (4/4/9 kcal per g), then "Seasonings (near-zero kcal)" for anything whose teaspoon (or
+  tablespoon, when it has no teaspoon) is under 10 kcal: spices, baking powder, salt, fresh herbs,
+  citrus juice, vinegar, soy sauce. Alphabetical within each group. By this rule whole eggs, salmon,
+  sardines, tofu and cheese land under Fat.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).

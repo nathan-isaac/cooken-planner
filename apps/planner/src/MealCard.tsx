@@ -1,9 +1,17 @@
-import { INGREDIENTS, MEALS, TABLE, type Meal, type MealReport, type Slot } from "@cooken/plan";
+import {
+  groupByMacro,
+  INGREDIENTS,
+  MEALS,
+  TABLE,
+  type Meal,
+  type MealReport,
+  type Slot,
+} from "@cooken/plan";
 import { MacroBar } from "./MacroBar.tsx";
 import { grams, kcal, pct, ratio } from "./format.ts";
 
 const SLOT_LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch" };
-const BY_NAME = [...INGREDIENTS].sort((a, b) => a.name.localeCompare(b.name));
+const BY_MACRO = groupByMacro(INGREDIENTS);
 
 function LockIcon({ locked }: { locked: boolean }) {
   return (
@@ -217,10 +225,14 @@ export function MealCard({
                 }
               >
                 <option value="">+ Add an ingredient</option>
-                {BY_NAME.map((ing) => (
-                  <option key={ing.id} value={ing.id}>
-                    {ing.name}
-                  </option>
+                {BY_MACRO.map((g) => (
+                  <optgroup key={g.group} label={g.label}>
+                    {g.ingredients.map((ing) => (
+                      <option key={ing.id} value={ing.id}>
+                        {ing.name}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </>
