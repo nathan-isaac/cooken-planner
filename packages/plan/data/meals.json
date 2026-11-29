@@ -3,9 +3,7 @@
     "id": "protein-shake",
     "name": "Protein shake",
     "slot": "breakfast",
-    "tags": [
-      "shake"
-    ],
+    "tags": ["shake"],
     "note": "protein shake with soy milk or whole milk, flax seeds, nuts and/or protein powder, spices, and maybe a fruit",
     "items": [
       {
