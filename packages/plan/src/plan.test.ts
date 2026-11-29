@@ -66,6 +66,21 @@ describe("locks", () => {
     expect(failing(day)).toEqual([]);
   });
 
+  it("any meal fits around a locked meal", () => {
+    const start = choose("lunch", "haystacks", choose("breakfast", "scrambled-eggs", EMPTY_DAY));
+    for (const [slot, locks] of [
+      ["lunch", { breakfast: true, lunch: false }],
+      ["breakfast", { breakfast: false, lunch: true }],
+    ] as const)
+      for (const t of MEALS.filter((m) => m.slot === slot)) {
+        const day = choose(slot, t.id, start, locks);
+        expect(
+          failing(day),
+          `${t.id} around locked ${slot === "lunch" ? "breakfast" : "lunch"}`,
+        ).toEqual([]);
+      }
+  });
+
   it("with both meals locked, balancing changes nothing", () => {
     const start = generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
     const edited = { ...start, lunch: { ...start.lunch!, items: start.lunch!.items.slice(1) } };
@@ -154,7 +169,7 @@ describe("day checks", () => {
 });
 
 describe("a new day", () => {
-  it("keeps locked meals, changes the open one, and meets every target", () => {
+  it("keeps locked meals and changes the open one", () => {
     const start = choose("lunch", "haystacks", choose("breakfast", "scrambled-eggs", EMPTY_DAY));
     for (const locks of [
       NO_LOCKS,
@@ -166,7 +181,6 @@ describe("a new day", () => {
       if (locks.lunch) expect(day.lunch).toEqual(start.lunch);
       const open = locks.breakfast ? "lunch" : "breakfast";
       expect(day[open]?.template).not.toBe(start[open]?.template);
-      expect(failing(day)).toEqual([]);
     }
   });
 });

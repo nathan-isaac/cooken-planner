@@ -112,7 +112,7 @@ function rows(per: Nutrients[], target: FitTarget): Row[] {
   const share = (m: "protein" | "carbs", p: Nutrients) =>
     (4 * p[m] - target.split[m] * energy(p)) / 100 / k;
   const out: Row[] = [
-    { a: per.map((p) => p.kcal / 100 / k), target: 1, weight: 100 },
+    { a: per.map((p) => p.kcal / 100 / k), target: 1, weight: 400 },
     { a: per.map((p) => share("protein", p)), target: 0, weight: 400 },
     { a: per.map((p) => share("carbs", p)), target: 0, weight: 400 },
   ];

@@ -183,13 +183,13 @@ export function balanceDay(
   const all = parts.flatMap((p) => p.items);
   if (all.every((i) => i.min === i.max)) return day;
 
-  // Aim for fiber only when the vegetables can't carry the day; 1 g over, as grams get rounded.
+  // Aim for fiber only when the vegetables can't carry the day; 2 g over, as the floor is soft and grams get rounded.
   const vegFloor = all.reduce(
     (s, i) => s + (table.get(i.ingredient)?.group === "vegetable" ? i.min : 0),
     0,
   );
   const target: FitTarget =
-    vegFloor >= TARGETS.vegetablesMin ? DAY_TARGET : { ...DAY_TARGET, fiber: TARGETS.fiberMin + 1 };
+    vegFloor >= TARGETS.vegetablesMin ? DAY_TARGET : { ...DAY_TARGET, fiber: TARGETS.fiberMin + 2 };
   const grams = solve(all, target, table);
 
   const next: DayPlan = { ...day };
