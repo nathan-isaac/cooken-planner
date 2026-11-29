@@ -1,23 +1,18 @@
-import type { DayPlan, Locks } from "@cooken/plan";
+import { MEALS, restoreDay, TABLE, type SavedDay } from "@cooken/plan";
 
 const KEY = "cooken-planner:day:v1";
 
-export interface Saved {
-  plan: DayPlan;
-  locks: Locks;
-}
-
 /** The day the user is editing, kept in this browser between reloads. */
-export function loadDay(): Saved | null {
+export function loadDay(): SavedDay | null {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Saved) : null;
+    return raw ? restoreDay(JSON.parse(raw), MEALS, TABLE) : null;
   } catch {
     return null;
   }
 }
 
-export function saveDay(saved: Saved): void {
+export function saveDay(saved: SavedDay): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(saved));
   } catch {

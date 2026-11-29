@@ -4,6 +4,7 @@ import {
   EMPTY_DAY,
   evaluateDay,
   generateDay,
+  newDay,
   MEALS,
   NO_LOCKS,
   SLOTS,
@@ -11,35 +12,21 @@ import {
   TABLE,
   TARGETS,
   type DayPlan,
-  type Locks,
   type Meal,
+  type SavedDay,
   type Slot,
 } from "@cooken/plan";
 import { useEffect, useMemo, useState } from "react";
 import { DaySummary } from "./DaySummary.tsx";
 import { MealCard } from "./MealCard.tsx";
-import { loadDay, saveDay, type Saved } from "./storage.ts";
+import { loadDay, saveDay } from "./storage.ts";
 
-function initial(): Saved {
+function initial(): SavedDay {
   return loadDay() ?? { plan: generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE), locks: NO_LOCKS };
 }
 
-/** A fresh day: keep locked meals, pick a random breakfast, and fit the best lunch to it. */
-function newDay(plan: DayPlan, locks: Locks): DayPlan {
-  const kept: DayPlan = {
-    breakfast: locks.breakfast ? plan.breakfast : null,
-    lunch: locks.lunch ? plan.lunch : null,
-  };
-  if (locks.breakfast) return generateDay(kept, locks, MEALS, TABLE);
-  const choices = MEALS.filter((t) => t.slot === "breakfast" && t.id !== plan.breakfast?.template);
-  const pick = choices[Math.floor(Math.random() * choices.length)];
-  return pick
-    ? chooseMeal("breakfast", pick, kept, locks, MEALS, TABLE)
-    : generateDay(kept, locks, MEALS, TABLE);
-}
-
 export function App() {
-  const [{ plan, locks }, setState] = useState<Saved>(initial);
+  const [{ plan, locks }, setState] = useState<SavedDay>(initial);
   const report = useMemo(() => evaluateDay(plan, TABLE), [plan]);
   useEffect(() => saveDay({ plan, locks }), [plan, locks]);
 
@@ -80,7 +67,7 @@ export function App() {
             type="button"
             className="cursor-pointer rounded-full bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             disabled={allLocked}
-            onClick={() => setPlan(newDay(plan, locks))}
+            onClick={() => setPlan(newDay(plan, locks, MEALS, TABLE))}
             title="Plan a different day, keeping locked meals"
           >
             New day

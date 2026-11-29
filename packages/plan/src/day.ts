@@ -303,3 +303,75 @@ export function generateDay(
 ): DayPlan {
   return balanceDay(fill(plan, locks, templates, table), locks, templates, table);
 }
+
+/**
+ * A different day: locked meals stay, the first unlocked slot gets a random meal
+ * other than the one there now, and the rest of the day is fitted around it.
+ */
+export function newDay(
+  plan: DayPlan,
+  locks: Locks,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): DayPlan {
+  const slot = SLOTS.find((s) => !locks[s]);
+  if (!slot) return plan;
+  const kept: DayPlan = {
+    breakfast: locks.breakfast ? plan.breakfast : null,
+    lunch: locks.lunch ? plan.lunch : null,
+  };
+  const choices = templates.filter((t) => t.slot === slot && t.id !== plan[slot]?.template);
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  return pick
+    ? chooseMeal(slot, pick, kept, locks, templates, table)
+    : generateDay(kept, locks, templates, table);
+}
+
+export interface SavedDay {
+  plan: DayPlan;
+  locks: Locks;
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+
+function restoreMeal(
+  v: unknown,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): Meal | null | undefined {
+  if (v === null) return null;
+  if (
+    !isObject(v) ||
+    typeof v.template !== "string" ||
+    typeof v.name !== "string" ||
+    !Array.isArray(v.items)
+  )
+    return undefined;
+  if (!templates.some((t) => t.id === v.template)) return undefined;
+  const items: Meal["items"] = [];
+  for (const p of v.items as unknown[]) {
+    if (!isObject(p) || typeof p.ingredient !== "string" || !table.has(p.ingredient))
+      return undefined;
+    if (typeof p.grams !== "number" || !Number.isFinite(p.grams) || p.grams < 0) return undefined;
+    items.push({ ingredient: p.ingredient, grams: p.grams });
+  }
+  return { template: v.template, name: v.name, items };
+}
+
+/**
+ * A saved day read back from storage, or null when it no longer fits the
+ * current data (renamed ingredients or meals, a different shape).
+ */
+export function restoreDay(
+  value: unknown,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): SavedDay | null {
+  if (!isObject(value) || !isObject(value.plan) || !isObject(value.locks)) return null;
+  const breakfast = restoreMeal(value.plan.breakfast, templates, table);
+  const lunch = restoreMeal(value.plan.lunch, templates, table);
+  const { locks } = value;
+  if (breakfast === undefined || lunch === undefined) return null;
+  if (typeof locks.breakfast !== "boolean" || typeof locks.lunch !== "boolean") return null;
+  return { plan: { breakfast, lunch }, locks: { breakfast: locks.breakfast, lunch: locks.lunch } };
+}

@@ -7,7 +7,9 @@ import {
   evaluateMeal,
   generateDay,
   MEALS,
+  newDay,
   NO_LOCKS,
+  restoreDay,
   swapMeal,
   TABLE,
   type DayPlan,
@@ -148,5 +150,52 @@ describe("day checks", () => {
     const day = choose("breakfast", "scrambled-eggs", EMPTY_DAY);
     day.breakfast!.items.find((p) => p.ingredient === "egg")!.grams = 200;
     expect(failing(day).some((f) => f.startsWith("eggs"))).toBe(true);
+  });
+});
+
+describe("a new day", () => {
+  it("keeps locked meals, changes the open one, and meets every target", () => {
+    const start = choose("lunch", "haystacks", choose("breakfast", "scrambled-eggs", EMPTY_DAY));
+    for (const locks of [
+      NO_LOCKS,
+      { breakfast: true, lunch: false },
+      { breakfast: false, lunch: true },
+    ]) {
+      const day = newDay(start, locks, MEALS, TABLE);
+      if (locks.breakfast) expect(day.breakfast).toEqual(start.breakfast);
+      if (locks.lunch) expect(day.lunch).toEqual(start.lunch);
+      const open = locks.breakfast ? "lunch" : "breakfast";
+      expect(day[open]?.template).not.toBe(start[open]?.template);
+      expect(failing(day)).toEqual([]);
+    }
+  });
+});
+
+describe("restoring a saved day", () => {
+  const saved = () =>
+    JSON.parse(
+      JSON.stringify({ plan: generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE), locks: NO_LOCKS }),
+    );
+
+  it("brings back a day saved by this version", () => {
+    const value = saved();
+    expect(restoreDay(value, MEALS, TABLE)).toEqual(value);
+  });
+
+  it("drops a day that names an ingredient or meal the data no longer has", () => {
+    const unknownIngredient = saved();
+    unknownIngredient.plan.lunch.items[0].ingredient = "dragonfruit";
+    expect(restoreDay(unknownIngredient, MEALS, TABLE)).toBeNull();
+    const unknownMeal = saved();
+    unknownMeal.plan.breakfast.template = "gone";
+    expect(restoreDay(unknownMeal, MEALS, TABLE)).toBeNull();
+  });
+
+  it("drops a value of the wrong shape", () => {
+    for (const value of [null, { plan: null }, { plan: EMPTY_DAY }, { plan: EMPTY_DAY, locks: {} }])
+      expect(restoreDay(value, MEALS, TABLE)).toBeNull();
+    const badGrams = saved();
+    badGrams.plan.lunch.items[0].grams = null;
+    expect(restoreDay(badGrams, MEALS, TABLE)).toBeNull();
   });
 });
