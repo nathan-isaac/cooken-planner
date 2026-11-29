@@ -8,7 +8,6 @@ import {
   MEALS,
   NO_LOCKS,
   swapInDay,
-  swapIngredient,
   swapSuggestions,
   TABLE,
   type Portion,
@@ -69,25 +68,6 @@ describe("swap suggestions", () => {
   });
 });
 
-describe("swapping a row", () => {
-  it("replaces only that row, in place, at the matched amount", () => {
-    const meal = {
-      template: "t",
-      name: "t",
-      items: [
-        { ingredient: "egg", grams: 150 },
-        { ingredient: "quinoa-cooked", grams: 180 },
-        { ingredient: "walnuts", grams: 29 },
-      ],
-    };
-    const next = swapIngredient(meal, 1, "brown-rice-cooked", TABLE);
-    expect(next.items.map((p) => p.ingredient)).toEqual(["egg", "brown-rice-cooked", "walnuts"]);
-    expect(next.items[1]!.grams).toBe(match(meal.items[1]!, "brown-rice-cooked").grams);
-    expect(next.items[0]).toEqual(meal.items[0]);
-    expect(next.items[2]).toEqual(meal.items[2]);
-  });
-});
-
 describe("swapping a row in a planned day", () => {
   const day = chooseMeal(
     "lunch",
@@ -108,11 +88,17 @@ describe("swapping a row in a planned day", () => {
     expect(evaluateDay(result.plan, TABLE).checks.filter((c) => !c.pass)).toEqual([]);
   });
 
-  it("only swaps the row after hand edits or when the meal is locked", () => {
-    const plain = swapIngredient(day.lunch!, quinoa, "brown-rice-cooked", TABLE);
+  it("after hand edits or on a locked meal, only that row changes, in place, at the matched amount", () => {
+    const matched = match(day.lunch!.items[quinoa]!, "brown-rice-cooked").grams;
     for (const result of [swap(NO_LOCKS, false), swap({ breakfast: false, lunch: true })]) {
       expect(result.refitted).toBe(false);
-      expect(result.plan.lunch).toEqual(plain);
+      const items = result.plan.lunch!.items;
+      expect(items).toHaveLength(day.lunch!.items.length);
+      items.forEach((p, i) =>
+        expect(p).toEqual(
+          i === quinoa ? { ingredient: "brown-rice-cooked", grams: matched } : day.lunch!.items[i],
+        ),
+      );
       expect(result.plan.breakfast).toEqual(day.breakfast);
     }
   });

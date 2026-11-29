@@ -67,12 +67,7 @@ export function swapSuggestions(from: Portion, table: IngredientTable, limit = 8
 }
 
 /** The meal with one row swapped for another ingredient at its matched amount, in the same place. */
-export function swapIngredient(
-  meal: Meal,
-  index: number,
-  to: string,
-  table: IngredientTable,
-): Meal {
+function swapIngredient(meal: Meal, index: number, to: string, table: IngredientTable): Meal {
   const from = meal.items[index];
   if (!from) return meal;
   const { grams } = matchSwap(from, lookup(table, to), table);
