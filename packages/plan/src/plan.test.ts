@@ -188,12 +188,21 @@ describe("a new day", () => {
 describe("restoring a saved day", () => {
   const saved = () =>
     JSON.parse(
-      JSON.stringify({ plan: generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE), locks: NO_LOCKS }),
+      JSON.stringify({
+        plan: generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE),
+        locks: NO_LOCKS,
+        fitted: true,
+      }),
     );
 
   it("brings back a day saved by this version", () => {
     const value = saved();
     expect(restoreDay(value, MEALS, TABLE)).toEqual(value);
+  });
+
+  it("treats a save from before the fitted flag as hand-edited", () => {
+    const { fitted: _, ...old } = saved();
+    expect(restoreDay(old, MEALS, TABLE)?.fitted).toBe(false);
   });
 
   it("drops a day that names an ingredient or meal the data no longer has", () => {

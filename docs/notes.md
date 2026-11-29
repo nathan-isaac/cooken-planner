@@ -50,6 +50,17 @@ For now: a specific app to plan the user's meals from this data
   listbox): typing filters anywhere in the name, ignoring case; empty groups hide; arrows move, Enter
   adds, Esc closes; focus stays in the box so several ingredients can be added in a row.
 
+- 2026-11-28, "give me an option to swap out an ingredient": each row has a swap button (⇄, tooltip
+  "Swap") that opens the searchable picker under that row. Suggested first: the row's macro group,
+  same kind of food first (other grains for quinoa), then the amount closest to the row's; then the
+  full grouped list. Each option shows the matched amount and the kcal change ("→ 47 g · −9 kcal").
+  - Matched amount keeps the row's main macro (same carbs for a carb row). Seasonings keep their grams.
+    When that macro is only a trace in the new ingredient (under 25% of its kcal), kcal are matched.
+  - The new ingredient takes the row's place. The day is re-fitted only when that meal is unlocked and
+    the day was auto-fitted before (no hand edits since); otherwise only the row changes.
+  - Undo (button, Ctrl/Cmd+Z outside inputs, or the Undo in the swap notice) steps back through every
+    plan change.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).

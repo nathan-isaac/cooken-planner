@@ -52,7 +52,10 @@ export function groupByMacro(ingredients: readonly Ingredient[]): MacroSection[]
  * Sections whose ingredient names contain the query anywhere, ignoring case and
  * surrounding spaces; sections left empty are dropped. An empty query keeps all.
  */
-export function filterSections(sections: readonly MacroSection[], query: string): MacroSection[] {
+export function filterSections<S extends { ingredients: readonly Ingredient[] }>(
+  sections: readonly S[],
+  query: string,
+): S[] {
   const q = query.trim().toLocaleLowerCase();
   if (!q) return [...sections];
   return sections

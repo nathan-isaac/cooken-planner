@@ -330,6 +330,8 @@ export function newDay(
 export interface SavedDay {
   plan: DayPlan;
   locks: Locks;
+  /** The day was last set by the planner (generated, chosen, swapped or balanced), not by hand. */
+  fitted: boolean;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
@@ -373,5 +375,10 @@ export function restoreDay(
   const { locks } = value;
   if (breakfast === undefined || lunch === undefined) return null;
   if (typeof locks.breakfast !== "boolean" || typeof locks.lunch !== "boolean") return null;
-  return { plan: { breakfast, lunch }, locks: { breakfast: locks.breakfast, lunch: locks.lunch } };
+  return {
+    plan: { breakfast, lunch },
+    locks: { breakfast: locks.breakfast, lunch: locks.lunch },
+    // Older saves have no flag: treat them as hand-edited, so nothing is re-fitted unasked.
+    fitted: value.fitted === true,
+  };
 }

@@ -8,6 +8,7 @@ import {
   MEALS,
   NO_LOCKS,
   SLOTS,
+  swapInDay,
   swapMeal,
   TABLE,
   TARGETS,
@@ -16,25 +17,85 @@ import {
   type SavedDay,
   type Slot,
 } from "@cooken/plan";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DaySummary } from "./DaySummary.tsx";
 import { MealCard } from "./MealCard.tsx";
 import { loadDay, saveDay } from "./storage.ts";
 
 function initial(): SavedDay {
-  return loadDay() ?? { plan: generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE), locks: NO_LOCKS };
+  return (
+    loadDay() ?? {
+      plan: generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE),
+      locks: NO_LOCKS,
+      fitted: true,
+    }
+  );
 }
 
-export function App() {
-  const [{ plan, locks }, setState] = useState<SavedDay>(initial);
-  const report = useMemo(() => evaluateDay(plan, TABLE), [plan]);
-  useEffect(() => saveDay({ plan, locks }), [plan, locks]);
+/** How many steps Undo can go back. */
+const HISTORY = 100;
 
-  const setPlan = (next: DayPlan) => setState((s) => ({ ...s, plan: next }));
+const isTyping = (el: Element | null) =>
+  el instanceof HTMLInputElement ||
+  el instanceof HTMLTextAreaElement ||
+  el instanceof HTMLSelectElement;
+
+export function App() {
+  const [day, setDay] = useState<SavedDay>(initial);
+  const [past, setPast] = useState<SavedDay[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const { plan, locks, fitted } = day;
+  const report = useMemo(() => evaluateDay(plan, TABLE), [plan]);
+  useEffect(() => saveDay(day), [day]);
+
+  /** Every change goes through here, so Undo can step back through all of them. */
+  const commit = (next: Partial<SavedDay>, message: string | null = null) => {
+    setPast((p) => [...p.slice(-(HISTORY - 1)), day]);
+    setDay({ ...day, ...next });
+    setNotice(message);
+  };
+  const planned = (next: DayPlan) => commit({ plan: next, fitted: true });
+  const undo = useCallback(() => {
+    const previous = past.at(-1);
+    if (!previous) return;
+    setPast(past.slice(0, -1));
+    setDay(previous);
+    setNotice(null);
+  }, [past]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Inputs keep their own text undo.
+      if (e.key.toLowerCase() !== "z" || !(e.metaKey || e.ctrlKey) || e.shiftKey) return;
+      if (isTyping(document.activeElement)) return;
+      e.preventDefault();
+      undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 8000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   const meal = (slot: Slot) => plan[slot];
   const editItems = (slot: Slot, items: Meal["items"]) => {
     const current = plan[slot];
-    if (current) setPlan({ ...plan, [slot]: { ...current, items } });
+    if (current) commit({ plan: { ...plan, [slot]: { ...current, items } }, fitted: false });
+  };
+  const swapItem = (slot: Slot, index: number, to: string) => {
+    const from = plan[slot]?.items[index];
+    const result = swapInDay(plan, locks, fitted, slot, index, to, MEALS, TABLE);
+    const name = (id: string | undefined) => (id ? (TABLE.get(id)?.name ?? id) : "");
+    const grams = result.plan[slot]?.items[index]?.grams;
+    commit(
+      { plan: result.plan, fitted: result.refitted },
+      `Swapped ${name(from?.ingredient)} for ${name(to)} (${grams} g)` +
+        (result.refitted ? "; the day was re-fitted around it." : "; nothing else changed."),
+    );
   };
   const allLocked = SLOTS.every((s) => locks[s]);
   const met = report.checks.every((c) => c.pass);
@@ -52,13 +113,22 @@ export function App() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            className="cursor-pointer rounded-full border border-line px-4 py-2.5 font-semibold hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:text-ink"
+            disabled={past.length === 0}
+            onClick={undo}
+            title="Undo the last change (Ctrl+Z or ⌘Z)"
+          >
+            Undo
+          </button>
+          <button
+            type="button"
             className={`cursor-pointer rounded-full border px-4 py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
               met
                 ? "border-line hover:border-accent hover:text-accent"
                 : "border-accent text-accent hover:bg-accent hover:text-accent-ink"
             }`}
             disabled={allLocked}
-            onClick={() => setPlan(balanceDay(plan, locks, MEALS, TABLE))}
+            onClick={() => planned(balanceDay(plan, locks, MEALS, TABLE))}
             title="Re-fit the grams of the unlocked meals to the daily targets"
           >
             Balance the day
@@ -67,7 +137,7 @@ export function App() {
             type="button"
             className="cursor-pointer rounded-full bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             disabled={allLocked}
-            onClick={() => setPlan(newDay(plan, locks, MEALS, TABLE))}
+            onClick={() => planned(newDay(plan, locks, MEALS, TABLE))}
             title="Plan a different day, keeping locked meals"
           >
             New day
@@ -88,20 +158,40 @@ export function App() {
             locked={locks[slot]}
             onPick={(id) => {
               const template = MEALS.find((t) => t.id === id);
-              if (template) setPlan(chooseMeal(slot, template, plan, locks, MEALS, TABLE));
+              if (template) planned(chooseMeal(slot, template, plan, locks, MEALS, TABLE));
             }}
-            onSwap={() => setPlan(swapMeal(slot, plan, locks, MEALS, TABLE))}
-            onLock={(locked) => setState((s) => ({ ...s, locks: { ...s.locks, [slot]: locked } }))}
+            onSwap={() => planned(swapMeal(slot, plan, locks, MEALS, TABLE))}
+            onLock={(locked) => commit({ locks: { ...locks, [slot]: locked } })}
             onItems={(items) => editItems(slot, items)}
+            onSwapItem={(index, to) => swapItem(slot, index, to)}
           />
         ))}
       </main>
 
       <footer className="text-[12.5px] text-muted">
         Pick or swap a meal and the rest of the day is fitted around it; lock a meal to keep it as
-        it is. After editing grams by hand, use Balance the day. Nutrition per 100 g from USDA
-        FoodData Central unless noted; hover an ingredient for its source.
+        it is. Swap an ingredient with ⇄: it keeps the row's main macro, and the day is re-fitted
+        only if the meal is unlocked and you have not edited grams by hand. After hand edits, use
+        Balance the day. Nutrition per 100 g from USDA FoodData Central unless noted; hover an
+        ingredient for its source.
       </footer>
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-[max(16px,env(safe-area-inset-left,0px))] pb-[calc(16px+env(safe-area-inset-bottom,0px))]"
+      >
+        {notice && (
+          <p className="pointer-events-auto flex max-w-xl flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] bg-ink px-4 py-2.5 text-bg shadow-lg">
+            <span>{notice}</span>
+            <button
+              type="button"
+              className="cursor-pointer font-semibold underline underline-offset-2"
+              onClick={undo}
+            >
+              Undo
+            </button>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

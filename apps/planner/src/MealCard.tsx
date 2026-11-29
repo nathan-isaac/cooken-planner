@@ -1,18 +1,67 @@
 import {
   groupByMacro,
   INGREDIENTS,
+  macroGroup,
+  matchSwap,
   MEALS,
+  swapSuggestions,
   TABLE,
+  type Ingredient,
   type Meal,
   type MealReport,
+  type Portion,
   type Slot,
 } from "@cooken/plan";
-import { IngredientPicker } from "./IngredientPicker.tsx";
+import { Fragment, useState } from "react";
+import { IngredientPicker, type PickerSection } from "./IngredientPicker.tsx";
 import { MacroBar } from "./MacroBar.tsx";
 import { grams, kcal, pct, ratio } from "./format.ts";
 
 const SLOT_LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch" };
-const BY_MACRO = groupByMacro(INGREDIENTS);
+const BY_MACRO: PickerSection[] = groupByMacro(INGREDIENTS).map((g) => ({
+  key: g.group,
+  label: g.label,
+  ingredients: g.ingredients,
+}));
+const kcalPer100 = (ing: Ingredient) => `${Math.round(ing.per100g.kcal)} kcal/100 g`;
+
+/** Suggestions from the row's macro group first, then everything, still grouped. */
+function swapSections(row: Portion): PickerSection[] {
+  const group = macroGroup(TABLE.get(row.ingredient)!);
+  const kept = group === "seasoning" ? "grams" : group;
+  const suggested = swapSuggestions(row, TABLE).map((m) => m.ingredient);
+  return [
+    { key: "suggested", label: `Suggested · same ${kept}`, ingredients: suggested },
+    ...BY_MACRO,
+  ];
+}
+
+function swapDetail(row: Portion) {
+  return (ing: Ingredient) => {
+    const m = matchSwap(row, ing, TABLE);
+    const change = Math.round(m.kcalChange);
+    return `→ ${m.grams} g · ${change > 0 ? "+" : change < 0 ? "−" : "±"}${Math.abs(change)} kcal`;
+  };
+}
+
+function SwapIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="size-3.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <path
+        d="M2.5 5h10M10 2.5 12.5 5 10 7.5M13.5 11h-10M6 8.5 3.5 11 6 13.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 function LockIcon({ locked }: { locked: boolean }) {
   return (
@@ -43,6 +92,8 @@ interface Props {
   onSwap: () => void;
   onLock: (locked: boolean) => void;
   onItems: (items: Meal["items"]) => void;
+  /** Swap the row at index for another ingredient. */
+  onSwapItem: (index: number, ingredient: string) => void;
 }
 
 export function MealCard({
@@ -55,12 +106,19 @@ export function MealCard({
   onSwap,
   onLock,
   onItems,
+  onSwapItem,
 }: Props) {
+  const [swapping, setSwapping] = useState<number | null>(null);
   const id = `meal-${slot}`;
   const templates = MEALS.filter((t) => t.slot === slot);
   const template = meal ? MEALS.find((t) => t.id === meal.template) : undefined;
   const items = meal?.items ?? [];
 
+  const endSwap = (index: number) => {
+    setSwapping(null);
+    // Back to the row's swap button once the picker is gone.
+    requestAnimationFrame(() => document.getElementById(`${id}-swap-${index}`)?.focus());
+  };
   const setGrams = (index: number, value: number) =>
     onItems(items.map((p, i) => (i === index ? { ...p, grams: value } : p)));
 
@@ -160,7 +218,7 @@ export function MealCard({
                 <th className="pb-1 text-right font-semibold">Grams</th>
                 <th className="pb-1 text-right font-semibold">kcal</th>
                 <th className="pb-1">
-                  <span className="sr-only">Remove</span>
+                  <span className="sr-only">Swap or remove</span>
                 </th>
               </tr>
             </thead>
@@ -169,45 +227,80 @@ export function MealCard({
                 const ing = TABLE.get(p.ingredient);
                 const name = ing?.name ?? p.ingredient;
                 return (
-                  <tr key={`${p.ingredient}-${i}`} className="border-t border-line">
-                    <td
-                      className="w-full max-w-0 truncate py-1 pr-3"
-                      title={`${name}. Source: ${ing?.source.description}`}
-                    >
-                      {name}
-                    </td>
-                    <td className="py-1 text-right whitespace-nowrap">
-                      <input
-                        id={`${id}-g-${i}`}
-                        aria-label={`${name} grams`}
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        step={1}
-                        value={p.grams}
-                        disabled={locked}
-                        onChange={(e) =>
-                          setGrams(i, Math.max(0, Math.round(Number(e.target.value) || 0)))
-                        }
-                        className="w-[68px] rounded-md border border-transparent bg-surface-2 px-2 py-0.5 text-right hover:border-line focus:border-line disabled:bg-transparent"
-                      />
-                      <span className="ml-1 text-muted">g</span>
-                    </td>
-                    <td className="min-w-12 py-1 pl-3 text-right text-muted">
-                      {kcal(((ing?.per100g.kcal ?? 0) * p.grams) / 100)}
-                    </td>
-                    <td className="py-1 pl-1">
-                      <button
-                        type="button"
-                        className="size-6 cursor-pointer rounded-md text-base leading-none text-muted hover:bg-fail-bg hover:text-fail disabled:invisible"
-                        aria-label={`Remove ${name}`}
-                        disabled={locked}
-                        onClick={() => onItems(items.filter((_, j) => j !== i))}
+                  <Fragment key={`${p.ingredient}-${i}`}>
+                    <tr className="border-t border-line">
+                      <td
+                        className="w-full max-w-0 truncate py-1 pr-3"
+                        title={`${name}. Source: ${ing?.source.description}`}
                       >
-                        ×
-                      </button>
-                    </td>
-                  </tr>
+                        {name}
+                      </td>
+                      <td className="py-1 text-right whitespace-nowrap">
+                        <input
+                          id={`${id}-g-${i}`}
+                          aria-label={`${name} grams`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          step={1}
+                          value={p.grams}
+                          disabled={locked}
+                          onChange={(e) =>
+                            setGrams(i, Math.max(0, Math.round(Number(e.target.value) || 0)))
+                          }
+                          className="w-[68px] rounded-md border border-transparent bg-surface-2 px-2 py-0.5 text-right hover:border-line focus:border-line disabled:bg-transparent"
+                        />
+                        <span className="ml-1 text-muted">g</span>
+                      </td>
+                      <td className="min-w-12 py-1 pl-3 text-right text-muted">
+                        {kcal(((ing?.per100g.kcal ?? 0) * p.grams) / 100)}
+                      </td>
+                      <td className="py-1 pl-1">
+                        <div className="flex items-center gap-0.5">
+                          <button
+                            id={`${id}-swap-${i}`}
+                            type="button"
+                            title="Swap"
+                            aria-label={`Swap ${name}`}
+                            aria-expanded={swapping === i}
+                            disabled={locked}
+                            onClick={() => setSwapping(swapping === i ? null : i)}
+                            className={`grid size-6 cursor-pointer place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-accent disabled:invisible ${
+                              swapping === i ? "bg-surface-2 text-accent" : ""
+                            }`}
+                          >
+                            <SwapIcon />
+                          </button>
+                          <button
+                            type="button"
+                            title="Remove"
+                            className="grid size-6 cursor-pointer place-items-center rounded-md text-base leading-none text-muted hover:bg-fail-bg hover:text-fail disabled:invisible"
+                            aria-label={`Remove ${name}`}
+                            disabled={locked}
+                            onClick={() => onItems(items.filter((_, j) => j !== i))}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    {swapping === i && !locked && (
+                      <tr>
+                        <td colSpan={4} className="pt-1 pb-2">
+                          <IngredientPicker
+                            id={`${id}-swap-${i}-picker`}
+                            mode="swap"
+                            label={`Swap ${name} for`}
+                            placeholder={`Swap ${name} for…`}
+                            sections={swapSections(p)}
+                            detail={swapDetail(p)}
+                            onPick={(to) => onSwapItem(i, to)}
+                            onClose={() => endSwap(i)}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -216,8 +309,11 @@ export function MealCard({
             <IngredientPicker
               id={`${id}-add`}
               label={`Add an ingredient to ${slot}`}
+              mode="add"
+              placeholder="+ Add an ingredient"
               sections={BY_MACRO}
-              onAdd={(ingredient) => onItems([...items, { ingredient, grams: 50 }])}
+              detail={kcalPer100}
+              onPick={(ingredient) => onItems([...items, { ingredient, grams: 50 }])}
             />
           )}
         </div>
