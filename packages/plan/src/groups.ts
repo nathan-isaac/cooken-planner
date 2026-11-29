@@ -47,3 +47,18 @@ export function groupByMacro(ingredients: readonly Ingredient[]): MacroSection[]
       .sort((a, b) => a.name.localeCompare(b.name)),
   })).filter((g) => g.ingredients.length > 0);
 }
+
+/**
+ * Sections whose ingredient names contain the query anywhere, ignoring case and
+ * surrounding spaces; sections left empty are dropped. An empty query keeps all.
+ */
+export function filterSections(sections: readonly MacroSection[], query: string): MacroSection[] {
+  const q = query.trim().toLocaleLowerCase();
+  if (!q) return [...sections];
+  return sections
+    .map((s) => ({
+      ...s,
+      ingredients: s.ingredients.filter((i) => i.name.toLocaleLowerCase().includes(q)),
+    }))
+    .filter((s) => s.ingredients.length > 0);
+}

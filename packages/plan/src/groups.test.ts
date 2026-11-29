@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { groupByMacro, INGREDIENTS } from "./index.ts";
+import { filterSections, groupByMacro, INGREDIENTS } from "./index.ts";
 
 const groups = groupByMacro(INGREDIENTS);
 const groupOf = (id: string) => groups.find((g) => g.ingredients.some((i) => i.id === id))?.group;
@@ -34,5 +34,26 @@ describe("ingredients grouped by main macro", () => {
   it("puts spices, baking powder, salt and fresh herbs under seasonings", () => {
     for (const id of ["cinnamon", "baking-powder", "salt", "basil", "dill", "cilantro"])
       expect(groupOf(id), id).toBe("seasoning");
+  });
+});
+
+describe("filtering the grouped ingredients", () => {
+  const names = (q: string) =>
+    filterSections(groups, q).flatMap((g) => g.ingredients.map((i) => i.name));
+
+  it("matches anywhere in the name, ignoring case", () => {
+    expect(names("rice")).toContain("Brown rice (jasmine), cooked");
+    expect(names("RICE")).toEqual(names("rice"));
+    expect(names("rice").every((n) => n.toLowerCase().includes("rice"))).toBe(true);
+  });
+
+  it("hides groups with no match and keeps the group order", () => {
+    const result = filterSections(groups, "olive");
+    expect(result.map((g) => g.group)).toEqual(["fat"]);
+    expect(filterSections(groups, "zzz")).toEqual([]);
+  });
+
+  it("keeps everything for an empty or blank query", () => {
+    expect(filterSections(groups, "  ")).toEqual(groups);
   });
 });

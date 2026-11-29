@@ -45,7 +45,10 @@ For now: a specific app to plan the user's meals from this data
   per 100 g (4/4/9 kcal per g), then "Seasonings (near-zero kcal)" for anything whose teaspoon (or
   tablespoon, when it has no teaspoon) is under 10 kcal: spices, baking powder, salt, fresh herbs,
   citrus juice, vinegar, soy sauce. Alphabetical within each group. By this rule whole eggs, salmon,
-  sardines, tofu and cheese land under Fat.
+  sardines, tofu and cheese land under Fat. The user is deciding between this calorie rule and grams.
+- 2026-11-28, "+ Add an ingredient" is a searchable combobox (hand-rolled ARIA combobox + grouped
+  listbox): typing filters anywhere in the name, ignoring case; empty groups hide; arrows move, Enter
+  adds, Esc closes; focus stays in the box so several ingredients can be added in a row.
 
 ## Working assumptions (to confirm with the user)
 

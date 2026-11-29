@@ -7,6 +7,7 @@ import {
   type MealReport,
   type Slot,
 } from "@cooken/plan";
+import { IngredientPicker } from "./IngredientPicker.tsx";
 import { MacroBar } from "./MacroBar.tsx";
 import { grams, kcal, pct, ratio } from "./format.ts";
 
@@ -65,7 +66,7 @@ export function MealCard({
 
   return (
     <section
-      className={`grid min-w-0 content-start overflow-hidden rounded-[14px] border bg-surface ${
+      className={`grid min-w-0 content-start rounded-[14px] border bg-surface ${
         locked ? "border-accent ring-1 ring-accent" : "border-line"
       }`}
       aria-labelledby={`${id}-title`}
@@ -212,30 +213,12 @@ export function MealCard({
             </tbody>
           </table>
           {!locked && (
-            <>
-              <label htmlFor={`${id}-add`} className="sr-only">
-                Add an ingredient to {slot}
-              </label>
-              <select
-                id={`${id}-add`}
-                className="w-full cursor-pointer rounded-lg border border-dashed border-line bg-surface px-3 py-2 text-muted"
-                value=""
-                onChange={(e) =>
-                  e.target.value && onItems([...items, { ingredient: e.target.value, grams: 50 }])
-                }
-              >
-                <option value="">+ Add an ingredient</option>
-                {BY_MACRO.map((g) => (
-                  <optgroup key={g.group} label={g.label}>
-                    {g.ingredients.map((ing) => (
-                      <option key={ing.id} value={ing.id}>
-                        {ing.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </>
+            <IngredientPicker
+              id={`${id}-add`}
+              label={`Add an ingredient to ${slot}`}
+              sections={BY_MACRO}
+              onAdd={(ingredient) => onItems([...items, { ingredient, grams: 50 }])}
+            />
           )}
         </div>
       )}
