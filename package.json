@@ -1,0 +1,23 @@
+{
+  "name": "cooken-planner",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp -C apps/planner dev --port 5190 --strictPort --host 127.0.0.1",
+    "build": "vp -C apps/planner build",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "check": "vp check",
+    "test": "vp test run",
+    "validate": "vp check && tsc --noEmit -p . && vp test run && vp -C apps/planner build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "~7.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "packageManager": "pnpm@12.21.0"
+}
