@@ -2,11 +2,19 @@ import type { MacroSplit } from "@cooken/plan";
 import { pct } from "./format.ts";
 
 /** Stacked protein / carbs / fat energy shares, with ticks at the target split. */
-export function MacroBar({ split, target }: { split: MacroSplit; target?: MacroSplit }) {
+export function MacroBar({
+  split,
+  target,
+  tall = false,
+}: {
+  split: MacroSplit;
+  target?: MacroSplit;
+  tall?: boolean;
+}) {
   const empty = split.protein + split.carbs + split.fat === 0;
   return (
     <div
-      className="relative flex h-2 min-w-15 flex-1 overflow-visible rounded bg-surface-2"
+      className={`relative flex min-w-15 flex-1 rounded bg-surface-2 ${tall ? "h-3.5" : "h-2"}`}
       role="img"
       aria-label={`Protein ${pct(split.protein)}, carbs ${pct(split.carbs)}, fat ${pct(split.fat)}`}
     >

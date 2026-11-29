@@ -1,138 +1,119 @@
 import {
-  autoFillWeek,
-  DAYS,
-  DEFAULT_SLOT_TARGETS,
-  evaluateWeek,
+  balanceDay,
+  chooseMeal,
+  EMPTY_DAY,
+  evaluateDay,
+  generateDay,
   MEALS,
+  NO_LOCKS,
+  SLOTS,
+  swapMeal,
   TABLE,
   TARGETS,
-  type Day,
+  type DayPlan,
+  type Locks,
   type Meal,
   type Slot,
-  type Week,
 } from "@cooken/plan";
 import { useEffect, useMemo, useState } from "react";
-import { DayCard } from "./DayCard.tsx";
-import { RulesPanel } from "./RulesPanel.tsx";
-import { kcal, ratio } from "./format.ts";
-import { loadWeek, saveWeek } from "./storage.ts";
+import { DaySummary } from "./DaySummary.tsx";
+import { MealCard } from "./MealCard.tsx";
+import { loadDay, saveDay, type Saved } from "./storage.ts";
 
-const targets = DEFAULT_SLOT_TARGETS;
+function initial(): Saved {
+  return loadDay() ?? { plan: generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE), locks: NO_LOCKS };
+}
+
+/** A fresh day: keep locked meals, pick a random breakfast, and fit the best lunch to it. */
+function newDay(plan: DayPlan, locks: Locks): DayPlan {
+  const kept: DayPlan = {
+    breakfast: locks.breakfast ? plan.breakfast : null,
+    lunch: locks.lunch ? plan.lunch : null,
+  };
+  if (locks.breakfast) return generateDay(kept, locks, MEALS, TABLE);
+  const choices = MEALS.filter((t) => t.slot === "breakfast" && t.id !== plan.breakfast?.template);
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  return pick
+    ? chooseMeal("breakfast", pick, kept, locks, MEALS, TABLE)
+    : generateDay(kept, locks, MEALS, TABLE);
+}
 
 export function App() {
-  const [variant, setVariant] = useState(0);
-  const [week, setWeek] = useState<Week>(
-    () => loadWeek() ?? autoFillWeek(MEALS, TABLE, targets).week,
-  );
-  const report = useMemo(() => evaluateWeek(week, TABLE), [week]);
+  const [{ plan, locks }, setState] = useState<Saved>(initial);
+  const report = useMemo(() => evaluateDay(plan, TABLE), [plan]);
+  useEffect(() => saveDay({ plan, locks }), [plan, locks]);
 
-  useEffect(() => saveWeek(week), [week]);
-
-  const setMeal = (day: Day, slot: Slot, meal: Meal | null) =>
-    setWeek((w) => ({ ...w, [day]: { ...w[day], [slot]: meal } }));
-
-  const shuffle = () => {
-    const fill = autoFillWeek(MEALS, TABLE, targets, variant + 1);
-    setVariant(fill.variant);
-    setWeek(fill.week);
+  const setPlan = (next: DayPlan) => setState((s) => ({ ...s, plan: next }));
+  const meal = (slot: Slot) => plan[slot];
+  const editItems = (slot: Slot, items: Meal["items"]) => {
+    const current = plan[slot];
+    if (current) setPlan({ ...plan, [slot]: { ...current, items } });
   };
+  const allLocked = SLOTS.every((s) => locks[s]);
+  const met = report.checks.every((c) => c.pass);
 
   return (
-    <div className="mx-auto grid max-w-[2200px] gap-5 pt-6 pb-10 pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))]">
+    <div className="mx-auto grid max-w-[1280px] gap-5 pt-7 pb-12 pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))]">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <h1 className="text-[30px] font-bold tracking-[-0.02em]">Cooken Planner</h1>
           <p className="mt-0.5 text-muted">
-            Two meals a day · {TARGETS.kcal.min}-{TARGETS.kcal.max} kcal · 30/30/40
-            protein/carbs/fat · all in grams
+            One day, breakfast and lunch · {TARGETS.kcal.min}-{TARGETS.kcal.max} kcal · 30/30/40 ·
+            all in grams
           </p>
         </div>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="cursor-pointer rounded-full bg-accent px-[18px] py-2.5 font-semibold text-accent-ink hover:brightness-110"
-            onClick={shuffle}
+            className={`cursor-pointer rounded-full border px-4 py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
+              met
+                ? "border-line hover:border-accent hover:text-accent"
+                : "border-accent text-accent hover:bg-accent hover:text-accent-ink"
+            }`}
+            disabled={allLocked}
+            onClick={() => setPlan(balanceDay(plan, locks, MEALS, TABLE))}
+            title="Re-fit the grams of the unlocked meals to the daily targets"
           >
-            Auto-fill a new week
+            Balance the day
+          </button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-full bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={allLocked}
+            onClick={() => setPlan(newDay(plan, locks))}
+            title="Plan a different day, keeping locked meals"
+          >
+            New day
           </button>
         </div>
       </header>
 
-      <div className="grid gap-4 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-        <RulesPanel rules={report.rules} />
-        <section
-          className="grid min-w-0 content-start gap-2.5 rounded-[10px] border border-line bg-surface px-[18px] py-4"
-          aria-labelledby="targets-title"
-        >
-          <h2 id="targets-title" className="text-[17px] font-bold">
-            Meal targets
-          </h2>
-          <p className="text-muted">
-            Every breakfast and every lunch is fitted to the same kcal and ratio, so each day adds
-            up.
-          </p>
-          <dl className="grid gap-1.5">
-            <div className="flex justify-between gap-3 border-t border-line pt-1.5">
-              <dt className="font-medium">Breakfast</dt>
-              <dd className="font-semibold">
-                {kcal(targets.breakfast.kcal)} kcal{" "}
-                <span className="ml-1.5 font-normal text-muted">
-                  {ratio(targets.breakfast.split)}
-                </span>
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3 border-t border-line pt-1.5">
-              <dt className="font-medium">Lunch</dt>
-              <dd className="font-semibold">
-                {kcal(targets.lunch.kcal)} kcal{" "}
-                <span className="ml-1.5 font-normal text-muted">{ratio(targets.lunch.split)}</span>
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3 border-t border-line pt-1.5">
-              <dt className="font-medium">Day</dt>
-              <dd className="font-semibold">
-                {kcal(targets.breakfast.kcal + targets.lunch.kcal)} kcal{" "}
-                <span className="ml-1.5 font-normal text-muted">30% / 30% / 40%</span>
-              </dd>
-            </div>
-          </dl>
-          <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted" aria-hidden="true">
-            {(
-              [
-                ["Protein", "bg-protein"],
-                ["Carbs", "bg-carbs"],
-                ["Fat", "bg-fat"],
-              ] as const
-            ).map(([label, color]) => (
-              <span key={label} className="flex items-center gap-1.5">
-                <i className={`size-2.5 rounded-xs ${color}`} />
-                {label}
-              </span>
-            ))}
-            <span className="flex items-center gap-1.5">
-              <i className="h-3 w-0.5 bg-ink" />
-              Target
-            </span>
-          </div>
-        </section>
-      </div>
+      <DaySummary report={report} />
 
-      <main className="grid snap-x snap-proximity auto-cols-[minmax(300px,1fr)] grid-flow-col items-start gap-3 overflow-x-auto pb-2">
-        {DAYS.map((day) => (
-          <DayCard
-            key={day}
-            day={day}
-            plan={week[day]}
-            report={report.days[day]}
-            targets={targets}
-            onChange={(slot, meal) => setMeal(day, slot, meal)}
+      <main className="grid items-start gap-4 md:grid-cols-2">
+        {SLOTS.map((slot) => (
+          <MealCard
+            key={slot}
+            slot={slot}
+            meal={meal(slot)}
+            report={report.meals[slot]}
+            dayKcal={report.totals.kcal}
+            locked={locks[slot]}
+            onPick={(id) => {
+              const template = MEALS.find((t) => t.id === id);
+              if (template) setPlan(chooseMeal(slot, template, plan, locks, MEALS, TABLE));
+            }}
+            onSwap={() => setPlan(swapMeal(slot, plan, locks, MEALS, TABLE))}
+            onLock={(locked) => setState((s) => ({ ...s, locks: { ...s.locks, [slot]: locked } }))}
+            onItems={(items) => editItems(slot, items)}
           />
         ))}
       </main>
 
       <footer className="text-[12.5px] text-muted">
-        Nutrition per 100 g from USDA FoodData Central unless noted; hover an ingredient for its
-        source.
+        Pick or swap a meal and the rest of the day is fitted around it; lock a meal to keep it as
+        it is. After editing grams by hand, use Balance the day. Nutrition per 100 g from USDA
+        FoodData Central unless noted; hover an ingredient for its source.
       </footer>
     </div>
   );

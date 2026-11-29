@@ -1,0 +1,305 @@
+import {
+  fitItems,
+  fixedItems,
+  mealFromTemplate,
+  SLOTS,
+  solve,
+  type FitItem,
+  type FitTarget,
+  type Meal,
+  type MealTemplate,
+  type Slot,
+} from "./fit.ts";
+import {
+  add,
+  eggCount,
+  gramsInGroup,
+  gramsTagged,
+  macroSplit,
+  nutrientsOf,
+  ZERO,
+  type IngredientTable,
+  type MacroSplit,
+  type Nutrients,
+} from "./nutrition.ts";
+import { TARGETS } from "./targets.ts";
+
+/** One day: breakfast and lunch, no snacks. */
+export type DayPlan = Record<Slot, Meal | null>;
+/** A locked meal keeps its grams while the rest of the day is generated around it. */
+export type Locks = Record<Slot, boolean>;
+
+export const NO_LOCKS: Locks = { breakfast: false, lunch: false };
+export const EMPTY_DAY: DayPlan = { breakfast: null, lunch: null };
+
+export interface Check {
+  id: "meals" | "kcal" | "macros" | "fiber-veg" | "walnuts" | "eggs";
+  label: string;
+  pass: boolean;
+  detail: string;
+}
+
+export interface MealReport {
+  totals: Nutrients;
+  split: MacroSplit;
+  eggs: number;
+}
+
+export interface DayReport {
+  meals: Record<Slot, MealReport | null>;
+  totals: Nutrients;
+  split: MacroSplit;
+  vegetables: number;
+  walnuts: number;
+  checks: Check[];
+}
+
+/** Middle of the kcal range at the target split. */
+export const DAY_TARGET: FitTarget = {
+  kcal: (TARGETS.kcal.min + TARGETS.kcal.max) / 2,
+  split: { ...TARGETS.macros },
+};
+
+const MACROS = ["protein", "carbs", "fat"] as const;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+export function walnutTarget(table: IngredientTable): number {
+  for (const ing of table.values()) {
+    const cup = ing.tags?.includes("walnut") ? ing.units?.cup : undefined;
+    if (cup) return Math.round(cup * TARGETS.walnutsCups);
+  }
+  return TARGETS.walnutsFallbackGrams;
+}
+
+export function evaluateMeal(meal: Meal, table: IngredientTable): MealReport {
+  const totals = nutrientsOf(meal.items, table);
+  return { totals, split: macroSplit(totals), eggs: eggCount(meal.items, table) };
+}
+
+export function evaluateDay(plan: DayPlan, table: IngredientTable): DayReport {
+  const meals = {} as Record<Slot, MealReport | null>;
+  let totals = ZERO;
+  for (const slot of SLOTS) {
+    const meal = plan[slot];
+    const report = meal ? evaluateMeal(meal, table) : null;
+    meals[slot] = report;
+    if (report) totals = add(totals, report.totals);
+  }
+  const items = SLOTS.flatMap((slot) => plan[slot]?.items ?? []);
+  const split = macroSplit(totals);
+  const vegetables = gramsInGroup(items, table, "vegetable");
+  const walnuts = gramsTagged(items, table, "walnut");
+  const walnutMin = walnutTarget(table);
+  const missing = SLOTS.filter((slot) => !plan[slot]);
+  const overEgged = SLOTS.filter(
+    (slot) => (meals[slot]?.eggs ?? 0) > TARGETS.maxEggsPerMeal + 1e-9,
+  );
+  const { kcal } = TARGETS;
+
+  const checks: Check[] = [
+    {
+      id: "meals",
+      label: "Breakfast and lunch",
+      pass: missing.length === 0,
+      detail: missing.length === 0 ? "both planned" : `no ${missing.join(" or ")} yet`,
+    },
+    {
+      id: "kcal",
+      label: `${kcal.min}-${kcal.max} kcal`,
+      pass: totals.kcal >= kcal.min && totals.kcal <= kcal.max,
+      detail: `${Math.round(totals.kcal)} kcal`,
+    },
+    {
+      id: "macros",
+      label: "30% protein / 30% carbs / 40% fat",
+      pass: MACROS.every((m) => Math.abs(split[m] - TARGETS.macros[m]) <= TARGETS.macroTolerance),
+      detail: MACROS.map((m) => pct(split[m])).join(" / "),
+    },
+    {
+      id: "fiber-veg",
+      label: "≥ 40 g fiber or 1 lb vegetables",
+      pass: totals.fiber >= TARGETS.fiberMin || vegetables >= TARGETS.vegetablesMin,
+      detail: `${Math.round(totals.fiber)} g fiber, ${Math.round(vegetables)} g vegetables`,
+    },
+    {
+      id: "walnuts",
+      label: "1/4 cup walnuts",
+      pass: walnuts >= walnutMin,
+      detail: `${Math.round(walnuts)} of ${walnutMin} g`,
+    },
+    {
+      id: "eggs",
+      label: "At most 3 eggs per meal",
+      pass: overEgged.length === 0,
+      detail: overEgged.length === 0 ? "ok" : `too many at ${overEgged.join(" and ")}`,
+    },
+  ];
+  return { meals, totals, split, vegetables, walnuts, checks };
+}
+
+/** Template lookup for a planned meal. */
+function templateOf(meal: Meal, templates: readonly MealTemplate[]): MealTemplate | undefined {
+  return templates.find((t) => t.id === meal.template);
+}
+
+/** Make sure the day has its 1/4 cup of walnuts, in an unlocked meal (breakfast first). */
+function withWalnuts(plan: DayPlan, locks: Locks, table: IngredientTable): DayPlan {
+  const items = SLOTS.flatMap((slot) => plan[slot]?.items ?? []);
+  if (gramsTagged(items, table, "walnut") > 0) return plan;
+  const walnut = [...table.values()].find((i) => i.tags?.includes("walnut"));
+  const slot = SLOTS.find((s) => plan[s] && !locks[s]);
+  const meal = slot ? plan[slot] : null;
+  if (!walnut || !slot || !meal) return plan;
+  return {
+    ...plan,
+    [slot]: {
+      ...meal,
+      items: [...meal.items, { ingredient: walnut.id, grams: walnutTarget(table) }],
+    },
+  };
+}
+
+/**
+ * Re-fit the grams of the unlocked meals together so the whole day hits the
+ * targets; locked meals keep their grams and count toward the day as they are.
+ * Each unlocked meal stays close to its recipe from the meal list.
+ */
+export function balanceDay(
+  plan: DayPlan,
+  locks: Locks,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): DayPlan {
+  const day = withWalnuts(plan, locks, table);
+  const parts: { slot: Slot; meal: Meal; items: FitItem[] }[] = [];
+  for (const slot of SLOTS) {
+    const meal = day[slot];
+    if (!meal) continue;
+    const items = locks[slot]
+      ? fixedItems(meal)
+      : fitItems(meal, templateOf(meal, templates), table);
+    parts.push({ slot, meal, items });
+  }
+  const all = parts.flatMap((p) => p.items);
+  if (all.every((i) => i.min === i.max)) return day;
+
+  // Aim for fiber only when the vegetables can't carry the day; 1 g over, as grams get rounded.
+  const vegFloor = all.reduce(
+    (s, i) => s + (table.get(i.ingredient)?.group === "vegetable" ? i.min : 0),
+    0,
+  );
+  const target: FitTarget =
+    vegFloor >= TARGETS.vegetablesMin ? DAY_TARGET : { ...DAY_TARGET, fiber: TARGETS.fiberMin + 1 };
+  const grams = solve(all, target, table);
+
+  const next: DayPlan = { ...day };
+  let at = 0;
+  for (const { slot, meal, items } of parts) {
+    const own = grams.slice(at, at + items.length);
+    at += items.length;
+    next[slot] = { ...meal, items: meal.items.map((p, i) => ({ ...p, grams: own[i] ?? p.grams })) };
+  }
+  return next;
+}
+
+/** Lower is better: failed checks first, then how far the day is from the targets. */
+function score(plan: DayPlan, table: IngredientTable): number {
+  const report = evaluateDay(plan, table);
+  const failed = report.checks.filter((c) => !c.pass).length;
+  const off =
+    Math.abs(report.totals.kcal - DAY_TARGET.kcal) / DAY_TARGET.kcal +
+    MACROS.reduce((s, m) => s + Math.abs(report.split[m] - DAY_TARGET.split[m]), 0);
+  return failed * 1000 + off;
+}
+
+export interface Option {
+  template: MealTemplate;
+  /** The whole day, balanced with this meal in the slot. */
+  plan: DayPlan;
+}
+
+/**
+ * Every meal on the list for a slot, each with the day balanced around it,
+ * best fit first. The other meal stays as planned (refitted unless locked).
+ */
+export function options(
+  slot: Slot,
+  plan: DayPlan,
+  locks: Locks,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): Option[] {
+  const unlocked = { ...locks, [slot]: false };
+  return templates
+    .filter((t) => t.slot === slot)
+    .map((template) => {
+      const day = balanceDay(
+        { ...plan, [slot]: mealFromTemplate(template) },
+        unlocked,
+        templates,
+        table,
+      );
+      return { template, plan: day, score: score(day, table) };
+    })
+    .sort((a, b) => a.score - b.score)
+    .map(({ template, plan }) => ({ template, plan }));
+}
+
+/** Put a meal from the list in a slot and balance the day around it. */
+export function chooseMeal(
+  slot: Slot,
+  template: MealTemplate,
+  plan: DayPlan,
+  locks: Locks,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): DayPlan {
+  const picked = { ...plan, [slot]: mealFromTemplate(template) };
+  const day = fill(picked, locks, templates, table);
+  return balanceDay(day, { ...locks, [slot]: false }, templates, table);
+}
+
+/** The next-best meal for a slot after the one planned there now. */
+export function swapMeal(
+  slot: Slot,
+  plan: DayPlan,
+  locks: Locks,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): DayPlan {
+  const ranked = options(slot, plan, locks, templates, table);
+  const current = ranked.findIndex((o) => o.template.id === plan[slot]?.template);
+  return ranked[(current + 1) % ranked.length]?.plan ?? plan;
+}
+
+/** Fill empty slots with their best-fitting meal. */
+function fill(
+  plan: DayPlan,
+  locks: Locks,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): DayPlan {
+  let day = plan;
+  for (const slot of SLOTS) {
+    if (day[slot]) continue;
+    // With nothing else planned yet, start from the first meal on the list.
+    const other = SLOTS.find((s) => s !== slot);
+    if (other && !day[other]) {
+      const first = templates.find((t) => t.slot === slot);
+      if (first) day = { ...day, [slot]: mealFromTemplate(first) };
+      continue;
+    }
+    day = options(slot, day, locks, templates, table)[0]?.plan ?? day;
+  }
+  return day;
+}
+
+/** Generate the rest of the day: fill empty meals, then balance everything not locked. */
+export function generateDay(
+  plan: DayPlan,
+  locks: Locks,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): DayPlan {
+  return balanceDay(fill(plan, locks, templates, table), locks, templates, table);
+}

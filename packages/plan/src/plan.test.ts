@@ -1,52 +1,125 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  autoFillWeek,
-  DAYS,
-  DEFAULT_SLOT_TARGETS,
+  balanceDay,
+  chooseMeal,
+  EMPTY_DAY,
+  evaluateDay,
   evaluateMeal,
-  evaluateWeek,
-  emptyWeek,
-  fitMeal,
+  generateDay,
   MEALS,
+  NO_LOCKS,
+  swapMeal,
   TABLE,
-  TARGETS,
-  type Week,
+  type DayPlan,
+  type Locks,
+  type MealTemplate,
 } from "./index.ts";
 
-const failing = (week: Week) =>
-  evaluateWeek(week, TABLE)
-    .rules.filter((r) => !r.pass)
-    .map((r) => r.id);
+const failing = (plan: DayPlan) =>
+  evaluateDay(plan, TABLE)
+    .checks.filter((c) => !c.pass)
+    .map((c) => `${c.id}: ${c.detail}`);
 
-const fresh = () => structuredClone(autoFillWeek(MEALS, TABLE).week);
-const dayWith = (week: Week, tag: "chicken" | "fish") =>
-  DAYS.find((d) => week[d].lunch?.items.some((p) => TABLE.get(p.ingredient)?.tags?.includes(tag)))!;
+const meal = (id: string): MealTemplate => MEALS.find((t) => t.id === id)!;
+const choose = (slot: "breakfast" | "lunch", id: string, plan: DayPlan, locks: Locks = NO_LOCKS) =>
+  chooseMeal(slot, meal(id), plan, locks, MEALS, TABLE);
+const breakfasts = MEALS.filter((t) => t.slot === "breakfast");
+const lunches = MEALS.filter((t) => t.slot === "lunch");
 
-describe("auto-fill", () => {
-  it("every new week it offers passes every weekly rule", () => {
-    let variant = 0;
-    for (let i = 0; i < 20; i++) {
-      const fill = autoFillWeek(MEALS, TABLE, DEFAULT_SLOT_TARGETS, variant);
-      expect(failing(fill.week), `variant ${fill.variant}`).toEqual([]);
-      variant = fill.variant + 1;
-    }
+describe("generating a day", () => {
+  it("fills an empty day with a breakfast and a lunch that meet every daily target", () => {
+    const day = generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
+    expect(day.breakfast).not.toBeNull();
+    expect(day.lunch).not.toBeNull();
+    expect(failing(day)).toEqual([]);
   });
 
-  it("fits every meal on the list to its slot target", () => {
-    for (const template of MEALS) {
-      const target = DEFAULT_SLOT_TARGETS[template.slot];
-      const { totals, split } = evaluateMeal(fitMeal(template, target, TABLE), TABLE);
-      expect(Math.abs(totals.kcal - target.kcal), template.id).toBeLessThanOrEqual(15);
-      // Within the 2-point macro tolerance the rules use.
-      for (const m of ["protein", "carbs", "fat"] as const)
-        expect(Math.abs(split[m] - target.split[m]), `${template.id} ${m}`).toBeLessThanOrEqual(
-          TARGETS.macroTolerance,
-        );
-    }
+  it("balances any breakfast with any lunch from the list", () => {
+    for (const b of breakfasts)
+      for (const l of lunches) {
+        const day = choose("lunch", l.id, choose("breakfast", b.id, EMPTY_DAY));
+        expect(failing(day), `${b.id} + ${l.id}`).toEqual([]);
+      }
+  });
+
+  it("picking a meal fills the other slot when it is empty", () => {
+    const day = choose("lunch", "haystacks", EMPTY_DAY);
+    expect(day.lunch?.template).toBe("haystacks");
+    expect(day.breakfast).not.toBeNull();
+    expect(failing(day)).toEqual([]);
   });
 });
 
-describe("meal totals", () => {
+describe("locks", () => {
+  it("a locked meal keeps its grams while the other is regenerated", () => {
+    const start = choose(
+      "lunch",
+      "black-beans-rice",
+      choose("breakfast", "overnight-oats", EMPTY_DAY),
+    );
+    const locks = { breakfast: true, lunch: false };
+    const day = choose("lunch", "chili-seitan", start, locks);
+    expect(day.breakfast).toEqual(start.breakfast);
+    expect(day.lunch?.template).toBe("chili-seitan");
+    expect(failing(day)).toEqual([]);
+  });
+
+  it("with both meals locked, balancing changes nothing", () => {
+    const start = generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
+    const edited = { ...start, lunch: { ...start.lunch!, items: start.lunch!.items.slice(1) } };
+    expect(balanceDay(edited, { breakfast: true, lunch: true }, MEALS, TABLE)).toEqual(edited);
+  });
+
+  it("swapping moves to another meal and leaves the locked one alone", () => {
+    const start = choose(
+      "lunch",
+      "black-beans-rice",
+      choose("breakfast", "scrambled-eggs", EMPTY_DAY),
+    );
+    const locks = { breakfast: false, lunch: true };
+    const day = swapMeal("breakfast", start, locks, MEALS, TABLE);
+    expect(day.breakfast?.template).not.toBe("scrambled-eggs");
+    expect(day.lunch).toEqual(start.lunch);
+  });
+});
+
+describe("balancing", () => {
+  it("keeps eggs whole and the walnuts at 1/4 cup", () => {
+    const day = choose("breakfast", "scrambled-eggs", EMPTY_DAY);
+    const grams = (id: string) => day.breakfast!.items.find((p) => p.ingredient === id)?.grams;
+    expect(grams("egg")).toBe(150);
+    expect(grams("walnuts")).toBe(29);
+  });
+
+  it("puts the walnuts back when the day has none", () => {
+    const start = generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
+    const noNuts: DayPlan = {
+      ...start,
+      breakfast: {
+        ...start.breakfast!,
+        items: start.breakfast!.items.filter((p) => p.ingredient !== "walnuts"),
+      },
+    };
+    expect(failing(noNuts).some((f) => f.startsWith("walnuts"))).toBe(true);
+    expect(failing(balanceDay(noNuts, NO_LOCKS, MEALS, TABLE))).toEqual([]);
+  });
+
+  it("keeps an ingredient the user added", () => {
+    const start = generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
+    const withCheese: DayPlan = {
+      ...start,
+      lunch: {
+        ...start.lunch!,
+        items: [...start.lunch!.items, { ingredient: "cheddar", grams: 30 }],
+      },
+    };
+    const day = balanceDay(withCheese, NO_LOCKS, MEALS, TABLE);
+    expect(day.lunch!.items.find((p) => p.ingredient === "cheddar")?.grams).toBeGreaterThan(0);
+    expect(failing(day)).toEqual([]);
+  });
+});
+
+describe("day checks", () => {
   it("sums grams times per-100 g values", () => {
     const egg = TABLE.get("egg")!.per100g;
     const walnut = TABLE.get("walnuts")!.per100g;
@@ -65,62 +138,15 @@ describe("meal totals", () => {
     expect(report.totals.protein).toBeCloseTo(egg.protein + walnut.protein / 2);
     expect(report.eggs).toBe(2);
   });
-});
 
-describe("weekly rules", () => {
-  it("an empty week misses the two meals a day", () => {
-    expect(failing(emptyWeek())).toContain("two-meals");
-  });
-
-  it("Wednesday breakfast must be a shake", () => {
-    const week = fresh();
-    week.wed.breakfast = week.mon.breakfast;
-    expect(failing(week)).toContain("wed-shake");
+  it("an empty day misses its meals and kcal", () => {
+    const ids = failing(EMPTY_DAY).map((f) => f.split(":")[0]);
+    expect(ids).toEqual(expect.arrayContaining(["meals", "kcal"]));
   });
 
   it("more than 3 eggs in a meal fails", () => {
-    const week = fresh();
-    week.mon.breakfast!.items.find((p) => p.ingredient === "egg")!.grams = 200;
-    expect(failing(week)).toContain("egg-max");
-  });
-
-  it("an egg day without eggs fails", () => {
-    const week = fresh();
-    week.thu.breakfast = week.sat.breakfast;
-    expect(failing(week)).toContain("egg-days");
-  });
-
-  it("chicken twice, or on a disallowed day, fails", () => {
-    const twice = fresh();
-    const chickenDay = dayWith(twice, "chicken");
-    twice.sat.lunch = twice[chickenDay].lunch;
-    expect(failing(twice)).toContain("chicken-once");
-
-    const moved = fresh();
-    moved.mon.lunch = moved[chickenDay].lunch;
-    moved[chickenDay].lunch = moved.sat.lunch;
-    expect(failing(moved)).toContain("chicken-once");
-  });
-
-  it("fish on Monday fails", () => {
-    const week = fresh();
-    const fishDay = dayWith(week, "fish");
-    week.mon.lunch = week[fishDay].lunch;
-    week[fishDay].lunch = week.sat.lunch;
-    expect(failing(week)).toContain("fish-once");
-  });
-
-  it("a day without walnuts fails and names the day", () => {
-    const week = fresh();
-    week.tue.breakfast!.items = week.tue.breakfast!.items.filter((p) => p.ingredient !== "walnuts");
-    const rule = evaluateWeek(week, TABLE).rules.find((r) => r.id === "daily-walnuts")!;
-    expect(rule.pass).toBe(false);
-    expect(rule.detail).toContain("Tue");
-  });
-
-  it("one breakfast bigger than the rest breaks equal breakfasts", () => {
-    const week = fresh();
-    week.sun.breakfast!.items.push({ ingredient: "olive-oil-ev", grams: 10 });
-    expect(failing(week)).toContain("same-breakfast");
+    const day = choose("breakfast", "scrambled-eggs", EMPTY_DAY);
+    day.breakfast!.items.find((p) => p.ingredient === "egg")!.grams = 200;
+    expect(failing(day).some((f) => f.startsWith("eggs"))).toBe(true);
   });
 });

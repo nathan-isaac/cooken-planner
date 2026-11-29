@@ -2,12 +2,28 @@
 
 Key notes from the user, newest last. Read this first; keep work focused on it.
 
-## Goal
+## Current goal (2026-11-28, pivot)
+
+> "We want to change it so that we just focus on one day at a time. It doesn't have to be
+> specifically Tuesday, whatever. We just want to be able to swap out different meals and have it
+> generate the rest of the plan for the day."
+
+- A single-day planner, no weekday: one day = breakfast + lunch.
+- Pick or swap a meal (from the meal list) for either slot; the app generates the rest of the day:
+  adjusts the chosen meal's grams and fills / fits the other meal to hit the daily targets.
+- Locking a meal keeps it fixed while the other one is regenerated.
+- Show per-meal and day totals vs targets clearly.
+- Daily targets: 1750-1800 kcal, 30/30/40 protein/carbs/fat, fiber >= 40 g or 1 lb vegetables,
+  1/4 cup walnuts, no snacks, everything in grams.
+- Out of scope for now: weekday rules (Wed shake, eggs M/T/Th/F, chicken / fish once on W/Th/F) and
+  "all breakfasts / lunches equal". They stay in the raw data as background.
+
+## Original goal (2026-11-28)
 
 For now: a specific app to plan the user's meals from this data
 ([raw/2026-11-28-meal-plan.md](raw/2026-11-28-meal-plan.md)).
 
-## Criteria (summary of the raw data; the raw file wins on any conflict)
+## Criteria (summary of the raw data; the raw file wins on any conflict; see the current goal for scope)
 
 - Everything is measured in grams.
 - 2 meals a day, Mon-Sun: breakfast and lunch. No snacks.
@@ -25,11 +41,10 @@ For now: a specific app to plan the user's meals from this data
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).
-- "Same kcal / ratio" tolerance: within 20 kcal and 2 percentage points per macro.
 - Daily macro tolerance: within 2 percentage points of 30/30/40.
 - Nutrition values per 100 g from USDA FoodData Central unless noted per item.
-- Breakfast target 750 kcal at 27/23/50; lunch completes the day (1025 kcal, ~32/35/33) and carries
-  the fiber (beans). Auto-fill only offers weeks that pass every rule.
+- Fitting keeps each meal close to its recipe: an ingredient stays between 40% and 3x its recipe
+  grams, vegetables never shrink, eggs and walnuts stay fixed.
 
 ## Tech
 

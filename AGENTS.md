@@ -1,6 +1,6 @@
 # Cooken Planner - agent guide
 
-Plans the user's weekly meals from their ingredients, rules and meal list.
+Plans one day of the user's meals (breakfast + lunch) from their ingredients, rules and meal list.
 
 - Read [docs/notes.md](docs/notes.md) first; keep work focused on it.
 - Raw user data in [docs/raw/](docs/raw/) is the source of truth. Never edit those files; add new dated files instead.
@@ -11,7 +11,7 @@ Plans the user's weekly meals from their ingredients, rules and meal list.
 ## Layout
 
 - `apps/planner` - the web UI (React, Tailwind CSS v4, Vite+).
-- `packages/plan` - pure planning logic: nutrition math, rules, auto-fill. Unit-tested.
+- `packages/plan` - pure planning logic: nutrition math, daily checks, fitting a day around chosen or locked meals. Unit-tested.
 - `packages/plan/data` - nutrition table (per 100 g, source per item) and meal templates.
 
 ## Commands

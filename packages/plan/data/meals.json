@@ -423,6 +423,10 @@
         "grams": 20
       },
       {
+        "ingredient": "flaxseed",
+        "grams": 10
+      },
+      {
         "ingredient": "applesauce-unsweetened",
         "grams": 20
       },
@@ -494,7 +498,7 @@
       },
       {
         "ingredient": "zucchini",
-        "grams": 300
+        "grams": 350
       },
       {
         "ingredient": "onion-yellow",
@@ -510,7 +514,7 @@
     "id": "garbanzos-rice",
     "name": "Garbanzos and rice",
     "slot": "lunch",
-    "note": "garbanzos and rice; boiled peas",
+    "note": "garbanzos and rice; boiled peas; steamed broccoli",
     "items": [
       {
         "ingredient": "chickpeas-cooked",
@@ -526,11 +530,15 @@
       },
       {
         "ingredient": "peas-frozen-cooked",
-        "grams": 120
+        "grams": 150
       },
       {
         "ingredient": "carrot",
-        "grams": 120
+        "grams": 150
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 150
       },
       {
         "ingredient": "olive-oil-ev",
@@ -928,7 +936,7 @@
       },
       {
         "ingredient": "zucchini",
-        "grams": 250
+        "grams": 300
       },
       {
         "ingredient": "garlic",
