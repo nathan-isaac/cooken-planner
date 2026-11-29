@@ -1,0 +1,1352 @@
+[
+  {
+    "id": "protein-shake",
+    "name": "Protein shake",
+    "slot": "breakfast",
+    "tags": ["shake"],
+    "note": "protein shake with soy milk or whole milk, flax seeds, nuts and/or protein powder, spices, and maybe a fruit",
+    "items": [
+      {
+        "ingredient": "soy-milk-unsweetened",
+        "grams": 300
+      },
+      {
+        "ingredient": "vegan-protein-vanilla",
+        "grams": 35
+      },
+      {
+        "ingredient": "flaxseed",
+        "grams": 15
+      },
+      {
+        "ingredient": "chia-seeds",
+        "grams": 10
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      },
+      {
+        "ingredient": "blueberries-frozen",
+        "grams": 80
+      },
+      {
+        "ingredient": "banana",
+        "grams": 60
+      },
+      {
+        "ingredient": "cinnamon",
+        "grams": 1,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "tofu-scramble",
+    "name": "Tofu scramble",
+    "slot": "breakfast",
+    "note": "tofu scramble",
+    "items": [
+      {
+        "ingredient": "tofu-firm",
+        "grams": 250
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 10
+      },
+      {
+        "ingredient": "onion-yellow",
+        "grams": 50
+      },
+      {
+        "ingredient": "tomato",
+        "grams": 100
+      },
+      {
+        "ingredient": "zucchini",
+        "grams": 80
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "yukon-potato-boiled",
+        "grams": 100
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "scrambled-eggs",
+    "name": "Scrambled eggs",
+    "slot": "breakfast",
+    "note": "scrambled eggs",
+    "items": [
+      {
+        "ingredient": "egg",
+        "grams": 150,
+        "fixed": true
+      },
+      {
+        "ingredient": "butter",
+        "grams": 6
+      },
+      {
+        "ingredient": "cottage-cheese",
+        "grams": 120
+      },
+      {
+        "ingredient": "tomato",
+        "grams": 120
+      },
+      {
+        "ingredient": "apple",
+        "grams": 120
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "hard-boiled-eggs",
+    "name": "Hard boiled eggs",
+    "slot": "breakfast",
+    "note": "hard boiled eggs",
+    "items": [
+      {
+        "ingredient": "egg",
+        "grams": 150,
+        "fixed": true
+      },
+      {
+        "ingredient": "cottage-cheese",
+        "grams": 120
+      },
+      {
+        "ingredient": "tomato-cherry",
+        "grams": 120
+      },
+      {
+        "ingredient": "cucumber",
+        "grams": 100
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 5
+      },
+      {
+        "ingredient": "grapes",
+        "grams": 100
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "fried-eggs-hash-browns",
+    "name": "Fried eggs and hash browns",
+    "slot": "breakfast",
+    "note": "fried eggs; homemade hash browns",
+    "items": [
+      {
+        "ingredient": "egg",
+        "grams": 150,
+        "fixed": true
+      },
+      {
+        "ingredient": "avocado-oil",
+        "grams": 8
+      },
+      {
+        "ingredient": "russet-potato-baked",
+        "grams": 120
+      },
+      {
+        "ingredient": "onion-yellow",
+        "grams": 40
+      },
+      {
+        "ingredient": "tomato",
+        "grams": 100
+      },
+      {
+        "ingredient": "cottage-cheese",
+        "grams": 100
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "veggie-omelet-skillet-potatoes",
+    "name": "Veggie omelet and skillet potatoes",
+    "slot": "breakfast",
+    "note": "omelet with veggies and little to no cheese; pan-fried potato cubes / skillet potatoes",
+    "items": [
+      {
+        "ingredient": "egg",
+        "grams": 150,
+        "fixed": true
+      },
+      {
+        "ingredient": "mozzarella-whole",
+        "grams": 15,
+        "max": 20
+      },
+      {
+        "ingredient": "onion-red",
+        "grams": 40
+      },
+      {
+        "ingredient": "zucchini",
+        "grams": 80
+      },
+      {
+        "ingredient": "mushroom-white",
+        "grams": 60
+      },
+      {
+        "ingredient": "tomato",
+        "grams": 80
+      },
+      {
+        "ingredient": "butter",
+        "grams": 5
+      },
+      {
+        "ingredient": "yukon-potato-boiled",
+        "grams": 120
+      },
+      {
+        "ingredient": "cottage-cheese",
+        "grams": 100
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "fried-eggs-quinoa",
+    "name": "Fried eggs on quinoa",
+    "slot": "breakfast",
+    "note": "fried eggs; sometimes it's rice or quinoa instead of potatoes",
+    "items": [
+      {
+        "ingredient": "egg",
+        "grams": 150,
+        "fixed": true
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 6
+      },
+      {
+        "ingredient": "quinoa-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 100
+      },
+      {
+        "ingredient": "tomato-cherry",
+        "grams": 80
+      },
+      {
+        "ingredient": "cottage-cheese",
+        "grams": 100
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "overnight-oats",
+    "name": "Overnight oats",
+    "slot": "breakfast",
+    "note": "overnight oats with chia seeds and nuts and either soy milk or whole milk, spices, and a fruit or a sweetener",
+    "items": [
+      {
+        "ingredient": "rolled-oats",
+        "grams": 45
+      },
+      {
+        "ingredient": "chia-seeds",
+        "grams": 15
+      },
+      {
+        "ingredient": "soy-milk-unsweetened",
+        "grams": 250
+      },
+      {
+        "ingredient": "vegan-protein-vanilla",
+        "grams": 25
+      },
+      {
+        "ingredient": "blueberries-frozen",
+        "grams": 80
+      },
+      {
+        "ingredient": "cinnamon",
+        "grams": 1,
+        "fixed": true
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "fruit-almond-butter",
+    "name": "Fruit and almond butter",
+    "slot": "breakfast",
+    "note": "fruit and almond butter",
+    "items": [
+      {
+        "ingredient": "apple",
+        "grams": 150
+      },
+      {
+        "ingredient": "blackberries-frozen",
+        "grams": 100
+      },
+      {
+        "ingredient": "almond-butter",
+        "grams": 24
+      },
+      {
+        "ingredient": "chia-seeds",
+        "grams": 10
+      },
+      {
+        "ingredient": "cottage-cheese",
+        "grams": 200
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "yogurt-bowl",
+    "name": "Yogurt bowl",
+    "slot": "breakfast",
+    "note": "yogurt with fruit, almond butter, flax seeds, with or without protein powder and/or nuts",
+    "items": [
+      {
+        "ingredient": "yogurt-whole-plain",
+        "grams": 250
+      },
+      {
+        "ingredient": "strawberries-frozen",
+        "grams": 100
+      },
+      {
+        "ingredient": "almond-butter",
+        "grams": 16
+      },
+      {
+        "ingredient": "flaxseed",
+        "grams": 10
+      },
+      {
+        "ingredient": "vegan-protein-vanilla",
+        "grams": 25
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "whole-wheat-pancakes",
+    "name": "Whole wheat pancakes",
+    "slot": "breakfast",
+    "note": "whole wheat pancakes (2 c flour, 2 Tbsp sugar, 2 tsp baking powder, 1/2 tsp salt, 3 Tbsp avocado oil, 2 and 1/4 c water) with almond butter and unsweetened applesauce, with or without maple syrup",
+    "items": [
+      {
+        "ingredient": "whole-wheat-flour",
+        "grams": 50
+      },
+      {
+        "ingredient": "sugar",
+        "grams": 5
+      },
+      {
+        "ingredient": "baking-powder",
+        "grams": 2,
+        "fixed": true
+      },
+      {
+        "ingredient": "avocado-oil",
+        "grams": 7
+      },
+      {
+        "ingredient": "vegan-protein-vanilla",
+        "grams": 25
+      },
+      {
+        "ingredient": "almond-butter",
+        "grams": 20
+      },
+      {
+        "ingredient": "applesauce-unsweetened",
+        "grams": 60
+      },
+      {
+        "ingredient": "walnuts",
+        "grams": 29,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "black-beans-rice",
+    "name": "Black beans and rice",
+    "slot": "lunch",
+    "note": "beans (black or pinto) and rice; steamed broccoli",
+    "items": [
+      {
+        "ingredient": "black-beans-cooked",
+        "grams": 180
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 130
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 250
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 15
+      },
+      {
+        "ingredient": "salsa",
+        "grams": 50
+      },
+      {
+        "ingredient": "lime-juice",
+        "grams": 10,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "pinto-beans-rice",
+    "name": "Pinto beans and rice",
+    "slot": "lunch",
+    "note": "beans (black or pinto) and rice; sautéed zucchini",
+    "items": [
+      {
+        "ingredient": "pinto-beans-cooked",
+        "grams": 180
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 130
+      },
+      {
+        "ingredient": "tofu-firm",
+        "grams": 250
+      },
+      {
+        "ingredient": "zucchini",
+        "grams": 250
+      },
+      {
+        "ingredient": "onion-yellow",
+        "grams": 60
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 15
+      }
+    ]
+  },
+  {
+    "id": "garbanzos-rice",
+    "name": "Garbanzos and rice",
+    "slot": "lunch",
+    "note": "garbanzos and rice; boiled peas",
+    "items": [
+      {
+        "ingredient": "chickpeas-cooked",
+        "grams": 160
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      },
+      {
+        "ingredient": "peas-frozen-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "carrot",
+        "grams": 120
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 15
+      },
+      {
+        "ingredient": "lemon-juice",
+        "grams": 10,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "seitan-steaks-rice",
+    "name": "Seitan steaks and rice",
+    "slot": "lunch",
+    "note": "seitan/gluten steaks and rice; steamed broccoli",
+    "items": [
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 220
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "black-beans-cooked",
+        "grams": 100
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 250
+      },
+      {
+        "ingredient": "avocado-oil",
+        "grams": 15
+      },
+      {
+        "ingredient": "soy-sauce",
+        "grams": 10,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "haystacks",
+    "name": "Haystacks",
+    "slot": "lunch",
+    "note": "\"haystacks\" (beans, rice, black olives, onion, tomato, lettuces, salsa, avocado, lime juice, cilantro)",
+    "items": [
+      {
+        "ingredient": "pinto-beans-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      },
+      {
+        "ingredient": "olives-black",
+        "grams": 30
+      },
+      {
+        "ingredient": "onion-red",
+        "grams": 40
+      },
+      {
+        "ingredient": "tomato",
+        "grams": 150
+      },
+      {
+        "ingredient": "lettuce-red-leaf",
+        "grams": 100
+      },
+      {
+        "ingredient": "salsa",
+        "grams": 60
+      },
+      {
+        "ingredient": "avocado",
+        "grams": 70
+      },
+      {
+        "ingredient": "lime-juice",
+        "grams": 10,
+        "fixed": true
+      },
+      {
+        "ingredient": "cilantro",
+        "grams": 5,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "salmon-garlic-dill",
+    "name": "Salmon with garlic dill",
+    "slot": "lunch",
+    "note": "salmon slow-cooked in oven with garlic dill",
+    "items": [
+      {
+        "ingredient": "salmon-atlantic-cooked",
+        "grams": 180
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "dill",
+        "grams": 3,
+        "fixed": true
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 5
+      },
+      {
+        "ingredient": "black-beans-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 250
+      },
+      {
+        "ingredient": "lemon-juice",
+        "grams": 10,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "halibut-garlic-dill",
+    "name": "Halibut with garlic dill",
+    "slot": "lunch",
+    "note": "halibut slow-cooked in oven with garlic dill",
+    "items": [
+      {
+        "ingredient": "halibut-cooked",
+        "grams": 200
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "dill",
+        "grams": 3,
+        "fixed": true
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 15
+      },
+      {
+        "ingredient": "chickpeas-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "quinoa-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "zucchini",
+        "grams": 250
+      },
+      {
+        "ingredient": "lemon-juice",
+        "grams": 10,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "sardine-donburi",
+    "name": "Sardine donburi",
+    "slot": "lunch",
+    "note": "sardine donburi (rice, canned sardines, nori cut into strips, garlic and ginger, onions or chives, toasted sesame seeds, sesame oil)",
+    "items": [
+      {
+        "ingredient": "white-rice-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "sardines-oil-drained",
+        "grams": 92
+      },
+      {
+        "ingredient": "edamame-shelled-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "nori",
+        "grams": 3,
+        "fixed": true
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "ginger",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "onion-red",
+        "grams": 40
+      },
+      {
+        "ingredient": "cucumber",
+        "grams": 150
+      },
+      {
+        "ingredient": "sesame-seeds-toasted",
+        "grams": 8
+      },
+      {
+        "ingredient": "sesame-oil",
+        "grams": 5
+      }
+    ]
+  },
+  {
+    "id": "chili-seitan",
+    "name": "Chili with gluten",
+    "slot": "lunch",
+    "note": "chili made with either gluten or ground chicken",
+    "items": [
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      },
+      {
+        "ingredient": "pinto-beans-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "tomatoes-canned-diced",
+        "grams": 200
+      },
+      {
+        "ingredient": "onion-yellow",
+        "grams": 80
+      },
+      {
+        "ingredient": "carrot",
+        "grams": 80
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "jalapeno",
+        "grams": 14,
+        "fixed": true
+      },
+      {
+        "ingredient": "tomato-paste",
+        "grams": 16
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 15
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 100
+      },
+      {
+        "ingredient": "avocado",
+        "grams": 50
+      }
+    ]
+  },
+  {
+    "id": "chili-chicken",
+    "name": "Chili with ground chicken",
+    "slot": "lunch",
+    "note": "chili made with either gluten or ground chicken",
+    "items": [
+      {
+        "ingredient": "ground-chicken-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "pinto-beans-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "tomatoes-canned-diced",
+        "grams": 200
+      },
+      {
+        "ingredient": "onion-yellow",
+        "grams": 80
+      },
+      {
+        "ingredient": "carrot",
+        "grams": 80
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "jalapeno",
+        "grams": 14,
+        "fixed": true
+      },
+      {
+        "ingredient": "tomato-paste",
+        "grams": 16
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 10
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 100
+      }
+    ]
+  },
+  {
+    "id": "baked-chicken-breast",
+    "name": "Baked chicken breast",
+    "slot": "lunch",
+    "note": "baked chicken breast; steamed broccoli",
+    "items": [
+      {
+        "ingredient": "chicken-breast-roasted",
+        "grams": 150
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 15
+      },
+      {
+        "ingredient": "black-beans-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 250
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "chicken-thighs",
+    "name": "Chicken thighs",
+    "slot": "lunch",
+    "note": "chicken thighs (no skins or bones); sautéed zucchini",
+    "items": [
+      {
+        "ingredient": "chicken-thigh-roasted",
+        "grams": 150
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 8
+      },
+      {
+        "ingredient": "pinto-beans-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "zucchini",
+        "grams": 250
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "big-salad",
+    "name": "Big salad",
+    "slot": "lunch",
+    "note": "\"big salad\" (red leaf lettuce with or without iceberg; black olives, red onion, tomatoes or cherry tomatoes, cucumber, sunflower seeds; dressing is tahini, lemon juice, olive oil, salt)",
+    "items": [
+      {
+        "ingredient": "lettuce-red-leaf",
+        "grams": 150
+      },
+      {
+        "ingredient": "olives-black",
+        "grams": 30
+      },
+      {
+        "ingredient": "onion-red",
+        "grams": 40
+      },
+      {
+        "ingredient": "tomato-cherry",
+        "grams": 150
+      },
+      {
+        "ingredient": "cucumber",
+        "grams": 150
+      },
+      {
+        "ingredient": "sunflower-seeds",
+        "grams": 15
+      },
+      {
+        "ingredient": "tahini",
+        "grams": 15
+      },
+      {
+        "ingredient": "lemon-juice",
+        "grams": 15,
+        "fixed": true
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 8
+      },
+      {
+        "ingredient": "chickpeas-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "quinoa-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      }
+    ]
+  },
+  {
+    "id": "cabbage-salad",
+    "name": "Cabbage salad",
+    "slot": "lunch",
+    "note": "cabbage salad (red or green cabbage, sauerkraut, same dressing, and with or without sunflower seeds)",
+    "items": [
+      {
+        "ingredient": "cabbage-red",
+        "grams": 200
+      },
+      {
+        "ingredient": "sauerkraut",
+        "grams": 60
+      },
+      {
+        "ingredient": "tahini",
+        "grams": 15
+      },
+      {
+        "ingredient": "lemon-juice",
+        "grams": 15,
+        "fixed": true
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 10
+      },
+      {
+        "ingredient": "sunflower-seeds",
+        "grams": 10
+      },
+      {
+        "ingredient": "lentils-brown-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "brown-rice-cooked",
+        "grams": 100
+      },
+      {
+        "ingredient": "tofu-firm",
+        "grams": 200
+      }
+    ]
+  },
+  {
+    "id": "lentil-burgers",
+    "name": "Lentil burger patties",
+    "slot": "lunch",
+    "note": "lentil burger patties; steamed broccoli",
+    "items": [
+      {
+        "ingredient": "lentils-brown-cooked",
+        "grams": 200
+      },
+      {
+        "ingredient": "rolled-oats",
+        "grams": 25
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 120
+      },
+      {
+        "ingredient": "onion-yellow",
+        "grams": 50
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 15
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 250
+      }
+    ]
+  },
+  {
+    "id": "pizza-squash",
+    "name": "Pizza squash",
+    "slot": "lunch",
+    "note": "\"pizza squash\" (baked spaghetti squash stuffed with: tomato sauce, onions, mushrooms, ground chicken or tofu or gluten, black and Kalamata olives, capers, with or without cheese, and sometimes fresh basil)",
+    "items": [
+      {
+        "ingredient": "spaghetti-squash-cooked",
+        "grams": 300
+      },
+      {
+        "ingredient": "tomato-sauce",
+        "grams": 120
+      },
+      {
+        "ingredient": "onion-yellow",
+        "grams": 50
+      },
+      {
+        "ingredient": "mushroom-white",
+        "grams": 80
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      },
+      {
+        "ingredient": "olives-black",
+        "grams": 20
+      },
+      {
+        "ingredient": "olives-kalamata",
+        "grams": 20
+      },
+      {
+        "ingredient": "capers",
+        "grams": 8,
+        "fixed": true
+      },
+      {
+        "ingredient": "mozzarella-whole",
+        "grams": 30
+      },
+      {
+        "ingredient": "chickpeas-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "basil",
+        "grams": 3,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "baked-potato-chili",
+    "name": "Baked potato with chili",
+    "slot": "lunch",
+    "note": "baked potatoes with beans or chili",
+    "items": [
+      {
+        "ingredient": "russet-potato-baked",
+        "grams": 200
+      },
+      {
+        "ingredient": "pinto-beans-cooked",
+        "grams": 120
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      },
+      {
+        "ingredient": "tomatoes-canned-diced",
+        "grams": 120
+      },
+      {
+        "ingredient": "cheddar",
+        "grams": 20
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 10
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 200
+      }
+    ]
+  },
+  {
+    "id": "seitan-sushi",
+    "name": "Homemade sushi (gluten steak)",
+    "slot": "lunch",
+    "note": "homemade sushi: nori, sushi rice (made with rice vinegar and sugar), carrots, cilantro, portobello mushroom, canned salmon or gluten steak, cucumber, avocado, soy sauce or a vegenaise-sriracha dip",
+    "items": [
+      {
+        "ingredient": "white-rice-cooked",
+        "grams": 180
+      },
+      {
+        "ingredient": "rice-vinegar",
+        "grams": 15,
+        "fixed": true
+      },
+      {
+        "ingredient": "sugar",
+        "grams": 4,
+        "fixed": true
+      },
+      {
+        "ingredient": "nori",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "carrot",
+        "grams": 80
+      },
+      {
+        "ingredient": "mushroom-portobello",
+        "grams": 80
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      },
+      {
+        "ingredient": "cucumber",
+        "grams": 100
+      },
+      {
+        "ingredient": "avocado",
+        "grams": 70
+      },
+      {
+        "ingredient": "edamame-shelled-cooked",
+        "grams": 100
+      },
+      {
+        "ingredient": "soy-sauce",
+        "grams": 15,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "egg-noodle-stir-fry",
+    "name": "Egg noodle and vegetable stir fry",
+    "slot": "lunch",
+    "note": "egg noodle and vegetable stir fry",
+    "items": [
+      {
+        "ingredient": "egg-noodles-cooked",
+        "grams": 160
+      },
+      {
+        "ingredient": "tofu-firm",
+        "grams": 250
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 150
+      },
+      {
+        "ingredient": "carrot",
+        "grams": 80
+      },
+      {
+        "ingredient": "cabbage-green",
+        "grams": 100
+      },
+      {
+        "ingredient": "sesame-oil",
+        "grams": 10
+      },
+      {
+        "ingredient": "soy-sauce",
+        "grams": 15,
+        "fixed": true
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "ginger",
+        "grams": 6,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "noodle-soup",
+    "name": "Homemade noodle soup",
+    "slot": "lunch",
+    "note": "homemade soup: broth, cayenne pepper, raw garlic, egg noodles, peas, ginger",
+    "items": [
+      {
+        "ingredient": "bone-broth-chicken",
+        "grams": 500
+      },
+      {
+        "ingredient": "egg-noodles-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "peas-frozen-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "carrot",
+        "grams": 100
+      },
+      {
+        "ingredient": "broccoli-boiled",
+        "grams": 150
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 15
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "ginger",
+        "grams": 6,
+        "fixed": true
+      }
+    ]
+  },
+  {
+    "id": "tomato-soup",
+    "name": "Tomato soup",
+    "slot": "lunch",
+    "note": "tomato soup (homemade)",
+    "items": [
+      {
+        "ingredient": "tomatoes-canned-diced",
+        "grams": 400
+      },
+      {
+        "ingredient": "onion-yellow",
+        "grams": 60
+      },
+      {
+        "ingredient": "garlic",
+        "grams": 6,
+        "fixed": true
+      },
+      {
+        "ingredient": "olive-oil-ev",
+        "grams": 15
+      },
+      {
+        "ingredient": "bone-broth-beef",
+        "grams": 200
+      },
+      {
+        "ingredient": "chickpeas-cooked",
+        "grams": 150
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 150
+      },
+      {
+        "ingredient": "basil",
+        "grams": 3,
+        "fixed": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,141 @@
+/** Nutrient amounts; per 100 g in the table, absolute (kcal, grams) once summed. */
+export interface Nutrients {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber: number;
+}
+
+export type IngredientGroup =
+  | "protein"
+  | "dairy"
+  | "fat"
+  | "vegetable"
+  | "starch"
+  | "fruit"
+  | "grain"
+  | "legume"
+  | "nut-seed"
+  | "sweetener"
+  | "condiment"
+  | "other";
+
+/** What the weekly rules look for in a meal. */
+export type IngredientTag = "egg" | "chicken" | "fish" | "walnut";
+
+export interface Ingredient {
+  id: string;
+  name: string;
+  group: IngredientGroup;
+  tags?: IngredientTag[];
+  per100g: Nutrients;
+  /** Grams per household unit, e.g. { egg: 50 } or { cup: 117 }. */
+  units?: Record<string, number>;
+  source: { name: string; fdcId: number | null; description: string };
+}
+
+export type IngredientTable = ReadonlyMap<string, Ingredient>;
+
+/** A weighed ingredient in a meal. */
+export interface Portion {
+  ingredient: string;
+  grams: number;
+}
+
+export interface MacroSplit {
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+export const ZERO: Nutrients = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
+
+export function toTable(ingredients: readonly Ingredient[]): IngredientTable {
+  const table = new Map<string, Ingredient>();
+  for (const ingredient of ingredients) {
+    if (table.has(ingredient.id)) throw new Error(`duplicate ingredient id: ${ingredient.id}`);
+    table.set(ingredient.id, ingredient);
+  }
+  return table;
+}
+
+export function lookup(table: IngredientTable, id: string): Ingredient {
+  const ingredient = table.get(id);
+  if (!ingredient) throw new Error(`unknown ingredient: ${id}`);
+  return ingredient;
+}
+
+export function add(a: Nutrients, b: Nutrients): Nutrients {
+  return {
+    kcal: a.kcal + b.kcal,
+    protein: a.protein + b.protein,
+    carbs: a.carbs + b.carbs,
+    fat: a.fat + b.fat,
+    fiber: a.fiber + b.fiber,
+  };
+}
+
+export function nutrientsOf(portions: readonly Portion[], table: IngredientTable): Nutrients {
+  let total = ZERO;
+  for (const { ingredient, grams } of portions) {
+    const per = lookup(table, ingredient).per100g;
+    const f = grams / 100;
+    total = add(total, {
+      kcal: per.kcal * f,
+      protein: per.protein * f,
+      carbs: per.carbs * f,
+      fat: per.fat * f,
+      fiber: per.fiber * f,
+    });
+  }
+  return total;
+}
+
+/**
+ * Share of energy from each macro, as fractions summing to 1.
+ * Uses Atwater factors (4/4/9 kcal per g) so the split does not depend on the
+ * table's measured kcal; carbs include fiber, as USDA reports them.
+ */
+export function macroSplit(n: Nutrients): MacroSplit {
+  const p = n.protein * 4;
+  const c = n.carbs * 4;
+  const f = n.fat * 9;
+  const total = p + c + f;
+  if (total === 0) return { protein: 0, carbs: 0, fat: 0 };
+  return { protein: p / total, carbs: c / total, fat: f / total };
+}
+
+/** Grams of ingredients carrying a tag. */
+export function gramsTagged(
+  portions: readonly Portion[],
+  table: IngredientTable,
+  tag: IngredientTag,
+): number {
+  let grams = 0;
+  for (const p of portions) if (lookup(table, p.ingredient).tags?.includes(tag)) grams += p.grams;
+  return grams;
+}
+
+export function gramsInGroup(
+  portions: readonly Portion[],
+  table: IngredientTable,
+  group: IngredientGroup,
+): number {
+  let grams = 0;
+  for (const p of portions) if (lookup(table, p.ingredient).group === group) grams += p.grams;
+  return grams;
+}
+
+/** Whole eggs in a set of portions, using each egg ingredient's `egg` unit weight. */
+export function eggCount(portions: readonly Portion[], table: IngredientTable): number {
+  let eggs = 0;
+  for (const p of portions) {
+    const ing = lookup(table, p.ingredient);
+    if (!ing.tags?.includes("egg")) continue;
+    const perEgg = ing.units?.egg;
+    if (!perEgg) throw new Error(`egg ingredient without an egg unit: ${ing.id}`);
+    eggs += p.grams / perEgg;
+  }
+  return eggs;
+}
