@@ -5,7 +5,7 @@ import type { Meal, MealTag, Slot } from "./week.ts";
 export interface TemplateItem {
   ingredient: string;
   grams: number;
-  /** Bounds for fitting; default 0 .. 3x grams. */
+  /** Bounds for fitting; default MIN_SHARE .. 3x grams (vegetables: grams .. 3x). */
   min?: number;
   max?: number;
   /** Never scaled (e.g. a whole number of eggs, the daily walnuts). */
@@ -30,8 +30,10 @@ export interface MealTarget {
 }
 
 /** Pull toward the recipe's default grams, so fitting keeps the dish recognisable. */
-const SHAPE = 0.002;
+const SHAPE = 0.02;
 const SWEEPS = 600;
+/** No ingredient drops below this share of its recipe grams, so a dish keeps its parts. */
+const MIN_SHARE = 0.4;
 
 interface Row {
   /** Per gram of each item, already divided by the row's scale. */
@@ -63,8 +65,9 @@ function rows(per: Nutrients[], target: MealTarget): Row[] {
 /**
  * Scale a template's ingredients so the meal hits the target kcal and macro split
  * (and its fiber floor where it can). Bounded least squares by coordinate descent
- * on a small convex problem, then rounded to whole grams. Vegetables never shrink
- * below the recipe's grams, so the daily vegetable goal is not traded away.
+ * on a small convex problem, then rounded to whole grams. Bounds default to
+ * MIN_SHARE..3x the recipe grams; vegetables never shrink below the recipe's grams,
+ * so the daily vegetable goal is not traded away.
  */
 export function fitMeal(template: MealTemplate, target: MealTarget, table: IngredientTable): Meal {
   const ings = template.items.map((item) => lookup(table, item.ingredient));
@@ -74,7 +77,9 @@ export function fitMeal(template: MealTemplate, target: MealTarget, table: Ingre
   );
   const x = template.items.map((item) => item.grams);
   const lo = template.items.map((item, i) =>
-    item.fixed ? item.grams : (item.min ?? (ings[i]?.group === "vegetable" ? item.grams : 0)),
+    item.fixed
+      ? item.grams
+      : (item.min ?? (ings[i]?.group === "vegetable" ? item.grams : item.grams * MIN_SHARE)),
   );
   const hi = template.items.map((item) => (item.fixed ? item.grams : (item.max ?? item.grams * 3)));
   const r = R.map((row) => row.a.reduce((s, ai, i) => s + ai * (x[i] ?? 0), 0) - row.target);

@@ -1,5 +1,6 @@
 import { fitMeal, type MealTarget, type MealTemplate } from "./fit.ts";
 import { gramsTagged, type IngredientTable, type IngredientTag } from "./nutrition.ts";
+import { evaluateWeek } from "./rules.ts";
 import { TARGETS } from "./targets.ts";
 import { DAYS, emptyWeek, type Day, type Slot, type Week } from "./week.ts";
 
@@ -24,8 +25,6 @@ export function slotTargets(
     kcal: lunchKcal,
     split: { protein: share("protein"), carbs: share("carbs"), fat: share("fat") },
   };
-  // Aim 2 g over the daily fiber minimum: the floor is soft and grams get rounded.
-  if (breakfast.fiber !== undefined) lunch.fiber = TARGETS.fiberMin + 2 - breakfast.fiber;
   return { breakfast, lunch };
 }
 
@@ -33,8 +32,10 @@ export function slotTargets(
 export const DEFAULT_SLOT_TARGETS = slotTargets({
   kcal: 750,
   split: { protein: 0.27, carbs: 0.23, fat: 0.5 },
-  fiber: 15,
 });
+// Lunch carries the fiber (beans); egg breakfasts carry vegetables instead, and
+// the other breakfasts bring their own fiber (chia, flax, berries).
+DEFAULT_SLOT_TARGETS.lunch.fiber = 32;
 
 function has(template: MealTemplate, table: IngredientTable, tag: IngredientTag): boolean {
   return gramsTagged(template.items, table, tag) > 0;
@@ -46,16 +47,40 @@ function pick<T>(list: readonly T[], index: number, what: string): T {
   return item;
 }
 
+/** How many rotations auto-fill tries before giving up on a fully passing week. */
+const MAX_TRIES = 64;
+
+export interface AutoFill {
+  week: Week;
+  /** The rotation that produced the week; pass variant + 1 for the next different week. */
+  variant: number;
+}
+
 /**
- * A week that follows the weekly rules by construction: shake on the shake day,
- * egg breakfasts on egg days, one chicken and one fish lunch on allowed days,
- * every meal fitted to its slot target. `variant` rotates which meals are used.
+ * The first week, from rotation `variant` on, that passes every weekly rule.
+ * Each rotation is built to follow the rules (shake on the shake day, egg
+ * breakfasts on egg days, one chicken and one fish lunch on allowed days, every
+ * meal fitted to its slot target); the check catches the daily fiber or
+ * vegetable goal, which depends on how breakfast and lunch pair up.
  */
 export function autoFillWeek(
   templates: readonly MealTemplate[],
   table: IngredientTable,
   targets: Record<Slot, MealTarget> = DEFAULT_SLOT_TARGETS,
   variant = 0,
+): AutoFill {
+  for (let v = variant; v < variant + MAX_TRIES; v++) {
+    const week = buildWeek(templates, table, targets, v);
+    if (evaluateWeek(week, table).rules.every((r) => r.pass)) return { week, variant: v };
+  }
+  return { week: buildWeek(templates, table, targets, variant), variant };
+}
+
+function buildWeek(
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+  targets: Record<Slot, MealTarget>,
+  variant: number,
 ): Week {
   const breakfasts = templates.filter((t) => t.slot === "breakfast");
   const lunches = templates.filter((t) => t.slot === "lunch");
@@ -74,9 +99,10 @@ export function autoFillWeek(
   const fishDay = pick(fishDays, variant, "fish day");
 
   const week = emptyWeek();
-  let egg = variant;
-  let plainB = variant;
-  let plainL = variant;
+  // Step each rotation by a full week's use of each list, so the next week looks new.
+  let egg = variant * TARGETS.eggDays.length;
+  let plainB = variant * 2;
+  let plainL = variant * 4;
   for (const day of DAYS) {
     const breakfast: MealTemplate =
       day === TARGETS.shakeDay

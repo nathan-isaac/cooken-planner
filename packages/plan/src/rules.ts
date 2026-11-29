@@ -211,7 +211,7 @@ export function evaluateWeek(week: Week, table: IngredientTable): WeekReport {
       id: "egg-max",
       label: "At most 3 eggs per meal",
       pass: overEgged.length === 0,
-      detail: overEgged.length === 0 ? "ok" : `over on ${overEgged.join(", ")}`,
+      detail: overEgged.length === 0 ? "never more than 3" : `over on ${overEgged.join(", ")}`,
     },
     onceOn(week, table, "chicken", TARGETS.chickenDays, "Chicken once, on Wed, Thu or Fri"),
     onceOn(week, table, "fish", TARGETS.fishDays, "Fish once, on Wed, Thu or Fri"),

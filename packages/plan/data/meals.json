@@ -3,7 +3,9 @@
     "id": "protein-shake",
     "name": "Protein shake",
     "slot": "breakfast",
-    "tags": ["shake"],
+    "tags": [
+      "shake"
+    ],
     "note": "protein shake with soy milk or whole milk, flax seeds, nuts and/or protein powder, spices, and maybe a fruit",
     "items": [
       {
@@ -50,7 +52,7 @@
     "items": [
       {
         "ingredient": "tofu-firm",
-        "grams": 250
+        "grams": 450
       },
       {
         "ingredient": "olive-oil-ev",
@@ -75,7 +77,7 @@
       },
       {
         "ingredient": "yukon-potato-boiled",
-        "grams": 100
+        "grams": 40
       },
       {
         "ingredient": "walnuts",
@@ -97,11 +99,11 @@
       },
       {
         "ingredient": "butter",
-        "grams": 6
+        "grams": 2
       },
       {
         "ingredient": "cottage-cheese",
-        "grams": 120
+        "grams": 200
       },
       {
         "ingredient": "tomato",
@@ -109,7 +111,7 @@
       },
       {
         "ingredient": "apple",
-        "grams": 120
+        "grams": 200
       },
       {
         "ingredient": "walnuts",
@@ -139,15 +141,15 @@
       },
       {
         "ingredient": "cucumber",
-        "grams": 100
+        "grams": 150
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 5
+        "grams": 2
       },
       {
         "ingredient": "grapes",
-        "grams": 100
+        "grams": 40
       },
       {
         "ingredient": "walnuts",
@@ -169,7 +171,7 @@
       },
       {
         "ingredient": "avocado-oil",
-        "grams": 8
+        "grams": 3
       },
       {
         "ingredient": "russet-potato-baked",
@@ -177,11 +179,11 @@
       },
       {
         "ingredient": "onion-yellow",
-        "grams": 40
+        "grams": 60
       },
       {
         "ingredient": "tomato",
-        "grams": 100
+        "grams": 160
       },
       {
         "ingredient": "cottage-cheese",
@@ -196,7 +198,7 @@
   },
   {
     "id": "veggie-omelet-skillet-potatoes",
-    "name": "Veggie omelet and skillet potatoes",
+    "name": "Omelet and skillet potatoes",
     "slot": "breakfast",
     "note": "omelet with veggies and little to no cheese; pan-fried potato cubes / skillet potatoes",
     "items": [
@@ -228,11 +230,11 @@
       },
       {
         "ingredient": "butter",
-        "grams": 5
+        "grams": 2
       },
       {
         "ingredient": "yukon-potato-boiled",
-        "grams": 120
+        "grams": 60
       },
       {
         "ingredient": "cottage-cheese",
@@ -258,11 +260,11 @@
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 6
+        "grams": 2
       },
       {
         "ingredient": "quinoa-cooked",
-        "grams": 120
+        "grams": 60
       },
       {
         "ingredient": "broccoli-boiled",
@@ -291,7 +293,7 @@
     "items": [
       {
         "ingredient": "rolled-oats",
-        "grams": 45
+        "grams": 15
       },
       {
         "ingredient": "chia-seeds",
@@ -299,7 +301,7 @@
       },
       {
         "ingredient": "soy-milk-unsweetened",
-        "grams": 250
+        "grams": 500
       },
       {
         "ingredient": "vegan-protein-vanilla",
@@ -329,7 +331,7 @@
     "items": [
       {
         "ingredient": "apple",
-        "grams": 150
+        "grams": 60
       },
       {
         "ingredient": "blackberries-frozen",
@@ -337,7 +339,7 @@
       },
       {
         "ingredient": "almond-butter",
-        "grams": 24
+        "grams": 8
       },
       {
         "ingredient": "chia-seeds",
@@ -377,8 +379,12 @@
         "grams": 10
       },
       {
+        "ingredient": "chia-seeds",
+        "grams": 10
+      },
+      {
         "ingredient": "vegan-protein-vanilla",
-        "grams": 25
+        "grams": 55
       },
       {
         "ingredient": "walnuts",
@@ -399,7 +405,7 @@
       },
       {
         "ingredient": "sugar",
-        "grams": 5
+        "grams": 2
       },
       {
         "ingredient": "baking-powder",
@@ -408,11 +414,11 @@
       },
       {
         "ingredient": "avocado-oil",
-        "grams": 7
+        "grams": 2
       },
       {
         "ingredient": "vegan-protein-vanilla",
-        "grams": 25
+        "grams": 55
       },
       {
         "ingredient": "almond-butter",
@@ -420,12 +426,16 @@
       },
       {
         "ingredient": "applesauce-unsweetened",
-        "grams": 60
+        "grams": 20
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
         "fixed": true
+      },
+      {
+        "ingredient": "blueberries-frozen",
+        "grams": 100
       }
     ]
   },
@@ -453,7 +463,7 @@
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 32
       },
       {
         "ingredient": "salsa",
@@ -481,12 +491,12 @@
         "grams": 130
       },
       {
-        "ingredient": "tofu-firm",
-        "grams": 250
+        "ingredient": "seitan-homemade",
+        "grams": 170
       },
       {
         "ingredient": "zucchini",
-        "grams": 250
+        "grams": 300
       },
       {
         "ingredient": "onion-yellow",
@@ -494,7 +504,7 @@
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 30
       }
     ]
   },
@@ -510,11 +520,11 @@
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 120
+        "grams": 80
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 180
       },
       {
         "ingredient": "peas-frozen-cooked",
@@ -526,7 +536,7 @@
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 32
       },
       {
         "ingredient": "lemon-juice",
@@ -559,7 +569,7 @@
       },
       {
         "ingredient": "avocado-oil",
-        "grams": 15
+        "grams": 32
       },
       {
         "ingredient": "soy-sauce",
@@ -608,7 +618,7 @@
       },
       {
         "ingredient": "avocado",
-        "grams": 70
+        "grams": 150
       },
       {
         "ingredient": "lime-juice",
@@ -695,7 +705,7 @@
       },
       {
         "ingredient": "quinoa-cooked",
-        "grams": 120
+        "grams": 60
       },
       {
         "ingredient": "zucchini",
@@ -724,7 +734,7 @@
       },
       {
         "ingredient": "edamame-shelled-cooked",
-        "grams": 150
+        "grams": 300
       },
       {
         "ingredient": "nori",
@@ -937,7 +947,7 @@
     "items": [
       {
         "ingredient": "lettuce-red-leaf",
-        "grams": 150
+        "grams": 200
       },
       {
         "ingredient": "olives-black",
@@ -978,7 +988,7 @@
       },
       {
         "ingredient": "quinoa-cooked",
-        "grams": 120
+        "grams": 40
       },
       {
         "ingredient": "seitan-homemade",
@@ -1011,7 +1021,7 @@
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 10
+        "grams": 15
       },
       {
         "ingredient": "sunflower-seeds",
@@ -1023,11 +1033,11 @@
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 100
+        "grams": 50
       },
       {
-        "ingredient": "tofu-firm",
-        "grams": 200
+        "ingredient": "seitan-homemade",
+        "grams": 150
       }
     ]
   },
@@ -1060,7 +1070,7 @@
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 32
       },
       {
         "ingredient": "broccoli-boiled",
@@ -1100,7 +1110,7 @@
       },
       {
         "ingredient": "olives-kalamata",
-        "grams": 20
+        "grams": 40
       },
       {
         "ingredient": "capers",
@@ -1109,7 +1119,7 @@
       },
       {
         "ingredient": "mozzarella-whole",
-        "grams": 30
+        "grams": 60
       },
       {
         "ingredient": "chickpeas-cooked",
@@ -1150,7 +1160,7 @@
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 10
+        "grams": 22
       },
       {
         "ingredient": "broccoli-boiled",
@@ -1201,7 +1211,7 @@
       },
       {
         "ingredient": "avocado",
-        "grams": 70
+        "grams": 160
       },
       {
         "ingredient": "edamame-shelled-cooked",
@@ -1226,7 +1236,11 @@
       },
       {
         "ingredient": "tofu-firm",
-        "grams": 250
+        "grams": 300
+      },
+      {
+        "ingredient": "seitan-homemade",
+        "grams": 120
       },
       {
         "ingredient": "broccoli-boiled",
@@ -1273,7 +1287,7 @@
       },
       {
         "ingredient": "egg-noodles-cooked",
-        "grams": 150
+        "grams": 60
       },
       {
         "ingredient": "peas-frozen-cooked",
@@ -1293,7 +1307,7 @@
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 30
       },
       {
         "ingredient": "garlic",

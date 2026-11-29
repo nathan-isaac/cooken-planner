@@ -9,6 +9,7 @@ import {
   fitMeal,
   MEALS,
   TABLE,
+  TARGETS,
   type Week,
 } from "./index.ts";
 
@@ -17,13 +18,18 @@ const failing = (week: Week) =>
     .rules.filter((r) => !r.pass)
     .map((r) => r.id);
 
-const fresh = () => structuredClone(autoFillWeek(MEALS, TABLE));
+const fresh = () => structuredClone(autoFillWeek(MEALS, TABLE).week);
 const dayWith = (week: Week, tag: "chicken" | "fish") =>
   DAYS.find((d) => week[d].lunch?.items.some((p) => TABLE.get(p.ingredient)?.tags?.includes(tag)))!;
 
 describe("auto-fill", () => {
-  it.each([0, 1, 2, 3, 4, 5, 6])("variant %i passes every weekly rule", (variant) => {
-    expect(failing(autoFillWeek(MEALS, TABLE, DEFAULT_SLOT_TARGETS, variant))).toEqual([]);
+  it("every new week it offers passes every weekly rule", () => {
+    let variant = 0;
+    for (let i = 0; i < 20; i++) {
+      const fill = autoFillWeek(MEALS, TABLE, DEFAULT_SLOT_TARGETS, variant);
+      expect(failing(fill.week), `variant ${fill.variant}`).toEqual([]);
+      variant = fill.variant + 1;
+    }
   });
 
   it("fits every meal on the list to its slot target", () => {
@@ -31,9 +37,10 @@ describe("auto-fill", () => {
       const target = DEFAULT_SLOT_TARGETS[template.slot];
       const { totals, split } = evaluateMeal(fitMeal(template, target, TABLE), TABLE);
       expect(Math.abs(totals.kcal - target.kcal), template.id).toBeLessThanOrEqual(15);
+      // Within the 2-point macro tolerance the rules use.
       for (const m of ["protein", "carbs", "fat"] as const)
         expect(Math.abs(split[m] - target.split[m]), `${template.id} ${m}`).toBeLessThanOrEqual(
-          0.012,
+          TARGETS.macroTolerance,
         );
     }
   });
