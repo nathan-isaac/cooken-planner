@@ -119,3 +119,32 @@ export function mealFromTemplate(template: MealTemplate): Meal {
     items: template.items.map((item) => ({ ingredient: item.ingredient, grams: item.grams })),
   };
 }
+
+/**
+ * Re-fit a meal the user has edited: keep its ingredients and current grams as the
+ * starting shape, and keep fixed what the original template fixed (eggs, walnuts).
+ */
+export function refitMeal(
+  meal: Meal,
+  template: MealTemplate | undefined,
+  target: MealTarget,
+  table: IngredientTable,
+): Meal {
+  const fixed = new Set(template?.items.filter((i) => i.fixed).map((i) => i.ingredient));
+  return fitMeal(
+    {
+      id: meal.template,
+      name: meal.name,
+      slot: template?.slot ?? "lunch",
+      ...(meal.tags ? { tags: meal.tags } : {}),
+      // A zero-gram start would also cap the item at zero.
+      items: meal.items.map((p) => ({
+        ingredient: p.ingredient,
+        grams: Math.max(p.grams, 1),
+        fixed: fixed.has(p.ingredient),
+      })),
+    },
+    target,
+    table,
+  );
+}
