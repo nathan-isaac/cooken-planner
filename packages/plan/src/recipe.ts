@@ -16,6 +16,8 @@ export interface Recipe {
   group: IngredientGroup;
   /** Other names the user may search by. */
   aliases?: string[];
+  /** Grams per household unit of the finished batch, e.g. { cup: 240 }. */
+  units?: Record<string, number>;
   /** Where the recipe comes from. */
   source: string;
   /** Everything that goes into the batch, by weight. */
@@ -25,8 +27,11 @@ export interface Recipe {
    * eaten: the cooked weight over the raw batch weight, at the liquid's makeup.
    */
   cookingLiquid?: Portion[];
-  /** The finished batch. Until it is weighed, the grams are an estimate and `note` says why. */
-  cooked: { grams: number; weighed: boolean; note: string };
+  /**
+   * The finished batch's weight. `estimate` says why the grams are a guess,
+   * until the user weighs a batch and the line is removed.
+   */
+  cooked: { grams: number; estimate?: string };
 }
 
 const scale = (n: Nutrients, f: number): Nutrients => ({
@@ -60,10 +65,11 @@ export function ingredientFromRecipe(recipe: Recipe, table: IngredientTable): In
     name: recipe.name,
     group: recipe.group,
     ...(recipe.aliases ? { aliases: recipe.aliases } : {}),
+    ...(recipe.units ? { units: recipe.units } : {}),
     per100g: scale(total, 100 / cooked.grams),
-    ...(cooked.weighed ? {} : { estimate: cooked.note }),
+    ...(cooked.estimate ? { estimate: cooked.estimate } : {}),
     source: {
-      name: cooked.weighed ? "Your recipe" : "Your recipe (estimate)",
+      name: cooked.estimate ? "Your recipe (estimate)" : "Your recipe",
       fdcId: null,
       description: `${recipe.source}. ${raw} g raw batch, ${cooked.grams} g cooked${
         soaked ? `, ${Math.round(soaked)} g of cooking liquid soaked up` : ""

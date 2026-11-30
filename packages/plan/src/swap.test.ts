@@ -47,9 +47,9 @@ describe("matching a swapped ingredient", () => {
   });
 
   it("matches kcal when the new ingredient has none of the row's macro", () => {
-    expect(per("sugar").fat).toBe(0);
-    const m = match({ ingredient: "olive-oil-ev", grams: 10 }, "sugar");
-    expect(Math.abs(m.kcalChange)).toBeLessThan(per("sugar").kcal / 100);
+    expect(per("honey").fat).toBe(0);
+    const m = match({ ingredient: "olive-oil-ev", grams: 10 }, "honey");
+    expect(Math.abs(m.kcalChange)).toBeLessThan(per("honey").kcal / 100);
   });
 });
 

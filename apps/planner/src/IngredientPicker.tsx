@@ -33,7 +33,8 @@ interface Option {
 
 /**
  * A searchable ingredient combobox (ARIA 1.2 combobox with a grouped listbox).
- * Typing filters anywhere in the name; arrows move, Enter picks, Esc closes.
+ * Typing filters by name or alias, forgiving typos (see filterSections); arrows
+ * move, Enter picks, Esc closes.
  * Nothing is highlighted until the user types, uses the arrows or hovers, so a
  * stray Enter never picks for them.
  */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { ingredientFromRecipe, TABLE, type Recipe } from "./index.ts";
 
 const per = (id: string) => TABLE.get(id)!.per100g;
-const recipe = (cooked: number, weighed = false): Recipe => ({
+const recipe = (cooked: number, estimate?: string): Recipe => ({
   id: "test-seitan",
   name: "Test seitan",
   group: "protein",
@@ -15,7 +15,7 @@ const recipe = (cooked: number, weighed = false): Recipe => ({
     { ingredient: "water", grams: 900 },
     { ingredient: "soy-sauce", grams: 100 },
   ],
-  cooked: { grams: cooked, weighed, note: "not weighed yet" },
+  cooked: { grams: cooked, ...(estimate ? { estimate } : {}) },
 });
 
 describe("an ingredient made from a recipe", () => {
@@ -35,13 +35,16 @@ describe("an ingredient made from a recipe", () => {
   });
 
   it("is marked an estimate until the cooked batch is weighed", () => {
-    expect(ingredientFromRecipe(recipe(300), TABLE).estimate).toBe("not weighed yet");
-    expect(ingredientFromRecipe(recipe(300, true), TABLE).estimate).toBeUndefined();
+    expect(ingredientFromRecipe(recipe(300, "not weighed yet"), TABLE).estimate).toBe(
+      "not weighed yet",
+    );
+    expect(ingredientFromRecipe(recipe(300), TABLE).estimate).toBeUndefined();
   });
 
-  it("comes into the table from the user's seitan recipe", () => {
-    const seitan = TABLE.get("seitan-homemade")!;
-    expect(seitan.estimate).toBeDefined();
-    expect(seitan.per100g.protein).toBeGreaterThan(20);
+  it("comes into the table from the user's recipes", () => {
+    for (const id of ["seitan-homemade", "cashew-milk-homemade"])
+      expect(TABLE.get(id)?.source.name, id).toMatch(/^Your recipe/);
+    // Cashew milk is 1 part cashews to 8 parts water, all of it kept.
+    expect(TABLE.get("cashew-milk-homemade")!.per100g.fat).toBeCloseTo(per("cashews").fat / 9);
   });
 });

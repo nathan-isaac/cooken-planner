@@ -14,6 +14,8 @@ Plans one day of the user's meals (breakfast + lunch) from their ingredients, ru
 - `packages/plan` - pure planning logic: nutrition math, daily checks, fitting a day around chosen or locked meals. Unit-tested.
 - `packages/plan/data` - nutrition table (per 100 g, source per item), meal templates, and the
   user's batch recipes (`recipes.json`), each computed into an ingredient.
+  USDA foods name a Statitrak catalog id (`"usda"`); run `pnpm usda` after changing one
+  (see docs/usda-catalog.md). `usda.generated.json` is generated: never edit it by hand.
 
 ## Commands
 

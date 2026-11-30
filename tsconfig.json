@@ -24,5 +24,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["apps/*/src", "packages/*/src", "packages/*/data", "*.ts"]
+  "include": ["apps/*/src", "packages/*/src", "packages/*/data", "scripts", "*.ts"]
 }

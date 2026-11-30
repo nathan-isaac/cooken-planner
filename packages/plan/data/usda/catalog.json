@@ -1,0 +1,6 @@
+{
+  "file": "catalog-2026.10-1.sqlite",
+  "version": "2026.10-1",
+  "sha256": "1d99fbfea16865909984eb5df9fee654792dc9802b37b50dbe2297f58a75c9b3",
+  "source": "Statitrak food-catalog (crates/food-catalog, CATALOG_FILE_NAME), branch food-logging-v1 a361368; CC0 USDA FoodData Central: Foundation 04/2026, SR Legacy 04/2018, FNDDS 10/2024"
+}

@@ -90,11 +90,18 @@ For now: a specific app to plan the user's meals from this data
 - 2026-11-29, so carb-heavy breakfasts still fit around a locked lunch with the new seitan, the
   scrambled-eggs template's apple went from 200 g to 300 g.
 
+- 2026-11-29, "for the macros calculations are you using the same source data as statitrak? I would
+  like them to be the same source data if they are not." / "As in the USDA database copy etc."
+  Every USDA number now comes from Statitrak's catalog file (catalog-2026.10-1.sqlite), by
+  Statitrak's catalog id, read the way Statitrak reads it; `pnpm validate` checks it. Where
+  Statitrak would pick another entry for the same food, Cooken switched (33 foods). Rule, fiber
+  handling and the old-vs-new table: [docs/usda-catalog.md](usda-catalog.md).
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).
 - Daily macro tolerance: within 2 percentage points of 30/30/40.
-- Nutrition values per 100 g from USDA FoodData Central unless noted per item.
+- Nutrition values per 100 g from USDA FoodData Central via Statitrak's catalog unless noted per item.
 - Fitting keeps each meal close to its recipe: an ingredient stays between 40% and 3x its recipe
   grams, vegetables never shrink, eggs and walnuts stay fixed.
 

@@ -17,7 +17,8 @@ Per 100 g of cooked seitan = (dough ingredients + the broth the batch soaked up)
   disagree (one calculator gives 1.6-1.8x dry gluten, which is less than this recipe's raw dough
   weight, so it cannot apply to a simmered dough), so treat 1500 g as a placeholder.
 - **To make it exact:** weigh the whole cooled, drained batch and put the grams in
-  `packages/plan/data/recipes.json` at `cooked.grams`, with `"weighed": true`. The "est." mark goes away.
+  `packages/plan/data/recipes.json` at `cooked.grams` and delete the `estimate` line. The "est."
+  mark goes away.
 
 ## Sources
 
@@ -25,8 +26,8 @@ Per 100 g of cooked seitan = (dough ingredients + the broth the batch soaked up)
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Gluten flour                               | Azure Market Organics Vital Wheat Gluten Flour, Organic (azurestandard.com product 6431): 1/4 cup (30 g) = 104 kcal, 21 g protein, 3.9 g carbs, 0.5 g fat, 0.2 g fiber, 8.1 mg sodium                                                                            |
 | Chicken-style seasoning                    | McKay's Chicken Style Instant Broth & Seasoning (vegan), retailer listing of the label (Country Life Natural Foods): 1 tsp (3.5 g) = 10 kcal, 0 g protein, 2 g carbs, 0 g fat, 550 mg sodium. EatThisMuch lists 1 tsp as 4 g, 540 mg. Not read from the package. |
-| Onion powder, garlic powder, cayenne, salt | USDA SR Legacy FDC 171327, 171325, 170932, 173468                                                                                                                                                                                                                |
-| Soy sauce                                  | USDA SR Legacy FDC 174277 (shoyu); 3/4 cup = 191 g (USDA cup = 255 g)                                                                                                                                                                                            |
+| Onion powder, garlic powder, cayenne, salt | USDA via Statitrak's catalog: sr:2026, sr:2020, sr:2031, fd:2047                                                                                                                                                                                                 |
+| Soy sauce                                  | USDA via Statitrak's catalog: sr:16123 (shoyu); 3/4 cup = 191 g (USDA cup = 255 g)                                                                                                                                                                               |
 | Water                                      | 0 kcal; 4 qt = 3785 g                                                                                                                                                                                                                                            |
 
 Grams are the recipe's own where it gives them.
@@ -52,7 +53,7 @@ Grams are the recipe's own where it gives them.
 | Onion powder                             |   12 |  40.9 |     1.2 |   9.5 | 0.1 |   1.8 |
 | Garlic powder                            |   11 |  36.4 |     1.8 |   8.0 | 0.1 |   1.0 |
 | Cayenne pepper                           |    1 |   3.2 |     0.1 |   0.6 | 0.2 |   0.3 |
-| **Total**                                | 4044 | 307.4 |    18.7 |  52.5 | 1.5 |   4.6 |
+| **Total**                                | 4044 | 307.4 |    18.7 |  52.6 | 1.5 |   4.6 |
 
 |                                           |    g |      kcal |  protein |   carbs |     fat |   fiber |
 | ----------------------------------------- | ---: | --------: | -------: | ------: | ------: | ------: |

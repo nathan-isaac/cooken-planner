@@ -172,8 +172,8 @@ export function App() {
         Pick or swap a meal and the rest of the day is fitted around it; lock a meal to keep it as
         it is. Swap an ingredient with ⇄: it keeps the row's main macro, and the day is re-fitted
         only if the meal is unlocked and you have not edited grams by hand. After hand edits, use
-        Balance the day. Nutrition per 100 g from USDA FoodData Central unless noted; hover an
-        ingredient for its source.
+        Balance the day. Nutrition per 100 g from USDA FoodData Central (Statitrak's catalog) unless
+        noted; hover an ingredient for its source.
       </footer>
       <div
         aria-live="polite"

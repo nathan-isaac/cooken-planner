@@ -11,7 +11,8 @@
     "fmt": "vp fmt",
     "check": "vp check",
     "test": "vp test run",
-    "validate": "vp check && tsc --noEmit -p . && vp test run && vp -C apps/planner build"
+    "validate": "node scripts/usda-catalog.ts --check && vp check && tsc --noEmit -p . && vp test run && vp -C apps/planner build",
+    "usda": "node scripts/usda-catalog.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
