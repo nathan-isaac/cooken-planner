@@ -1,7 +1,13 @@
 import { balanceDay, type DayPlan, type Locks } from "./day.ts";
 import type { Meal, MealTemplate, Slot } from "./fit.ts";
 import { macroGroup } from "./groups.ts";
-import { lookup, type Ingredient, type IngredientTable, type Portion } from "./nutrition.ts";
+import {
+  ATWATER,
+  lookup,
+  type Ingredient,
+  type IngredientTable,
+  type Portion,
+} from "./nutrition.ts";
 
 export interface SwapMatch {
   ingredient: Ingredient;
@@ -13,7 +19,6 @@ export interface SwapMatch {
 
 /** Below this share of its kcal, a macro is a trace and matching on it would mean absurd amounts. */
 const MIN_MACRO_SHARE = 0.25;
-const ATWATER = { protein: 4, carbs: 4, fat: 9 } as const;
 
 /**
  * Swap a row for another ingredient at a matched amount: the same grams of the

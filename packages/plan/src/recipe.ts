@@ -1,10 +1,10 @@
 import {
   add,
   nutrientsOf,
+  scale,
   type Ingredient,
   type IngredientGroup,
   type IngredientTable,
-  type Nutrients,
   type Portion,
 } from "./nutrition.ts";
 
@@ -34,13 +34,6 @@ export interface Recipe {
   cooked: { grams: number; estimate?: string };
 }
 
-const scale = (n: Nutrients, f: number): Nutrients => ({
-  kcal: n.kcal * f,
-  protein: n.protein * f,
-  carbs: n.carbs * f,
-  fat: n.fat * f,
-  fiber: n.fiber * f,
-});
 const weight = (portions: readonly Portion[]) => portions.reduce((g, p) => g + p.grams, 0);
 
 /**

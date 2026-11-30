@@ -1,4 +1,4 @@
-import type { Nutrients } from "@cooken/plan";
+import { num } from "./format.ts";
 
 export interface MacroColumn {
   key: "protein" | "carbs" | "fat" | "fiber";
@@ -35,8 +35,6 @@ export const MACRO_COLUMNS: readonly MacroColumn[] = [
   },
 ];
 
-export const round = (n: number) => `${Math.round(n)}`;
-
 /** Strongest tint, for a row that holds all of the meal's grams of a macro. */
 const MAX_TINT = 38;
 
@@ -50,7 +48,7 @@ export function MacroCell({
   of,
 }: {
   column: MacroColumn;
-  grams: Nutrients[MacroColumn["key"]];
+  grams: number;
   of: number;
 }) {
   const share = of > 0 ? grams / of : 0;
@@ -65,7 +63,7 @@ export function MacroCell({
           background: `color-mix(in srgb, ${column.color} ${Math.round(share * MAX_TINT)}%, transparent)`,
         }}
       >
-        {round(grams)}
+        {num(grams)}
       </span>
     </td>
   );

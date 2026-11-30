@@ -53,6 +53,9 @@ export interface MacroSplit {
   fat: number;
 }
 
+/** Atwater factors: kcal per gram of each macro. */
+export const ATWATER = { protein: 4, carbs: 4, fat: 9 } as const;
+
 export const ZERO: Nutrients = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
 
 export function toTable(ingredients: readonly Ingredient[]): IngredientTable {
@@ -80,19 +83,20 @@ export function add(a: Nutrients, b: Nutrients): Nutrients {
   };
 }
 
+export function scale(n: Nutrients, f: number): Nutrients {
+  return {
+    kcal: n.kcal * f,
+    protein: n.protein * f,
+    carbs: n.carbs * f,
+    fat: n.fat * f,
+    fiber: n.fiber * f,
+  };
+}
+
 export function nutrientsOf(portions: readonly Portion[], table: IngredientTable): Nutrients {
   let total = ZERO;
-  for (const { ingredient, grams } of portions) {
-    const per = lookup(table, ingredient).per100g;
-    const f = grams / 100;
-    total = add(total, {
-      kcal: per.kcal * f,
-      protein: per.protein * f,
-      carbs: per.carbs * f,
-      fat: per.fat * f,
-      fiber: per.fiber * f,
-    });
-  }
+  for (const { ingredient, grams } of portions)
+    total = add(total, scale(lookup(table, ingredient).per100g, grams / 100));
   return total;
 }
 
@@ -102,9 +106,9 @@ export function nutrientsOf(portions: readonly Portion[], table: IngredientTable
  * table's measured kcal; carbs include fiber, as USDA reports them.
  */
 export function macroSplit(n: Nutrients): MacroSplit {
-  const p = n.protein * 4;
-  const c = n.carbs * 4;
-  const f = n.fat * 9;
+  const p = n.protein * ATWATER.protein;
+  const c = n.carbs * ATWATER.carbs;
+  const f = n.fat * ATWATER.fat;
   const total = p + c + f;
   if (total === 0) return { protein: 0, carbs: 0, fat: 0 };
   return { protein: p / total, carbs: c / total, fat: f / total };

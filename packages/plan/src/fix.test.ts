@@ -4,6 +4,7 @@ import {
   dayGap,
   EMPTY_DAY,
   evaluateDay,
+  macroGroup,
   MEALS,
   NO_LOCKS,
   suggestFixes,
@@ -164,5 +165,35 @@ describe("what to change", () => {
       for (const c of passing)
         expect(after.find((a) => a.id === c.id)!.pass, `${c.id} after ${s.fix.kind}`).toBe(true);
     }
+  });
+
+  it("never suggests eggs, even for a meal without them", () => {
+    const tofu = chooseMeal("breakfast", meal("tofu-scramble"), planned, NO_LOCKS, MEALS, TABLE);
+    const off = edit(tofu, "lunch", (items) =>
+      items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 25 } : p)),
+    );
+    for (const s of suggest(off, NO_LOCKS, 50)) {
+      const ids = [s.fix.ingredient, s.fix.kind === "swap" ? s.fix.replacement : ""];
+      for (const id of ids) expect(TABLE.get(id)?.tags ?? []).not.toContain("egg");
+    }
+  });
+
+  it("keeps vegetables at their recipe amount, skips seasonings, and shows at most 3 of a kind", () => {
+    const oily = edit(planned, "lunch", (items) =>
+      items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 15 } : p)),
+    );
+    const recipe = meal("black-beans-rice").items;
+    const all = suggest(oily, NO_LOCKS, 100);
+    const count: Record<string, number> = {};
+    for (const s of all) {
+      count[s.fix.kind] = (count[s.fix.kind] ?? 0) + 1;
+      const ing = TABLE.get(s.fix.ingredient)!;
+      expect(macroGroup(ing), s.fix.ingredient).not.toBe("seasoning");
+      if (ing.group !== "vegetable") continue;
+      expect(s.fix.kind, s.fix.ingredient).toBe("adjust");
+      if (s.fix.kind === "adjust")
+        expect(s.fix.to).toBeGreaterThanOrEqual(recipe.find((r) => r.ingredient === ing.id)!.grams);
+    }
+    for (const n of Object.values(count)) expect(n).toBeLessThanOrEqual(3);
   });
 });

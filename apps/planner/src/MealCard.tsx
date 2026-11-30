@@ -14,13 +14,12 @@ import {
   type Slot,
 } from "@cooken/plan";
 import { Fragment, useState } from "react";
-import { MACRO_COLUMNS, MacroCell, round } from "./MacroCell.tsx";
+import { MACRO_COLUMNS, MacroCell } from "./MacroCell.tsx";
 import { EstimateBadge } from "./EstimateBadge.tsx";
 import { IngredientPicker, type PickerSection } from "./IngredientPicker.tsx";
 import { MacroBar } from "./MacroBar.tsx";
-import { grams, kcal, pct, ratio } from "./format.ts";
+import { grams, kcal, num, pct, ratio, SLOT_LABEL } from "./format.ts";
 
-const SLOT_LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch" };
 /** Ingredient, grams, kcal, the macro columns and the row buttons. */
 const COLUMNS = 4 + MACRO_COLUMNS.length;
 const BY_MACRO: PickerSection[] = groupByMacro(INGREDIENTS).map((g) => ({
@@ -251,7 +250,7 @@ export function MealCard({
                           {ing?.estimate && <EstimateBadge why={ing.estimate} />}
                         </div>
                         <p className="text-[11.5px] leading-4 text-muted @md:hidden">
-                          P {round(row.protein)} · C {round(row.carbs)} · F {round(row.fat)} g
+                          P {num(row.protein)} · C {num(row.carbs)} · F {num(row.fat)} g
                         </p>
                       </td>
                       <td className="py-1 text-right whitespace-nowrap">
@@ -335,17 +334,17 @@ export function MealCard({
                   <th scope="row" className="py-1.5 pr-3 text-left">
                     Total
                     <p className="text-[11.5px] leading-4 font-normal text-muted @md:hidden">
-                      P {round(report.totals.protein)} · C {round(report.totals.carbs)} · F{" "}
-                      {round(report.totals.fat)} g
+                      P {num(report.totals.protein)} · C {num(report.totals.carbs)} · F{" "}
+                      {num(report.totals.fat)} g
                     </p>
                   </th>
                   <td className="py-1.5 pr-[22px] text-right">
-                    {round(items.reduce((g, p) => g + p.grams, 0))}
+                    {num(items.reduce((g, p) => g + p.grams, 0))}
                   </td>
                   <td className="py-1.5 pl-3 text-right">{kcal(report.totals.kcal)}</td>
                   {MACRO_COLUMNS.map((c) => (
                     <td key={c.key} className={`py-1.5 pl-2 text-right ${c.show}`}>
-                      {round(report.totals[c.key])}
+                      {num(report.totals[c.key])}
                     </td>
                   ))}
                   <td />

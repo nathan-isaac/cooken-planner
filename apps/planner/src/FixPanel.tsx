@@ -1,16 +1,15 @@
 import { TABLE, TARGETS, type DayGap, type Fix, type Suggestion } from "@cooken/plan";
 import { Status } from "./Status.tsx";
-import { kcal, ratio } from "./format.ts";
+import { kcal, ratio, SLOT_LABEL } from "./format.ts";
+import { MACRO_COLUMNS } from "./MacroCell.tsx";
 
-const SLOT: Record<Fix["slot"], string> = { breakfast: "Breakfast", lunch: "Lunch" };
 const KIND: Record<Fix["kind"], string> = {
   adjust: "Adjust",
   remove: "Remove",
   add: "Add",
   swap: "Swap",
 };
-const MACRO_LABEL = { protein: "Protein", carbs: "Carbs", fat: "Fat" } as const;
-const MACRO_DOT = { protein: "bg-protein", carbs: "bg-carbs", fat: "bg-fat" } as const;
+const column = (key: string) => MACRO_COLUMNS.find((c) => c.key === key)!;
 
 const name = (id: string) => TABLE.get(id)?.name ?? id;
 const signed = (n: number, unit: string) =>
@@ -47,7 +46,7 @@ function GapChip({
         off ? "border-fail/40 bg-fail-bg text-fail" : "border-line text-muted"
       }`}
     >
-      {dot && <i className={`size-2 rounded-xs ${dot}`} aria-hidden="true" />}
+      {dot && <i className="size-2 rounded-xs" style={{ background: dot }} aria-hidden="true" />}
       <span className="font-semibold">{label}</span> {text}
     </li>
   );
@@ -88,8 +87,8 @@ export function FixPanel({
           {gap.macros.map((m) => (
             <GapChip
               key={m.macro}
-              label={MACRO_LABEL[m.macro]}
-              dot={MACRO_DOT[m.macro]}
+              label={column(m.macro).label}
+              dot={column(m.macro).color}
               text={m.off ? signed(m.delta, "g") : "ok"}
               off={m.off}
             />
@@ -113,7 +112,7 @@ export function FixPanel({
                   {KIND[s.fix.kind]}
                 </span>
                 <span className="min-w-0">
-                  <span className="text-muted">{SLOT[s.fix.slot]} · </span>
+                  <span className="text-muted">{SLOT_LABEL[s.fix.slot]} · </span>
                   {describeFix(s.fix)}
                 </span>
               </div>
@@ -126,7 +125,7 @@ export function FixPanel({
                   type="button"
                   className="cursor-pointer rounded-lg border border-accent px-3 py-1 font-semibold text-accent hover:bg-accent hover:text-accent-ink"
                   onClick={() => onApply(s)}
-                  aria-label={`Apply: ${KIND[s.fix.kind]} ${SLOT[s.fix.slot]} ${describeFix(s.fix)}`}
+                  aria-label={`Apply: ${KIND[s.fix.kind]} ${SLOT_LABEL[s.fix.slot]} ${describeFix(s.fix)}`}
                 >
                   Apply
                 </button>
