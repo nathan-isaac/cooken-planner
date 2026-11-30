@@ -61,6 +61,18 @@ For now: a specific app to plan the user's meals from this data
   - Undo (button, Ctrl/Cmd+Z outside inputs, or the Undo in the swap notice) steps back through every
     plan change.
 
+## Ingredients
+
+- 2026-11-29, "for the cooken planner add way from raw milk as a ingredient (could use it for many
+  things one being a shake or making bread etc." ("way" = whey). Added "Whey, liquid (from raw
+  milk)": the liquid left after souring or culturing raw milk, not whey protein powder. Values: USDA
+  SR Legacy "Whey, acid, fluid" (FDC 170885) per 100 g: 24 kcal, 0.76 g protein, 5.12 g carbs,
+  0.09 g fat, 0 fiber; 1 cup = 246 g. Acid whey because whey from raw milk at home usually comes
+  from clabber, straining yogurt or kefir, or ricotta/paneer. Rennet cheese gives sweet whey (FDC
+  171282: 27 kcal, 0.85 P, 5.14 C, 0.36 F), close enough that one entry covers both. Grouped under
+  Carbs (lactose gives most of its kcal). Usable anywhere an ingredient is (shake, liquid in bread),
+  in grams like everything else.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).

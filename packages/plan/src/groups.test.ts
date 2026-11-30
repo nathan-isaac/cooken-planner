@@ -25,6 +25,8 @@ describe("ingredients grouped by main macro", () => {
     expect(groupOf("seitan-homemade")).toBe("protein");
     expect(groupOf("brown-rice-cooked")).toBe("carbs");
     expect(groupOf("sugar")).toBe("carbs");
+    // Liquid whey's few kcal come mostly from lactose.
+    expect(groupOf("whey-liquid")).toBe("carbs");
     expect(groupOf("walnuts")).toBe("fat");
     expect(groupOf("olive-oil-ev")).toBe("fat");
     // Whole eggs get more of their kcal from fat than from protein.

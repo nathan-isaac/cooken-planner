@@ -1781,6 +1781,26 @@
     }
   },
   {
+    "id": "whey-liquid",
+    "name": "Whey, liquid (from raw milk)",
+    "group": "dairy",
+    "per100g": {
+      "kcal": 24,
+      "protein": 0.76,
+      "carbs": 5.12,
+      "fat": 0.09,
+      "fiber": 0
+    },
+    "units": {
+      "cup": 246
+    },
+    "source": {
+      "name": "USDA FDC (SR Legacy)",
+      "fdcId": 170885,
+      "description": "Whey, acid, fluid - the whey left after souring or culturing milk (clabber, strained yogurt or kefir, ricotta/paneer); raw milk gives about the same macros"
+    }
+  },
+  {
     "id": "cheddar",
     "name": "Cheddar cheese",
     "group": "dairy",
