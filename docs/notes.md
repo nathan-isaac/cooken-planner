@@ -73,6 +73,16 @@ For now: a specific app to plan the user's meals from this data
   Carbs (lactose gives most of its kcal). Usable anywhere an ingredient is (shake, liquid in bread),
   in grams like everything else.
 
+- 2026-11-29, the user's homemade gluten (seitan) recipe, verbatim in
+  [docs/raw/2026-11-29-seitan-recipe.md](raw/2026-11-29-seitan-recipe.md), is the source of truth for
+  seitan. Brands (user): "Use McKay's and Organic gluten flour from Azure Standard." Seitan's per-100 g
+  values are computed from the recipe (`packages/plan/data/recipes.json`): dough plus the broth it
+  soaks up, over the cooked batch weight. The cooked weight is an estimate (1500 g) until the user
+  weighs a batch; the planner shows "est." on it. Math, sources and the old-vs-new comparison:
+  [docs/recipes/seitan.md](recipes/seitan.md).
+- 2026-11-29, so carb-heavy breakfasts still fit around a locked lunch with the new seitan, the
+  scrambled-eggs template's apple went from 200 g to 300 g.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).

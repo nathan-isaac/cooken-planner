@@ -13,6 +13,7 @@ import {
   type Slot,
 } from "@cooken/plan";
 import { Fragment, useState } from "react";
+import { EstimateBadge } from "./EstimateBadge.tsx";
 import { IngredientPicker, type PickerSection } from "./IngredientPicker.tsx";
 import { MacroBar } from "./MacroBar.tsx";
 import { grams, kcal, pct, ratio } from "./format.ts";
@@ -234,6 +235,7 @@ export function MealCard({
                         title={`${name}. Source: ${ing?.source.description}`}
                       >
                         {name}
+                        {ing?.estimate && <EstimateBadge why={ing.estimate} />}
                       </td>
                       <td className="py-1 text-right whitespace-nowrap">
                         <input

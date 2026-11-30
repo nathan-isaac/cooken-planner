@@ -1,0 +1,70 @@
+import {
+  add,
+  nutrientsOf,
+  type Ingredient,
+  type IngredientGroup,
+  type IngredientTable,
+  type Nutrients,
+  type Portion,
+} from "./nutrition.ts";
+
+/** A batch the user cooks (e.g. homemade seitan) that is then used as an ingredient. */
+export interface Recipe {
+  /** Id, name and group of the ingredient the batch makes. */
+  id: string;
+  name: string;
+  group: IngredientGroup;
+  /** Where the recipe comes from. */
+  source: string;
+  /** Everything that goes into the batch, by weight. */
+  batch: Portion[];
+  /**
+   * What the batch cooks in, e.g. a broth. Only what the batch soaks up is
+   * eaten: the cooked weight over the raw batch weight, at the liquid's makeup.
+   */
+  cookingLiquid?: Portion[];
+  /** The finished batch. Until it is weighed, the grams are an estimate and `note` says why. */
+  cooked: { grams: number; weighed: boolean; note: string };
+}
+
+const scale = (n: Nutrients, f: number): Nutrients => ({
+  kcal: n.kcal * f,
+  protein: n.protein * f,
+  carbs: n.carbs * f,
+  fat: n.fat * f,
+  fiber: n.fiber * f,
+});
+const weight = (portions: readonly Portion[]) => portions.reduce((g, p) => g + p.grams, 0);
+
+/**
+ * The ingredient a recipe makes, per 100 g of the cooked batch: the batch's
+ * ingredients plus any cooking liquid it soaked up, over the cooked weight.
+ * A batch that weighs less cooked than raw (water cooked off) soaked up nothing.
+ */
+export function ingredientFromRecipe(recipe: Recipe, table: IngredientTable): Ingredient {
+  const { cooked } = recipe;
+  if (!(cooked.grams > 0)) throw new Error(`recipe ${recipe.id}: cooked grams must be positive`);
+  const raw = weight(recipe.batch);
+  const liquid = recipe.cookingLiquid ?? [];
+  const soaked = liquid.length ? Math.max(0, cooked.grams - raw) : 0;
+  const total = soaked
+    ? add(
+        nutrientsOf(recipe.batch, table),
+        scale(nutrientsOf(liquid, table), soaked / weight(liquid)),
+      )
+    : nutrientsOf(recipe.batch, table);
+  return {
+    id: recipe.id,
+    name: recipe.name,
+    group: recipe.group,
+    per100g: scale(total, 100 / cooked.grams),
+    ...(cooked.weighed ? {} : { estimate: cooked.note }),
+    source: {
+      name: cooked.weighed ? "Your recipe" : "Your recipe (estimate)",
+      fdcId: null,
+      description: `${recipe.source}. ${raw} g raw batch, ${cooked.grams} g cooked${
+        soaked ? `, ${Math.round(soaked)} g of cooking liquid soaked up` : ""
+      }`,
+    },
+  };
+}

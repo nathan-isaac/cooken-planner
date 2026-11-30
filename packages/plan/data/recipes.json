@@ -1,0 +1,30 @@
+[
+  {
+    "id": "seitan-homemade",
+    "name": "Seitan, homemade (simmered in broth)",
+    "group": "protein",
+    "source": "Your gluten recipe, 2026-11-29 (docs/raw/2026-11-29-seitan-recipe.md); math in docs/recipes/seitan.md",
+    "batch": [
+      { "ingredient": "vital-wheat-gluten", "grams": 500 },
+      { "ingredient": "chicken-style-seasoning", "grams": 37 },
+      { "ingredient": "onion-powder", "grams": 12 },
+      { "ingredient": "garlic-powder", "grams": 11 },
+      { "ingredient": "salt", "grams": 7 },
+      { "ingredient": "cayenne", "grams": 1 },
+      { "ingredient": "water", "grams": 475 }
+    ],
+    "cookingLiquid": [
+      { "ingredient": "water", "grams": 3785 },
+      { "ingredient": "soy-sauce", "grams": 191 },
+      { "ingredient": "chicken-style-seasoning", "grams": 44 },
+      { "ingredient": "onion-powder", "grams": 12 },
+      { "ingredient": "garlic-powder", "grams": 11 },
+      { "ingredient": "cayenne", "grams": 1 }
+    ],
+    "cooked": {
+      "grams": 1500,
+      "weighed": false,
+      "note": "Cooked batch weight not weighed yet: 1500 g assumed, 3x the dry gluten flour. That is the yield at which typical 75%-protein gluten matches store-bought broth-simmered seitan (WestSoy, USDA FDC 2012995: 24.7 g protein per 100 g). Weigh the cooled, drained batch and put the grams here."
+    }
+  }
+]

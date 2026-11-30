@@ -1,4 +1,5 @@
 import { filterSections, type Ingredient } from "@cooken/plan";
+import { EstimateBadge } from "./EstimateBadge.tsx";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export interface PickerSection {
@@ -179,7 +180,10 @@ export function IngredientPicker({
                         isActive ? "bg-surface-2 text-accent" : ""
                       }`}
                     >
-                      <span className="truncate">{ingredient.name}</span>
+                      <span className="truncate">
+                        {ingredient.name}
+                        {ingredient.estimate && <EstimateBadge why={ingredient.estimate} />}
+                      </span>
                       <span className="shrink-0 text-[12px] text-muted">{detail(ingredient)}</span>
                     </li>
                   );

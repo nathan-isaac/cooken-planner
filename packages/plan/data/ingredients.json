@@ -187,23 +187,6 @@
     }
   },
   {
-    "id": "seitan-homemade",
-    "name": "Seitan, homemade, boiled",
-    "group": "protein",
-    "per100g": {
-      "kcal": 123.3,
-      "protein": 25.1,
-      "carbs": 4.6,
-      "fat": 0.6,
-      "fiber": 0.2
-    },
-    "source": {
-      "name": "Homemade estimate from USDA vital wheat gluten",
-      "fdcId": null,
-      "description": "Vital wheat gluten (FDC 168147) assuming cooked seitan weighs 3x the dry gluten (water/broth absorbed; broth solids ignored)"
-    }
-  },
-  {
     "id": "butter",
     "name": "Butter",
     "group": "fat",
@@ -2042,6 +2025,123 @@
       "name": "USDA FDC (SR Legacy)",
       "fdcId": 171320,
       "description": "Spices, cinnamon, ground"
+    }
+  },
+  {
+    "id": "vital-wheat-gluten",
+    "name": "Gluten flour, organic (Azure Market Organics)",
+    "group": "protein",
+    "per100g": {
+      "kcal": 346.7,
+      "protein": 70,
+      "carbs": 13,
+      "fat": 1.67,
+      "fiber": 0.67
+    },
+    "units": {
+      "cup": 120
+    },
+    "source": {
+      "name": "Azure Standard label",
+      "fdcId": null,
+      "description": "Azure Market Organics Vital Wheat Gluten Flour, Organic (azurestandard.com product 6431), per 1/4 cup (30 g): 104 kcal, 21 g protein, 3.9 g carbs, 0.5 g fat, 0.2 g fiber, 8.1 mg sodium"
+    }
+  },
+  {
+    "id": "chicken-style-seasoning",
+    "name": "Chicken-style seasoning, vegan (McKay's)",
+    "group": "condiment",
+    "per100g": {
+      "kcal": 285.7,
+      "protein": 0,
+      "carbs": 57.1,
+      "fat": 0,
+      "fiber": 0
+    },
+    "units": {
+      "tsp": 3.5
+    },
+    "source": {
+      "name": "McKay's label (retailer listing)",
+      "fdcId": null,
+      "description": "McKay's Chicken Style Instant Broth & Seasoning, per 1 tsp (3.5 g): 10 kcal, 0 g protein, 2 g carbs, 0 g fat, 550 mg sodium (Country Life Natural Foods listing; EatThisMuch lists 1 tsp as 4 g, 540 mg sodium). Label rounding: protein may be up to 0.4 g per tsp"
+    }
+  },
+  {
+    "id": "onion-powder",
+    "name": "Onion powder",
+    "group": "condiment",
+    "per100g": {
+      "kcal": 341,
+      "protein": 10.4,
+      "carbs": 79.1,
+      "fat": 1.04,
+      "fiber": 15.2
+    },
+    "units": {
+      "tbsp": 12
+    },
+    "source": {
+      "name": "USDA FDC (SR Legacy)",
+      "fdcId": 171327,
+      "description": "Spices, onion powder; tbsp from the user's seitan recipe"
+    }
+  },
+  {
+    "id": "garlic-powder",
+    "name": "Garlic powder",
+    "group": "condiment",
+    "per100g": {
+      "kcal": 331,
+      "protein": 16.6,
+      "carbs": 72.7,
+      "fat": 0.73,
+      "fiber": 9
+    },
+    "units": {
+      "tbsp": 11
+    },
+    "source": {
+      "name": "USDA FDC (SR Legacy)",
+      "fdcId": 171325,
+      "description": "Spices, garlic powder; tbsp from the user's seitan recipe"
+    }
+  },
+  {
+    "id": "cayenne",
+    "name": "Cayenne pepper",
+    "group": "condiment",
+    "per100g": {
+      "kcal": 318,
+      "protein": 12,
+      "carbs": 56.6,
+      "fat": 17.3,
+      "fiber": 27.2
+    },
+    "source": {
+      "name": "USDA FDC (SR Legacy)",
+      "fdcId": 170932,
+      "description": "Spices, pepper, red or cayenne"
+    }
+  },
+  {
+    "id": "water",
+    "name": "Water",
+    "group": "other",
+    "per100g": {
+      "kcal": 0,
+      "protein": 0,
+      "carbs": 0,
+      "fat": 0,
+      "fiber": 0
+    },
+    "units": {
+      "cup": 237
+    },
+    "source": {
+      "name": "Plain water",
+      "fdcId": null,
+      "description": "No energy or macronutrients; 1 US cup = 236.6 mL"
     }
   }
 ]

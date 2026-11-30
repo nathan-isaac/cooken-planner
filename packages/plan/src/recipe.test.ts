@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vite-plus/test";
+import { ingredientFromRecipe, TABLE, type Recipe } from "./index.ts";
+
+const per = (id: string) => TABLE.get(id)!.per100g;
+const recipe = (cooked: number, weighed = false): Recipe => ({
+  id: "test-seitan",
+  name: "Test seitan",
+  group: "protein",
+  source: "test",
+  batch: [
+    { ingredient: "vital-wheat-gluten", grams: 100 },
+    { ingredient: "water", grams: 100 },
+  ],
+  cookingLiquid: [
+    { ingredient: "water", grams: 900 },
+    { ingredient: "soy-sauce", grams: 100 },
+  ],
+  cooked: { grams: cooked, weighed, note: "not weighed yet" },
+});
+
+describe("an ingredient made from a recipe", () => {
+  it("is the batch plus the cooking liquid it soaked up, per 100 g of cooked weight", () => {
+    // 200 g raw, 300 g cooked: it soaked up 100 g of liquid that is 10% soy sauce.
+    const made = ingredientFromRecipe(recipe(300), TABLE);
+    const protein = per("vital-wheat-gluten").protein + per("soy-sauce").protein / 10;
+    expect(made.per100g.protein).toBeCloseTo(protein / 3);
+    expect(made.per100g.kcal).toBeCloseTo(
+      (per("vital-wheat-gluten").kcal + per("soy-sauce").kcal / 10) / 3,
+    );
+  });
+
+  it("soaks up nothing when it weighs less cooked than raw", () => {
+    const made = ingredientFromRecipe(recipe(160), TABLE);
+    expect(made.per100g.protein).toBeCloseTo((per("vital-wheat-gluten").protein * 100) / 160);
+  });
+
+  it("is marked an estimate until the cooked batch is weighed", () => {
+    expect(ingredientFromRecipe(recipe(300), TABLE).estimate).toBe("not weighed yet");
+    expect(ingredientFromRecipe(recipe(300, true), TABLE).estimate).toBeUndefined();
+  });
+
+  it("comes into the table from the user's seitan recipe", () => {
+    const seitan = TABLE.get("seitan-homemade")!;
+    expect(seitan.estimate).toBeDefined();
+    expect(seitan.per100g.protein).toBeGreaterThan(20);
+  });
+});

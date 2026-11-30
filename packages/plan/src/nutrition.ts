@@ -33,6 +33,8 @@ export interface Ingredient {
   /** Grams per household unit, e.g. { egg: 50 } or { cup: 117 }. */
   units?: Record<string, number>;
   source: { name: string; fdcId: number | null; description: string };
+  /** Set when the values are an estimate: why, and what would make them exact. */
+  estimate?: string;
 }
 
 export type IngredientTable = ReadonlyMap<string, Ingredient>;

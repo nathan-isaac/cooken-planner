@@ -12,7 +12,8 @@ Plans one day of the user's meals (breakfast + lunch) from their ingredients, ru
 
 - `apps/planner` - the web UI (React, Tailwind CSS v4, Vite+).
 - `packages/plan` - pure planning logic: nutrition math, daily checks, fitting a day around chosen or locked meals. Unit-tested.
-- `packages/plan/data` - nutrition table (per 100 g, source per item) and meal templates.
+- `packages/plan/data` - nutrition table (per 100 g, source per item), meal templates, and the
+  user's batch recipes (`recipes.json`), each computed into an ingredient.
 
 ## Commands
 
