@@ -4,7 +4,7 @@ import type { Ingredient } from "./nutrition.ts";
 function words(text: string): string[] {
   return text
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/\p{Diacritic}/gu, "")
     .toLocaleLowerCase()
     .replace(/['’]/g, "")
     .split(/[^a-z0-9]+/)

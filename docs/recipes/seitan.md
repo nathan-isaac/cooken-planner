@@ -32,7 +32,10 @@ Per 100 g of cooked seitan = (dough ingredients + the broth the batch soaked up)
 
 Grams are the recipe's own where it gives them.
 
-## Tables (cooked weight 1500 g)
+## Tables: snapshot of 2026-11-29 at the 1500 g estimate
+
+The planner recomputes these from recipes.json; once a weighed batch replaces the estimate, the
+numbers below are out of date (the rule above still holds).
 
 | Dough (batch)                                 |    g |   kcal | protein | carbs | fat | fiber |
 | --------------------------------------------- | ---: | -----: | ------: | ----: | --: | ----: |

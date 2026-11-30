@@ -2,8 +2,9 @@ import ingredientsJson from "../data/ingredients.json";
 import mealsJson from "../data/meals.json";
 import recipesJson from "../data/recipes.json";
 import usdaJson from "../data/usda.generated.json";
+import type { GeneratedCatalog } from "./catalog.ts";
 import type { MealTemplate } from "./fit.ts";
-import { toTable, type Ingredient, type IngredientTable, type Nutrients } from "./nutrition.ts";
+import { toTable, type Ingredient, type IngredientTable } from "./nutrition.ts";
 import { ingredientFromRecipe, type Recipe } from "./recipe.ts";
 
 /**
@@ -14,18 +15,8 @@ import { ingredientFromRecipe, type Recipe } from "./recipe.ts";
 type Entry = Omit<Ingredient, "per100g" | "source"> &
   ({ usda: string; fiberFrom?: string } | Pick<Ingredient, "per100g" | "source">);
 
-interface CatalogFood {
-  name: string;
-  dataType: string;
-  fdcId: number;
-  /** Fiber is null where USDA has no value (and no twin has one). */
-  per100g: Omit<Nutrients, "fiber"> & { fiber: number | null };
-  /** The catalog food the fiber was taken from, when not this one. */
-  fiberFrom?: string;
-}
-
-const usda = usdaJson as { catalog: { version: string }; foods: Record<string, CatalogFood> };
-const DATA_TYPE: Record<string, string> = {
+const usda = usdaJson as GeneratedCatalog;
+const DATA_TYPE: Record<GeneratedCatalog["foods"][string]["dataType"], string> = {
   foundation: "Foundation",
   sr_legacy: "SR Legacy",
   fndds: "FNDDS",
@@ -41,7 +32,7 @@ function fromCatalog(entry: Entry): Ingredient {
     // The planner needs a number; no USDA fiber value counts as none.
     per100g: { ...food.per100g, fiber: food.per100g.fiber ?? 0 },
     source: {
-      name: `USDA FDC (${DATA_TYPE[food.dataType] ?? food.dataType}), catalog ${usda.catalog.version} ${id}`,
+      name: `USDA FDC (${DATA_TYPE[food.dataType]}), catalog ${usda.catalog.version} ${id}`,
       fdcId: food.fdcId,
       description: food.fiberFrom ? `${food.name}; fiber from ${food.fiberFrom}` : food.name,
     },

@@ -89,6 +89,9 @@ For now: a specific app to plan the user's meals from this data
   [docs/recipes/seitan.md](recipes/seitan.md).
 - 2026-11-29, so carb-heavy breakfasts still fit around a locked lunch with the new seitan, the
   scrambled-eggs template's apple went from 200 g to 300 g.
+- 2026-11-29, after the switch to Statitrak's catalog values, the pinto-beans-rice template's
+  zucchini went from 350 g to 400 g so it reaches 1 lb of vegetables with any breakfast (it fell
+  1 g short of the fiber aim with whole-wheat pancakes).
 
 - 2026-11-29, "for the macros calculations are you using the same source data as statitrak? I would
   like them to be the same source data if they are not." / "As in the USDA database copy etc."
@@ -110,3 +113,10 @@ For now: a specific app to plan the user's meals from this data
 - pnpm monorepo, Vite+ (`vp`), TypeScript 7, React 19.
 - Styling: Tailwind CSS v4 via `@tailwindcss/vite` (user's choice, 2026-11-28). Palette tokens are CSS
   variables in `apps/planner/src/style.css` (light + dark), exposed to utilities with `@theme inline`.
+
+## V2 (not now)
+
+- 2026-11-29, "The LLM feature should be a V2. something we on right now." Idea: when the numbers
+  are off, send the current day's meals, ingredients and targets to an LLM to propose a better
+  plan. Its edits come back structured, are re-checked with the planner's own math, and are shown
+  as a preview to accept. Not to be built now.

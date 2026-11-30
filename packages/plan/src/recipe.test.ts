@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ingredientFromRecipe, TABLE, type Recipe } from "./index.ts";
+import { TABLE } from "./data.ts";
+import { ingredientFromRecipe, type Recipe } from "./recipe.ts";
 
 const per = (id: string) => TABLE.get(id)!.per100g;
 const recipe = (cooked: number, estimate?: string): Recipe => ({
