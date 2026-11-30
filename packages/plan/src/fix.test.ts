@@ -7,7 +7,7 @@ import {
   macroGroup,
   MEALS,
   NO_LOCKS,
-  suggestFixes,
+  fixDay,
   TABLE,
   TARGETS,
   type DayPlan,
@@ -38,8 +38,8 @@ const onTarget = (plan: DayPlan) =>
   evaluateDay(plan, TABLE)
     .checks.filter((c) => c.id === "kcal" || c.id === "macros")
     .every((c) => c.pass);
-const suggest = (plan: DayPlan, locks: Locks = NO_LOCKS, limit?: number) =>
-  suggestFixes(plan, locks, MEALS, TABLE, limit);
+const suggest = (plan: DayPlan, locks: Locks = NO_LOCKS) =>
+  fixDay(plan, locks, MEALS, TABLE)?.suggestions ?? [];
 
 describe("the gap to the day's targets", () => {
   it("is nothing on a fitted day", () => {
@@ -63,7 +63,7 @@ describe("the gap to the day's targets", () => {
 describe("what to change", () => {
   it("suggests nothing when the day is on target", () => {
     expect(onTarget(planned)).toBe(true);
-    expect(suggest(planned)).toEqual([]);
+    expect(fixDay(planned, NO_LOCKS, MEALS, TABLE)).toBeNull();
   });
 
   it("adjusts a row's grams, with the smallest change that gets back on target first", () => {
@@ -112,27 +112,19 @@ describe("what to change", () => {
   });
 
   it("swaps a row in place for a food the user eats, at the matched amount", () => {
-    const noBeans = edit(planned, "lunch", (items) =>
-      items.filter((p) => p.ingredient !== "black-beans-cooked"),
+    const shake = chooseMeal("breakfast", meal("protein-shake"), planned, NO_LOCKS, MEALS, TABLE);
+    const rice = edit(shake, "lunch", (items) =>
+      items.map((p) => (p.ingredient === "brown-rice-cooked" ? { ...p, grams: p.grams * 2 } : p)),
     );
     const eaten = new Set(MEALS.flatMap((t) => t.items.map((i) => i.ingredient)));
-    const swaps = [noBeans, planned]
-      .flatMap((p) => [
-        edit(p, "lunch", (items) =>
-          items.map((r) =>
-            r.ingredient === "brown-rice-cooked" ? { ...r, grams: r.grams + 120 } : r,
-          ),
-        ),
-      ])
-      .flatMap((p) => suggest(p, NO_LOCKS, 50).filter((s) => s.fix.kind === "swap"));
+    const swaps = suggest(rice).filter((s) => s.fix.kind === "swap");
     expect(swaps.length).toBeGreaterThan(0);
-    for (const s of swaps) {
-      if (s.fix.kind !== "swap") continue;
-      expect(eaten.has(s.fix.replacement)).toBe(true);
-      expect(s.plan[s.fix.slot]!.items[s.fix.index]).toEqual({
-        ingredient: s.fix.replacement,
-        grams: s.fix.to,
-      });
+    for (const { fix, plan } of swaps) {
+      if (fix.kind !== "swap") continue;
+      expect(eaten.has(fix.replacement)).toBe(true);
+      const items = plan[fix.slot]!.items;
+      expect(items[fix.index]).toEqual({ ingredient: fix.replacement, grams: fix.to });
+      expect(items.filter((p) => p.ingredient === fix.replacement)).toHaveLength(1);
     }
   });
 
@@ -172,7 +164,7 @@ describe("what to change", () => {
     const off = edit(tofu, "lunch", (items) =>
       items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 25 } : p)),
     );
-    for (const s of suggest(off, NO_LOCKS, 50)) {
+    for (const s of suggest(off)) {
       const ids = [s.fix.ingredient, s.fix.kind === "swap" ? s.fix.replacement : ""];
       for (const id of ids) expect(TABLE.get(id)?.tags ?? []).not.toContain("egg");
     }
@@ -183,7 +175,7 @@ describe("what to change", () => {
       items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 15 } : p)),
     );
     const recipe = meal("black-beans-rice").items;
-    const all = suggest(oily, NO_LOCKS, 100);
+    const all = suggest(oily);
     const count: Record<string, number> = {};
     for (const s of all) {
       count[s.fix.kind] = (count[s.fix.kind] ?? 0) + 1;

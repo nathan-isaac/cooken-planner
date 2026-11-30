@@ -15,6 +15,7 @@ import {
   eggCount,
   gramsInGroup,
   gramsTagged,
+  MACROS,
   macroSplit,
   nutrientsOf,
   ZERO,
@@ -60,7 +61,6 @@ export const DAY_TARGET: FitTarget = {
   split: { ...TARGETS.macros },
 };
 
-const MACROS = ["protein", "carbs", "fat"] as const;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export function walnutTarget(table: IngredientTable): number {

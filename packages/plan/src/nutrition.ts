@@ -53,6 +53,8 @@ export interface MacroSplit {
   fat: number;
 }
 
+export const MACROS = ["protein", "carbs", "fat"] as const;
+
 /** Atwater factors: kcal per gram of each macro. */
 export const ATWATER = { protein: 4, carbs: 4, fat: 9 } as const;
 

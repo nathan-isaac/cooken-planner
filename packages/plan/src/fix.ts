@@ -5,6 +5,7 @@ import {
   add,
   ATWATER,
   lookup,
+  MACROS,
   macroSplit,
   scale,
   type Ingredient,
@@ -16,7 +17,6 @@ import {
 import { swapSuggestions } from "./swap.ts";
 import { TARGETS } from "./targets.ts";
 
-const MACROS = ["protein", "carbs", "fat"] as const;
 type Macro = (typeof MACROS)[number];
 
 export interface MacroGap {
@@ -111,7 +111,8 @@ export interface Suggestion {
 
 /** A structural change is a bigger ask than moving grams; this many kcal bigger. */
 const KIND_COST: Record<Fix["kind"], number> = { adjust: 0, remove: 0, add: 20, swap: 40 };
-/** At most this many suggestions of one kind, so the list shows real alternatives. */
+/** How many suggestions to show, and at most how many of one kind (so there are real alternatives). */
+const LIMIT = 6;
 const PER_KIND = 3;
 /** Largest amount an add may suggest. */
 const MAX_ADD = 300;
@@ -209,8 +210,10 @@ function removeFix(ctx: Context, slot: Slot, index: number, row: Portion): Candi
 
 function swapFixes(ctx: Context, slot: Slot, index: number, row: Portion): Candidate[] {
   if (lookup(ctx.table, row.ingredient).group === "vegetable") return [];
+  const here = new Set(ctx.plan[slot]?.items.map((p) => p.ingredient));
   return swapSuggestions(row, ctx.table)
     .filter((s) => ctx.eaten.has(s.ingredient.id) && !wholeOnly(s.ingredient))
+    .filter((s) => !here.has(s.ingredient.id))
     .map((s) => ({
       fix: {
         kind: "swap",
@@ -273,24 +276,44 @@ function byBest(a: Suggestion, b: Suggestion): number {
   return a.fixes ? a.size - b.size : a.remaining - b.remaining || a.size - b.size;
 }
 
+/** The best suggestions in order, at most PER_KIND of each kind and LIMIT in all. */
+function topPicks(sorted: readonly Suggestion[]): Suggestion[] {
+  const perKind: Partial<Record<Fix["kind"], number>> = {};
+  const picks: Suggestion[] = [];
+  for (const s of sorted) {
+    if (picks.length === LIMIT) break;
+    const n = perKind[s.fix.kind] ?? 0;
+    if (n === PER_KIND) continue;
+    perKind[s.fix.kind] = n + 1;
+    picks.push(s);
+  }
+  return picks;
+}
+
+export interface DayFixes {
+  gap: DayGap;
+  /** Best first; empty when no single change helps (e.g. every meal is locked). */
+  suggestions: Suggestion[];
+}
+
 /**
- * Single changes that bring the day back to its kcal range and macro split,
- * best first (see byBest). Kinds: adjust a row's grams, remove a row, add a
+ * When the day is fully planned but off its kcal range or macro split: the
+ * gap, and single changes that bring it back, best first (see byBest). Kinds: adjust a row's grams, remove a row, add a
  * food the user eats at that meal, or swap a row for a suggested food at the
  * matched amount. Locked meals, eggs, walnuts, fixed amounts and seasonings
  * are left alone, vegetables never go below their recipe amount, and a change
- * may not break any other daily check that passes now. Empty when the day is
+ * may not break any other daily check that passes now. Null when the day is
  * on target or not fully planned.
  */
-export function suggestFixes(
+export function fixDay(
   plan: DayPlan,
   locks: Locks,
   templates: readonly MealTemplate[],
   table: IngredientTable,
-  limit = 6,
-): Suggestion[] {
+): DayFixes | null {
   const report = evaluateDay(plan, table);
-  if (SLOTS.some((s) => !plan[s]) || !dayGap(report.totals).off) return [];
+  const gap = dayGap(report.totals);
+  if (SLOTS.some((s) => !plan[s]) || !gap.off) return null;
   const passing = report.checks.filter((c) => c.pass && c.id !== "kcal" && c.id !== "macros");
   const keepsPassing = (checks: Check[]) =>
     passing.every((p) => checks.find((c) => c.id === p.id)?.pass);
@@ -311,9 +334,5 @@ export function suggestFixes(
     return [{ fix: c.fix, plan: c.plan, totals, split, fixes: remaining === 0, remaining, size }];
   });
 
-  const perKind: Partial<Record<Fix["kind"], number>> = {};
-  return suggestions
-    .sort(byBest)
-    .filter((s) => (perKind[s.fix.kind] = (perKind[s.fix.kind] ?? 0) + 1) <= PER_KIND)
-    .slice(0, limit);
+  return { gap, suggestions: topPicks(suggestions.sort(byBest)) };
 }

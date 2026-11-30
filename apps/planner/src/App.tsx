@@ -1,12 +1,11 @@
 import {
   balanceDay,
   chooseMeal,
-  dayGap,
   EMPTY_DAY,
+  fixDay,
   evaluateDay,
   generateDay,
   newDay,
-  suggestFixes,
   MEALS,
   NO_LOCKS,
   SLOTS,
@@ -50,11 +49,7 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const { plan, locks, fitted } = day;
   const report = useMemo(() => evaluateDay(plan, TABLE), [plan]);
-  const gap = useMemo(() => dayGap(report.totals), [report]);
-  const suggestions = useMemo(
-    () => (gap.off ? suggestFixes(plan, locks, MEALS, TABLE) : []),
-    [gap.off, plan, locks],
-  );
+  const fixes = useMemo(() => fixDay(plan, locks, MEALS, TABLE), [plan, locks]);
   useEffect(() => saveDay(day), [day]);
 
   /** Every change goes through here, so Undo can step back through all of them. */
@@ -158,9 +153,7 @@ export function App() {
 
       <DaySummary report={report} />
 
-      {gap.off && SLOTS.every((s) => plan[s]) && (
-        <FixPanel gap={gap} suggestions={suggestions} onApply={applyFix} />
-      )}
+      {fixes && <FixPanel gap={fixes.gap} suggestions={fixes.suggestions} onApply={applyFix} />}
 
       <main className="grid items-start gap-4 md:grid-cols-2">
         {SLOTS.map((slot) => (
