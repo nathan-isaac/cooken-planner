@@ -49,6 +49,13 @@ For now: a specific app to plan the user's meals from this data
 - 2026-11-28, "+ Add an ingredient" is a searchable combobox (hand-rolled ARIA combobox + grouped
   listbox): typing filters anywhere in the name, ignoring case; empty groups hide; arrows move, Enter
   adds, Esc closes; focus stays in the box so several ingredients can be added in a row.
+- 2026-11-29, the user searched "way" for whey and found nothing: picker search is forgiving.
+  Ingredients have aliases (whey <- "way"; seitan <- "gluten", "wheat meat"; gluten flour <- "vital
+  wheat gluten"; garbanzo, coriander, protein powder, ...). Every query word must match a word of the
+  name or an alias, in any order: exact, prefix, inside a word, or with one typo in words of 5+
+  letters (never the first letter). Best matches first: the name starting with the query, then
+  exact, prefix, inside-word, typo; an alias match ranks just below the same name match. Sections
+  are ordered by their best match. An empty query keeps the grouping as is.
 
 - 2026-11-28, "give me an option to swap out an ingredient": each row has a swap button (⇄, tooltip
   "Swap") that opens the searchable picker under that row. Suggested first: the row's macro group,

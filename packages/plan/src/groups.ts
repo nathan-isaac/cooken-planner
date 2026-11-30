@@ -1,3 +1,4 @@
+import { matchScore } from "./search.ts";
 import type { Ingredient } from "./nutrition.ts";
 
 export type MacroGroup = "protein" | "carbs" | "fat" | "seasoning";
@@ -49,19 +50,25 @@ export function groupByMacro(ingredients: readonly Ingredient[]): MacroSection[]
 }
 
 /**
- * Sections whose ingredient names contain the query anywhere, ignoring case and
- * surrounding spaces; sections left empty are dropped. An empty query keeps all.
+ * Sections narrowed to the ingredients that match the query (name or alias,
+ * any word order, small typos forgiven; see `matchScore`), best match first;
+ * sections are ordered by their best match and dropped when empty. An empty
+ * query keeps everything as it is.
  */
 export function filterSections<S extends { ingredients: readonly Ingredient[] }>(
   sections: readonly S[],
   query: string,
 ): S[] {
-  const q = query.trim().toLocaleLowerCase();
-  if (!q) return [...sections];
-  return sections
-    .map((s) => ({
-      ...s,
-      ingredients: s.ingredients.filter((i) => i.name.toLocaleLowerCase().includes(q)),
-    }))
-    .filter((s) => s.ingredients.length > 0);
+  if (!query.trim()) return [...sections];
+  const ranked: { section: S; best: number }[] = [];
+  for (const s of sections) {
+    const hits = s.ingredients
+      .map((ingredient) => ({ ingredient, score: matchScore(ingredient, query) }))
+      .filter((h): h is { ingredient: Ingredient; score: number } => h.score !== undefined)
+      .sort((a, b) => a.score - b.score);
+    const best = hits[0]?.score;
+    if (best !== undefined)
+      ranked.push({ section: { ...s, ingredients: hits.map((h) => h.ingredient) }, best });
+  }
+  return ranked.sort((a, b) => a.best - b.best).map((r) => r.section);
 }

@@ -169,6 +169,7 @@
   {
     "id": "vegan-protein-vanilla",
     "name": "Vegan protein powder, vanilla (pea)",
+    "aliases": ["protein powder"],
     "group": "protein",
     "per100g": {
       "kcal": 400,
@@ -306,6 +307,7 @@
   {
     "id": "sweet-potato-baked",
     "name": "Sweet potato, baked in skin",
+    "aliases": ["yam"],
     "group": "starch",
     "per100g": {
       "kcal": 90,
@@ -340,6 +342,7 @@
   {
     "id": "zucchini",
     "name": "Zucchini, raw",
+    "aliases": ["courgette"],
     "group": "vegetable",
     "per100g": {
       "kcal": 17,
@@ -412,6 +415,7 @@
   {
     "id": "jalapeno",
     "name": "Jalapeno, raw",
+    "aliases": ["hot pepper", "chile"],
     "group": "vegetable",
     "per100g": {
       "kcal": 29,
@@ -449,6 +453,7 @@
   {
     "id": "edamame-shelled-cooked",
     "name": "Edamame, shelled, frozen, prepared",
+    "aliases": ["soybeans"],
     "group": "vegetable",
     "per100g": {
       "kcal": 121,
@@ -551,6 +556,7 @@
   {
     "id": "cilantro",
     "name": "Cilantro, fresh",
+    "aliases": ["coriander"],
     "group": "vegetable",
     "per100g": {
       "kcal": 23,
@@ -985,6 +991,7 @@
   {
     "id": "corn-flour-masa",
     "name": "Corn flour (masa harina, yellow)",
+    "aliases": ["masa harina", "tortilla flour"],
     "group": "grain",
     "per100g": {
       "kcal": 363,
@@ -1125,6 +1132,7 @@
   {
     "id": "chickpeas-cooked",
     "name": "Chickpeas (garbanzo), cooked",
+    "aliases": ["garbanzo beans"],
     "group": "legume",
     "per100g": {
       "kcal": 164,
@@ -1322,6 +1330,7 @@
   {
     "id": "dates-medjool",
     "name": "Dates, Medjool",
+    "aliases": ["date"],
     "group": "fruit",
     "per100g": {
       "kcal": 277,
@@ -1666,6 +1675,7 @@
   {
     "id": "tahini",
     "name": "Tahini",
+    "aliases": ["sesame paste"],
     "group": "nut-seed",
     "per100g": {
       "kcal": 595,
@@ -1706,6 +1716,7 @@
   {
     "id": "soy-milk-unsweetened",
     "name": "Soy milk, unsweetened (homemade whole-bean)",
+    "aliases": ["soymilk"],
     "group": "other",
     "per100g": {
       "kcal": 33,
@@ -1766,6 +1777,7 @@
   {
     "id": "whey-liquid",
     "name": "Whey, liquid (from raw milk)",
+    "aliases": ["way", "whey water", "acid whey", "sweet whey"],
     "group": "dairy",
     "per100g": {
       "kcal": 24,
@@ -1849,6 +1861,7 @@
   {
     "id": "yogurt-whole-plain",
     "name": "Whole-milk plain yogurt",
+    "aliases": ["yoghurt"],
     "group": "dairy",
     "per100g": {
       "kcal": 61,
@@ -1869,6 +1882,7 @@
   {
     "id": "bone-broth-beef",
     "name": "Bone broth, beef",
+    "aliases": ["stock"],
     "group": "other",
     "per100g": {
       "kcal": 19,
@@ -1889,6 +1903,7 @@
   {
     "id": "bone-broth-chicken",
     "name": "Bone broth, chicken",
+    "aliases": ["stock"],
     "group": "other",
     "per100g": {
       "kcal": 20,
@@ -1909,6 +1924,7 @@
   {
     "id": "nori",
     "name": "Nori (dried laver sheets)",
+    "aliases": ["seaweed"],
     "group": "other",
     "per100g": {
       "kcal": 297,
@@ -2030,6 +2046,7 @@
   {
     "id": "vital-wheat-gluten",
     "name": "Gluten flour, organic (Azure Market Organics)",
+    "aliases": ["vital wheat gluten", "wheat gluten"],
     "group": "protein",
     "per100g": {
       "kcal": 346.7,
@@ -2050,6 +2067,7 @@
   {
     "id": "chicken-style-seasoning",
     "name": "Chicken-style seasoning, vegan (McKay's)",
+    "aliases": ["broth powder", "bouillon", "chicken seasoning"],
     "group": "condiment",
     "per100g": {
       "kcal": 285.7,
@@ -2110,6 +2128,7 @@
   {
     "id": "cayenne",
     "name": "Cayenne pepper",
+    "aliases": ["red pepper", "chili powder"],
     "group": "condiment",
     "per100g": {
       "kcal": 318,

@@ -14,6 +14,8 @@ export interface Recipe {
   id: string;
   name: string;
   group: IngredientGroup;
+  /** Other names the user may search by. */
+  aliases?: string[];
   /** Where the recipe comes from. */
   source: string;
   /** Everything that goes into the batch, by weight. */
@@ -57,6 +59,7 @@ export function ingredientFromRecipe(recipe: Recipe, table: IngredientTable): In
     id: recipe.id,
     name: recipe.name,
     group: recipe.group,
+    ...(recipe.aliases ? { aliases: recipe.aliases } : {}),
     per100g: scale(total, 100 / cooked.grams),
     ...(cooked.weighed ? {} : { estimate: cooked.note }),
     source: {

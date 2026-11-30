@@ -40,6 +40,8 @@ describe("ingredients grouped by main macro", () => {
 });
 
 describe("filtering the grouped ingredients", () => {
+  const ids = (q: string) =>
+    filterSections(groups, q).flatMap((g) => g.ingredients.map((i) => i.id));
   const names = (q: string) =>
     filterSections(groups, q).flatMap((g) => g.ingredients.map((i) => i.name));
 
@@ -49,13 +51,38 @@ describe("filtering the grouped ingredients", () => {
     expect(names("rice").every((n) => n.toLowerCase().includes("rice"))).toBe(true);
   });
 
-  it("hides groups with no match and keeps the group order", () => {
-    const result = filterSections(groups, "olive");
-    expect(result.map((g) => g.group)).toEqual(["fat"]);
+  it("finds an ingredient by another name the user says", () => {
+    expect(ids("way")[0]).toBe("whey-liquid");
+    expect(ids("wheat meat")).toEqual(["seitan-homemade"]);
+    const gluten = ids("gluten");
+    expect(gluten).toContain("seitan-homemade");
+    expect(gluten).toContain("vital-wheat-gluten");
+    // The name match ranks above the alias match.
+    expect(gluten.indexOf("vital-wheat-gluten")).toBeLessThan(gluten.indexOf("seitan-homemade"));
+  });
+
+  it("forgives one typo in a longer word, and any word order", () => {
+    expect(ids("brocoli")).toEqual(["broccoli-boiled"]);
+    expect(ids("chiken")).toContain("chicken-breast-roasted");
+    expect(ids("rice brown")).toEqual(["brown-rice-cooked"]);
+  });
+
+  it("ranks exact and prefix matches before typo matches", () => {
+    expect(ids("dates")[0]).toMatch(/^dates-/);
+    expect(ids("salt")[0]).toBe("salt");
+  });
+
+  it("does not guess on short queries", () => {
+    expect(names("egg").every((n) => /egg/i.test(n))).toBe(true);
+    expect(ids("wey")).toEqual([]);
     expect(filterSections(groups, "zzz")).toEqual([]);
   });
 
-  it("keeps everything for an empty or blank query", () => {
+  it("hides groups with no match", () => {
+    expect(filterSections(groups, "olive").map((g) => g.group)).toEqual(["fat"]);
+  });
+
+  it("keeps everything as it is for an empty or blank query", () => {
     expect(filterSections(groups, "  ")).toEqual(groups);
   });
 });

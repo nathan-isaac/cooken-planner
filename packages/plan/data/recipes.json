@@ -3,6 +3,7 @@
     "id": "seitan-homemade",
     "name": "Seitan, homemade (simmered in broth)",
     "group": "protein",
+    "aliases": ["gluten", "wheat meat", "wheat gluten"],
     "source": "Your gluten recipe, 2026-11-29 (docs/raw/2026-11-29-seitan-recipe.md); math in docs/recipes/seitan.md",
     "batch": [
       { "ingredient": "vital-wheat-gluten", "grams": 500 },

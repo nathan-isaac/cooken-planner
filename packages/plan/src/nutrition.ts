@@ -29,6 +29,8 @@ export interface Ingredient {
   name: string;
   group: IngredientGroup;
   tags?: IngredientTag[];
+  /** Other names the user may search by, e.g. "way" for whey. */
+  aliases?: string[];
   per100g: Nutrients;
   /** Grams per household unit, e.g. { egg: 50 } or { cup: 117 }. */
   units?: Record<string, number>;
