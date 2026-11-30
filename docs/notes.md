@@ -100,6 +100,25 @@ For now: a specific app to plan the user's meals from this data
   Statitrak would pick another entry for the same food, Cooken switched (33 foods). Rule, fiber
   handling and the old-vs-new table: [docs/usda-catalog.md](usda-catalog.md).
 
+- 2026-11-29, "I would like to have some way to see the macro breakdown per ingredient ... If
+  something is a little off, which ingredient would be the best to change or remove or add."
+  - Each meal's table shows protein, carbs and fat (and fiber on wide cards) in grams per row, with a
+    total row. Each number is tinted by the row's share of the meal's total of that macro, so the
+    rows that drive a macro stand out; hover for the exact grams and share. Narrow cards show
+    "P · C · F" under each name instead.
+  - "What to change" appears when the day's kcal or macro split is off: the gap (kcal to the range;
+    grams of each macro to its share at the day's kcal) and up to 6 single changes (adjust grams,
+    remove, add a food the user eats at that meal per their templates, swap at the matched amount),
+    each with the resulting kcal and split and Apply (undoable). Ranking: changes that reach the
+    targets first, smallest first (kcal moved; adding or swapping counts a little extra), then the
+    ones that come closest; at most 3 per kind. Locked meals, eggs, walnuts, fixed amounts and
+    seasonings are left alone, vegetables stay at or above their recipe amount, recipe parts
+    (gluten flour, broth powder, water) are never suggested, and no change may break a daily check
+    that passes now.
+- 2026-11-29, whey at 3 g in the user's shake is the fitter's doing: a row swapped in (or added) has
+  no template amount, so each re-fit may take it to 40% of its current grams (soy milk 335 g ->
+  whey 215 g, then 86, 56, 44, 37, 32 g over five re-fits). Not sensible for a shake's liquid.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).

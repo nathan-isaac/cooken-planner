@@ -1,10 +1,12 @@
 import {
   balanceDay,
   chooseMeal,
+  dayGap,
   EMPTY_DAY,
   evaluateDay,
   generateDay,
   newDay,
+  suggestFixes,
   MEALS,
   NO_LOCKS,
   SLOTS,
@@ -15,10 +17,12 @@ import {
   type DayPlan,
   type Meal,
   type SavedDay,
+  type Suggestion,
   type Slot,
 } from "@cooken/plan";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DaySummary } from "./DaySummary.tsx";
+import { describeFix, FixPanel } from "./FixPanel.tsx";
 import { MealCard } from "./MealCard.tsx";
 import { loadDay, saveDay } from "./storage.ts";
 
@@ -46,6 +50,11 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const { plan, locks, fitted } = day;
   const report = useMemo(() => evaluateDay(plan, TABLE), [plan]);
+  const gap = useMemo(() => dayGap(report.totals), [report]);
+  const suggestions = useMemo(
+    () => (gap.off ? suggestFixes(plan, locks, MEALS, TABLE) : []),
+    [gap.off, plan, locks],
+  );
   useEffect(() => saveDay(day), [day]);
 
   /** Every change goes through here, so Undo can step back through all of them. */
@@ -97,6 +106,8 @@ export function App() {
         (result.refitted ? "; the day was re-fitted around it." : "; nothing else changed."),
     );
   };
+  const applyFix = (s: Suggestion) =>
+    commit({ plan: s.plan, fitted: false }, `Applied: ${describeFix(s.fix)}.`);
   const allLocked = SLOTS.every((s) => locks[s]);
   const met = report.checks.every((c) => c.pass);
 
@@ -146,6 +157,10 @@ export function App() {
       </header>
 
       <DaySummary report={report} />
+
+      {gap.off && SLOTS.every((s) => plan[s]) && (
+        <FixPanel gap={gap} suggestions={suggestions} onApply={applyFix} />
+      )}
 
       <main className="grid items-start gap-4 md:grid-cols-2">
         {SLOTS.map((slot) => (

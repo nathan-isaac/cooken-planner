@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vite-plus/test";
+import {
+  chooseMeal,
+  dayGap,
+  EMPTY_DAY,
+  evaluateDay,
+  MEALS,
+  NO_LOCKS,
+  suggestFixes,
+  TABLE,
+  TARGETS,
+  type DayPlan,
+  type Locks,
+  type Slot,
+} from "./index.ts";
+
+const meal = (id: string) => MEALS.find((t) => t.id === id)!;
+const planned = chooseMeal(
+  "lunch",
+  meal("black-beans-rice"),
+  chooseMeal("breakfast", meal("scrambled-eggs"), EMPTY_DAY, NO_LOCKS, MEALS, TABLE),
+  NO_LOCKS,
+  MEALS,
+  TABLE,
+);
+const edit = (
+  plan: DayPlan,
+  slot: Slot,
+  f: (items: { ingredient: string; grams: number }[]) => typeof items,
+) => {
+  const items = plan[slot]!.items;
+  return { ...plan, [slot]: { ...plan[slot]!, items: f(items) } };
+};
+const grams = (plan: DayPlan, slot: Slot, id: string) =>
+  plan[slot]!.items.find((p) => p.ingredient === id)?.grams;
+const onTarget = (plan: DayPlan) =>
+  evaluateDay(plan, TABLE)
+    .checks.filter((c) => c.id === "kcal" || c.id === "macros")
+    .every((c) => c.pass);
+const suggest = (plan: DayPlan, locks: Locks = NO_LOCKS, limit?: number) =>
+  suggestFixes(plan, locks, MEALS, TABLE, limit);
+
+describe("the gap to the day's targets", () => {
+  it("is nothing on a fitted day", () => {
+    const gap = dayGap(evaluateDay(planned, TABLE).totals);
+    expect(gap.off).toBe(false);
+    expect(gap.kcal.delta).toBe(0);
+  });
+
+  it("gives the kcal to the range and the grams of each macro to its share", () => {
+    const totals = { kcal: 1600, protein: 100, carbs: 160, fat: 70, fiber: 30 };
+    const gap = dayGap(totals);
+    expect(gap.kcal).toEqual({ value: 1600, delta: TARGETS.kcal.min - 1600, off: true });
+    const protein = gap.macros.find((m) => m.macro === "protein")!;
+    // 30% of 1750 kcal at 4 kcal/g.
+    expect(protein.target).toBeCloseTo((0.3 * 1750) / 4);
+    expect(protein.delta).toBeCloseTo((0.3 * 1750) / 4 - 100);
+    expect(gap.macros.find((m) => m.macro === "carbs")!.delta).toBeLessThan(0);
+  });
+});
+
+describe("what to change", () => {
+  it("suggests nothing when the day is on target", () => {
+    expect(onTarget(planned)).toBe(true);
+    expect(suggest(planned)).toEqual([]);
+  });
+
+  it("adjusts a row's grams, with the smallest change that gets back on target first", () => {
+    const oily = edit(planned, "lunch", (items) =>
+      items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 15 } : p)),
+    );
+    expect(onTarget(oily)).toBe(false);
+    const [first, ...rest] = suggest(oily);
+    expect(first!.fixes).toBe(true);
+    expect(onTarget(first!.plan)).toBe(true);
+    for (const s of rest.filter((r) => r.fixes)) expect(s.size).toBeGreaterThanOrEqual(first!.size);
+    const oil = suggest(oily).find(
+      (s) => s.fix.kind === "adjust" && s.fix.ingredient === "olive-oil-ev",
+    );
+    expect(oil?.fixes).toBe(true);
+    expect(grams(oil!.plan, "lunch", "olive-oil-ev")).toBeLessThan(
+      grams(oily, "lunch", "olive-oil-ev")!,
+    );
+  });
+
+  it("removes a row that pushed the day off", () => {
+    const buttery = edit(planned, "breakfast", (items) => [
+      ...items,
+      { ingredient: "cheddar", grams: 30 },
+    ]);
+    const remove = suggest(buttery).find(
+      (s) => s.fix.kind === "remove" && s.fix.ingredient === "cheddar",
+    );
+    expect(remove?.fixes).toBe(true);
+    expect(remove!.plan).toEqual(planned);
+  });
+
+  it("adds a food the user eats at that meal when something is missing", () => {
+    const noBeans = edit(planned, "lunch", (items) =>
+      items.filter((p) => p.ingredient !== "black-beans-cooked"),
+    );
+    const adds = suggest(noBeans).filter((s) => s.fix.kind === "add");
+    expect(adds.length).toBeGreaterThan(0);
+    const lunchFoods = new Set(
+      MEALS.filter((t) => t.slot === "lunch").flatMap((t) => t.items.map((i) => i.ingredient)),
+    );
+    for (const s of adds) {
+      expect(s.fix.slot).toBe("lunch");
+      expect(lunchFoods.has(s.fix.ingredient)).toBe(true);
+    }
+  });
+
+  it("swaps a row in place for a food the user eats, at the matched amount", () => {
+    const noBeans = edit(planned, "lunch", (items) =>
+      items.filter((p) => p.ingredient !== "black-beans-cooked"),
+    );
+    const eaten = new Set(MEALS.flatMap((t) => t.items.map((i) => i.ingredient)));
+    const swaps = [noBeans, planned]
+      .flatMap((p) => [
+        edit(p, "lunch", (items) =>
+          items.map((r) =>
+            r.ingredient === "brown-rice-cooked" ? { ...r, grams: r.grams + 120 } : r,
+          ),
+        ),
+      ])
+      .flatMap((p) => suggest(p, NO_LOCKS, 50).filter((s) => s.fix.kind === "swap"));
+    expect(swaps.length).toBeGreaterThan(0);
+    for (const s of swaps) {
+      if (s.fix.kind !== "swap") continue;
+      expect(eaten.has(s.fix.replacement)).toBe(true);
+      expect(s.plan[s.fix.slot]!.items[s.fix.index]).toEqual({
+        ingredient: s.fix.replacement,
+        grams: s.fix.to,
+      });
+    }
+  });
+
+  it("leaves locked meals, eggs, walnuts and fixed amounts alone, and never adds recipe parts", () => {
+    const oily = edit(planned, "lunch", (items) =>
+      items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 15 } : p)),
+    );
+    const locks = { breakfast: true, lunch: false };
+    const fixed = new Set(["egg", "walnuts", "lime-juice"]);
+    for (const s of suggest(oily, locks)) {
+      expect(s.fix.slot).toBe("lunch");
+      expect(s.plan.breakfast).toEqual(oily.breakfast);
+      expect(fixed.has(s.fix.ingredient)).toBe(false);
+      expect(["vital-wheat-gluten", "chicken-style-seasoning", "water"]).not.toContain(
+        s.fix.ingredient,
+      );
+    }
+    expect(suggest(oily, { breakfast: true, lunch: true })).toEqual([]);
+  });
+
+  it("never breaks a daily check that passes now", () => {
+    const oily = edit(planned, "lunch", (items) =>
+      items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 15 } : p)),
+    );
+    const passing = evaluateDay(oily, TABLE).checks.filter(
+      (c) => c.pass && c.id !== "kcal" && c.id !== "macros",
+    );
+    for (const s of suggest(oily)) {
+      const after = evaluateDay(s.plan, TABLE).checks;
+      for (const c of passing)
+        expect(after.find((a) => a.id === c.id)!.pass, `${c.id} after ${s.fix.kind}`).toBe(true);
+    }
+  });
+});

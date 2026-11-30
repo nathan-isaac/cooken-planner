@@ -6,6 +6,7 @@ import {
   MEALS,
   swapSuggestions,
   TABLE,
+  nutrientsOf,
   type Ingredient,
   type Meal,
   type MealReport,
@@ -13,12 +14,15 @@ import {
   type Slot,
 } from "@cooken/plan";
 import { Fragment, useState } from "react";
+import { MACRO_COLUMNS, MacroCell, round } from "./MacroCell.tsx";
 import { EstimateBadge } from "./EstimateBadge.tsx";
 import { IngredientPicker, type PickerSection } from "./IngredientPicker.tsx";
 import { MacroBar } from "./MacroBar.tsx";
 import { grams, kcal, pct, ratio } from "./format.ts";
 
 const SLOT_LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch" };
+/** Ingredient, grams, kcal, the macro columns and the row buttons. */
+const COLUMNS = 4 + MACRO_COLUMNS.length;
 const BY_MACRO: PickerSection[] = groupByMacro(INGREDIENTS).map((g) => ({
   key: g.group,
   label: g.label,
@@ -125,7 +129,7 @@ export function MealCard({
 
   return (
     <section
-      className={`grid min-w-0 content-start rounded-[14px] border bg-surface ${
+      className={`@container grid min-w-0 content-start rounded-[14px] border bg-surface ${
         locked ? "border-accent ring-1 ring-accent" : "border-line"
       }`}
       aria-labelledby={`${id}-title`}
@@ -218,6 +222,13 @@ export function MealCard({
                 <th className="pb-1 font-semibold">Ingredient</th>
                 <th className="pb-1 text-right font-semibold">Grams</th>
                 <th className="pb-1 text-right font-semibold">kcal</th>
+                {MACRO_COLUMNS.map((c) => (
+                  <th key={c.key} className={`pb-1 text-right font-semibold ${c.show}`}>
+                    <abbr title={`${c.label}, grams`} className="no-underline">
+                      {c.short}
+                    </abbr>
+                  </th>
+                ))}
                 <th className="pb-1">
                   <span className="sr-only">Swap or remove</span>
                 </th>
@@ -227,15 +238,21 @@ export function MealCard({
               {items.map((p, i) => {
                 const ing = TABLE.get(p.ingredient);
                 const name = ing?.name ?? p.ingredient;
+                const row = nutrientsOf([p], TABLE);
                 return (
                   <Fragment key={`${p.ingredient}-${i}`}>
                     <tr className="border-t border-line">
                       <td
-                        className="w-full max-w-0 truncate py-1 pr-3"
+                        className="w-full max-w-0 py-1 pr-3"
                         title={`${name}. Source: ${ing?.source.description}`}
                       >
-                        {name}
-                        {ing?.estimate && <EstimateBadge why={ing.estimate} />}
+                        <div className="flex min-w-0 items-center">
+                          <span className="truncate">{name}</span>
+                          {ing?.estimate && <EstimateBadge why={ing.estimate} />}
+                        </div>
+                        <p className="text-[11.5px] leading-4 text-muted @md:hidden">
+                          P {round(row.protein)} · C {round(row.carbs)} · F {round(row.fat)} g
+                        </p>
                       </td>
                       <td className="py-1 text-right whitespace-nowrap">
                         <input
@@ -254,9 +271,15 @@ export function MealCard({
                         />
                         <span className="ml-1 text-muted">g</span>
                       </td>
-                      <td className="min-w-12 py-1 pl-3 text-right text-muted">
-                        {kcal(((ing?.per100g.kcal ?? 0) * p.grams) / 100)}
-                      </td>
+                      <td className="min-w-12 py-1 pl-3 text-right text-muted">{kcal(row.kcal)}</td>
+                      {MACRO_COLUMNS.map((c) => (
+                        <MacroCell
+                          key={c.key}
+                          column={c}
+                          grams={row[c.key]}
+                          of={report?.totals[c.key] ?? 0}
+                        />
+                      ))}
                       <td className="py-1 pl-1">
                         <div className="flex items-center gap-0.5">
                           <button
@@ -288,7 +311,7 @@ export function MealCard({
                     </tr>
                     {swapping === i && !locked && (
                       <tr>
-                        <td colSpan={4} className="pt-1 pb-2">
+                        <td colSpan={COLUMNS} className="pt-1 pb-2">
                           <IngredientPicker
                             id={`${id}-swap-${i}-picker`}
                             mode="swap"
@@ -306,6 +329,29 @@ export function MealCard({
                 );
               })}
             </tbody>
+            {report && items.length > 1 && (
+              <tfoot>
+                <tr className="border-t-2 border-line font-semibold">
+                  <th scope="row" className="py-1.5 pr-3 text-left">
+                    Total
+                    <p className="text-[11.5px] leading-4 font-normal text-muted @md:hidden">
+                      P {round(report.totals.protein)} · C {round(report.totals.carbs)} · F{" "}
+                      {round(report.totals.fat)} g
+                    </p>
+                  </th>
+                  <td className="py-1.5 pr-[22px] text-right">
+                    {round(items.reduce((g, p) => g + p.grams, 0))}
+                  </td>
+                  <td className="py-1.5 pl-3 text-right">{kcal(report.totals.kcal)}</td>
+                  {MACRO_COLUMNS.map((c) => (
+                    <td key={c.key} className={`py-1.5 pl-2 text-right ${c.show}`}>
+                      {round(report.totals[c.key])}
+                    </td>
+                  ))}
+                  <td />
+                </tr>
+              </tfoot>
+            )}
           </table>
           {!locked && (
             <IngredientPicker
