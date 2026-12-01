@@ -169,6 +169,34 @@ Built so far (stages 1-3):
   the new balance; every daily check 231 / 231; realistic 57 before, 226 after (5 lunches and 1
   breakfast stay a little over their size cap; the realism check says so).
 
+Built in stages 4-5 (2026-11-30):
+
+- A day is a list of meals: breakfast, lunch and an optional third meal ("+ Add a third meal"
+  fits the best meal from either list; Remove takes it out). The raw meal list says "no
+  snacks", so there is no snack kind or snack template: the third meal may be any meal from
+  the list, or the same as another.
+- The same meal twice: any slot can be "Same as <meal>". A linked copy is that meal (one set
+  of amounts, counted once per copy); its edits and its lock go to the meal it copies. Unlink
+  makes a free copy with the same grams and lock. Taking out a meal hands its grams to its
+  first copy.
+- The day's 29 g of walnuts split evenly over every copy of an unlocked meal that carries them
+  (a breakfast eaten twice: 14.5 g each, linked or unlinked); walnuts in a locked meal count
+  first. What to change counts every copy.
+- Saves: the planner now writes `cooken-planner:day:v2` (the day as a list, plus meals made up
+  for the day, for the paste step) and reads the old v1 save once (breakfast, lunch and locks);
+  the v1 key is left as it was.
+- Household portions: after every planner action the fitted grams snap to the portion step
+  below or above (1/4 cup, 1/2 serving, whole eggs and cloves, tsp, 1/2 tbsp, else 10 g;
+  `data/portions.json`), with one flex row (grain, legume, fat or protein, of the plate first)
+  left in grams to close the gap. The closest mix that keeps every daily check the fitted day
+  passes wins; if none does, the grams stay as fitted and the day says "Amounts not rounded
+  to household portions". Meal cards show the household amount next to the grams ("1 1/4
+  cups", "3 eggs"). Locked meals, eggs, walnuts and seasonings keep their grams.
+- Sweep of all 231 breakfast x lunch pairs after stages 4-5: on target 231, every daily check
+  231, realistic 226 (unchanged). Household portions: 224 of 231 snap. With breakfast eaten
+  twice as a third meal: 225 of 231 on target, 157 snap (each step counts twice; two shakes
+  never do); with lunch eaten twice: 182 on target. Walnuts total 29 g on every one.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).
@@ -180,8 +208,15 @@ Built so far (stages 1-3):
   template row's bounds, an added row takes its role's (`data/realism.json`). Eggs, walnuts and
   fixed rows keep their grams. Each meal scales as a whole first; only a plate's flex rows (grain,
   legume, fat, protein) bend on their own. Never from a row's current grams.
-- Meal caps (2026-11-30, data/realism.json, to tune after use): a shake <= 700 g with >= 240 g and
-  > = 50% liquid, a plate <= 900 g, >= 25 g protein per meal, each meal 40-60% of the day's kcal.
+- Meal caps (2026-11-30, data/realism.json, to tune after use): a shake of at most 700 g with at
+  least 240 g and half its weight liquid, a plate of at most 900 g, at least 25 g protein per
+  meal (a third meal too). Each meal's kcal band is 0.8-1.2 times an even share of the day:
+  40-60% with two meals, 27-40% with three (each copy of a meal eaten twice counts).
+- Third meal and repeats (2026-11-30): no snack kind (the raw list says no snacks); a locked
+  copy locks the meal it copies (one set of amounts).
+- Household portions (2026-11-30, data/portions.json): steps 1/4 cup, 1/2 serving, 1/2 can,
+  whole eggs and cloves, 1/2 banana or apple, tsp, 1/2 tbsp, else 10 g; one continuous closing
+  row; amounts stay in fitted grams when no mix keeps every check.
 
 ## Tech
 

@@ -1,6 +1,7 @@
 # Cooken Planner - agent guide
 
-Plans one day of the user's meals (breakfast + lunch) from their ingredients, rules and meal list.
+Plans one day of the user's meals (breakfast + lunch, an optional third meal) from their
+ingredients, rules and meal list.
 
 - Read [docs/notes.md](docs/notes.md) first; keep work focused on it.
 - Raw user data in [docs/raw/](docs/raw/) is the source of truth. Never edit those files; add new dated files instead.
