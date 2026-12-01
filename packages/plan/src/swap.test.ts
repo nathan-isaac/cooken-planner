@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  balanceDay,
   chooseMeal,
   EMPTY_DAY,
   evaluateDay,
@@ -10,6 +11,7 @@ import {
   swapInDay,
   swapSuggestions,
   TABLE,
+  type DayPlan,
   type Portion,
 } from "./index.ts";
 
@@ -96,10 +98,71 @@ describe("swapping a row in a planned day", () => {
       expect(items).toHaveLength(day.lunch!.items.length);
       items.forEach((p, i) =>
         expect(p).toEqual(
-          i === quinoa ? { ingredient: "brown-rice-cooked", grams: matched } : day.lunch!.items[i],
+          i === quinoa
+            ? { ...day.lunch!.items[i], ingredient: "brown-rice-cooked", grams: matched }
+            : day.lunch!.items[i],
         ),
       );
       expect(result.plan.breakfast).toEqual(day.breakfast);
+    }
+  });
+});
+
+describe("re-fitting after swaps and adds", () => {
+  const LIQUIDS = ["soy-milk-unsweetened", "milk-whole", "whey-liquid"];
+  /** Small seeded generator (mulberry32), so a failing sequence can be replayed. */
+  const random = (seed: number) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const pick = <T>(r: () => number, list: readonly T[]) => list[Math.floor(r() * list.length)]!;
+  const liquid = (plan: DayPlan) =>
+    plan
+      .breakfast!.items.filter((p) => LIQUIDS.includes(p.ingredient))
+      .reduce((g, p) => g + p.grams, 0);
+  const refit = (plan: DayPlan) => balanceDay(plan, NO_LOCKS, MEALS, TABLE);
+  const shake = chooseMeal(
+    "breakfast",
+    MEALS.find((t) => t.id === "protein-shake")!,
+    EMPTY_DAY,
+    NO_LOCKS,
+    MEALS,
+    TABLE,
+  );
+
+  /** Swap a random row (a liquid only for another liquid) or add a random ingredient, then re-fit. */
+  function step(plan: DayPlan, r: () => number): DayPlan {
+    const items = plan.breakfast!.items;
+    if (r() < 0.3) {
+      const added = pick(r, [...TABLE.keys()]);
+      const breakfast = { ...plan.breakfast!, items: [...items, { ingredient: added, grams: 50 }] };
+      return refit({ ...plan, breakfast });
+    }
+    const index = Math.floor(r() * items.length);
+    const row = items[index]!;
+    const to = LIQUIDS.includes(row.ingredient)
+      ? pick(
+          r,
+          LIQUIDS.filter((id) => id !== row.ingredient),
+        )
+      : swapSuggestions(row, TABLE)[0]?.ingredient.id;
+    if (!to) return plan;
+    return swapInDay(plan, NO_LOCKS, true, "breakfast", index, to, MEALS, TABLE).plan;
+  }
+
+  it("keeps the shake's liquid at 240 g or more through random swaps, adds and 10 re-fits", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const r = random(seed);
+      let plan = shake;
+      for (let i = 0; i < 6; i++) {
+        plan = step(plan, r);
+        expect(liquid(plan), `seed ${seed}, step ${i}`).toBeGreaterThanOrEqual(240);
+      }
+      for (let i = 0; i < 10; i++) plan = refit(plan);
+      expect(liquid(plan), `seed ${seed}, after re-fits`).toBeGreaterThanOrEqual(240);
+      expect(refit(plan), `seed ${seed}: re-fitting again changes nothing`).toEqual(plan);
     }
   });
 });

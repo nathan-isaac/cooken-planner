@@ -123,7 +123,12 @@ describe("what to change", () => {
       if (fix.kind !== "swap") continue;
       expect(eaten.has(fix.replacement)).toBe(true);
       const items = plan[fix.slot]!.items;
-      expect(items[fix.index]).toEqual({ ingredient: fix.replacement, grams: fix.to });
+      // In the row's place: it keeps the template row, and so its bounds.
+      expect(items[fix.index]).toEqual({
+        ...rice[fix.slot]!.items[fix.index],
+        ingredient: fix.replacement,
+        grams: fix.to,
+      });
       expect(items.filter((p) => p.ingredient === fix.replacement)).toHaveLength(1);
     }
   });

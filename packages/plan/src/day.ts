@@ -7,6 +7,7 @@ import {
   type FitItem,
   type FitTarget,
   type Meal,
+  type MealRow,
   type MealTemplate,
   type Slot,
 } from "./fit.ts";
@@ -349,15 +350,31 @@ function restoreMeal(
     !Array.isArray(v.items)
   )
     return undefined;
-  if (!templates.some((t) => t.id === v.template)) return undefined;
-  const items: Meal["items"] = [];
+  const template = templates.find((t) => t.id === v.template);
+  if (!template) return undefined;
+  const items: MealRow[] = [];
   for (const p of v.items as unknown[]) {
     if (!isObject(p) || typeof p.ingredient !== "string" || !table.has(p.ingredient))
       return undefined;
     if (typeof p.grams !== "number" || !Number.isFinite(p.grams) || p.grams < 0) return undefined;
-    items.push({ ingredient: p.ingredient, grams: p.grams });
+    const row = p.templateRow;
+    if (row === undefined) items.push({ ingredient: p.ingredient, grams: p.grams });
+    else if (Number.isInteger(row) && template.items[row as number])
+      items.push({ ingredient: p.ingredient, grams: p.grams, templateRow: row as number });
+    else return undefined;
   }
-  return { template: v.template, name: v.name, items };
+  const saved = { template: v.template, name: v.name, items };
+  return items.some((p) => p.templateRow !== undefined) ? saved : withTemplateRows(saved, template);
+}
+
+/** Saves from before rows knew their template row: match them to it by ingredient. */
+function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
+  const free = template.items.map((t, i) => ({ ingredient: t.ingredient, i }));
+  const items = meal.items.map((p) => {
+    const at = free.findIndex((t) => t.ingredient === p.ingredient);
+    return at < 0 ? p : { ...p, templateRow: free.splice(at, 1)[0]!.i };
+  });
+  return { ...meal, items };
 }
 
 /**

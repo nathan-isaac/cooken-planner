@@ -5,6 +5,7 @@ import {
   type Nutrients,
   type Portion,
 } from "./nutrition.ts";
+import { addedBounds, neverScaled } from "./realism.ts";
 
 export const SLOTS = ["breakfast", "lunch"] as const;
 export type Slot = (typeof SLOTS)[number];
@@ -30,11 +31,20 @@ export interface MealTemplate {
   items: TemplateItem[];
 }
 
+/** A row of a planned meal. */
+export interface MealRow extends Portion {
+  /**
+   * The template row this one fills, by position: a swapped-in ingredient keeps
+   * the row's bounds. None for a row the user added.
+   */
+  templateRow?: number;
+}
+
 /** A planned meal: a template from the user's meal list, with its own grams. */
 export interface Meal {
   template: string;
   name: string;
-  items: Portion[];
+  items: MealRow[];
 }
 
 export interface FitTarget {
@@ -63,27 +73,44 @@ export function mealFromTemplate(template: MealTemplate): Meal {
   return {
     template: template.id,
     name: template.name,
-    items: template.items.map((item) => ({ ingredient: item.ingredient, grams: item.grams })),
+    items: template.items.map((item, i) => ({
+      ingredient: item.ingredient,
+      grams: item.grams,
+      templateRow: i,
+    })),
   };
 }
 
-/** Bounds for a meal's items: from its template where an item matches one, else around its grams. */
+/**
+ * Bounds for a meal's items. A row takes them from the template row it fills
+ * (by position, whatever ingredient is there now); a row the user added takes
+ * them from its role. Never from a row's current grams, so re-fitting cannot
+ * drift: only fixed rows keep the grams they have.
+ */
 export function fitItems(
   meal: Meal,
   template: MealTemplate | undefined,
   table: IngredientTable,
 ): FitItem[] {
-  const unused = [...(template?.items ?? [])];
   return meal.items.map((p) => {
-    const at = unused.findIndex((t) => t.ingredient === p.ingredient);
-    const t = at >= 0 ? unused.splice(at, 1)[0] : undefined;
-    const shape = t?.grams ?? p.grams;
     const ing = lookup(table, p.ingredient);
-    // Eggs come whole and walnuts are the daily 1/4 cup: never scaled.
-    if (t?.fixed || ing.tags?.includes("egg") || ing.tags?.includes("walnut"))
-      return { ingredient: p.ingredient, shape: p.grams, min: p.grams, max: p.grams };
-    const min = t?.min ?? (ing.group === "vegetable" ? shape : shape * MIN_SHARE);
-    return { ingredient: p.ingredient, shape, min, max: Math.max(min, t?.max ?? shape * 3) };
+    const t = p.templateRow === undefined ? undefined : template?.items[p.templateRow];
+    const kept = { ingredient: p.ingredient, shape: p.grams, min: p.grams, max: p.grams };
+    if (neverScaled(ing) || t?.fixed) return kept;
+    if (!t) {
+      const added = addedBounds(ing);
+      return added
+        ? { ingredient: p.ingredient, shape: added.grams, min: added.min, max: added.max }
+        : kept;
+    }
+    const veg = lookup(table, t.ingredient).group === "vegetable";
+    const min = t.min ?? (veg ? t.grams : t.grams * MIN_SHARE);
+    return {
+      ingredient: p.ingredient,
+      shape: t.grams,
+      min,
+      max: Math.max(min, t.max ?? t.grams * 3),
+    };
   });
 }
 

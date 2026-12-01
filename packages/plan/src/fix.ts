@@ -1,5 +1,13 @@
 import { evaluateDay, type Check, type DayPlan, type Locks } from "./day.ts";
-import { fitItems, SLOTS, type FitItem, type Meal, type MealTemplate, type Slot } from "./fit.ts";
+import {
+  fitItems,
+  SLOTS,
+  type FitItem,
+  type Meal,
+  type MealRow,
+  type MealTemplate,
+  type Slot,
+} from "./fit.ts";
 import { macroGroup } from "./groups.ts";
 import {
   add,
@@ -12,7 +20,6 @@ import {
   type IngredientTable,
   type MacroSplit,
   type Nutrients,
-  type Portion,
 } from "./nutrition.ts";
 import { swapSuggestions } from "./swap.ts";
 import { TARGETS } from "./targets.ts";
@@ -151,12 +158,12 @@ interface Context {
 /** Eggs come whole and walnuts are the daily 1/4 cup: never suggested. */
 const wholeOnly = (ing: Ingredient) => ing.tags?.some((t) => t === "egg" || t === "walnut");
 
-function withItems(plan: DayPlan, slot: Slot, items: Portion[]): DayPlan {
+function withItems(plan: DayPlan, slot: Slot, items: MealRow[]): DayPlan {
   const meal = plan[slot];
   return meal ? { ...plan, [slot]: { ...meal, items } } : plan;
 }
 
-function replaceRow(plan: DayPlan, slot: Slot, index: number, row: Portion | null): DayPlan {
+function replaceRow(plan: DayPlan, slot: Slot, index: number, row: MealRow | null): DayPlan {
   const items = plan[slot]?.items ?? [];
   return withItems(
     plan,
@@ -179,7 +186,7 @@ function adjustFix(
   ctx: Context,
   slot: Slot,
   index: number,
-  row: Portion,
+  row: MealRow,
   item: FitItem,
 ): Candidate[] {
   const per = lookup(ctx.table, row.ingredient).per100g;
@@ -195,7 +202,7 @@ function adjustFix(
   ];
 }
 
-function removeFix(ctx: Context, slot: Slot, index: number, row: Portion): Candidate[] {
+function removeFix(ctx: Context, slot: Slot, index: number, row: MealRow): Candidate[] {
   const ing = lookup(ctx.table, row.ingredient);
   // Vegetables never go below their recipe amount.
   if (ing.group === "vegetable") return [];
@@ -208,7 +215,7 @@ function removeFix(ctx: Context, slot: Slot, index: number, row: Portion): Candi
   ];
 }
 
-function swapFixes(ctx: Context, slot: Slot, index: number, row: Portion): Candidate[] {
+function swapFixes(ctx: Context, slot: Slot, index: number, row: MealRow): Candidate[] {
   if (lookup(ctx.table, row.ingredient).group === "vegetable") return [];
   const here = new Set(ctx.plan[slot]?.items.map((p) => p.ingredient));
   return swapSuggestions(row, ctx.table)
@@ -224,7 +231,11 @@ function swapFixes(ctx: Context, slot: Slot, index: number, row: Portion): Candi
         replacement: s.ingredient.id,
         to: s.grams,
       },
-      plan: replaceRow(ctx.plan, slot, index, { ingredient: s.ingredient.id, grams: s.grams }),
+      plan: replaceRow(ctx.plan, slot, index, {
+        ...row,
+        ingredient: s.ingredient.id,
+        grams: s.grams,
+      }),
       moved: Math.abs(s.kcalChange),
     }));
 }

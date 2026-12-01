@@ -78,7 +78,7 @@ function swapIngredient(meal: Meal, index: number, to: string, table: Ingredient
   const { grams } = matchSwap(from, lookup(table, to), table);
   return {
     ...meal,
-    items: meal.items.map((p, i) => (i === index ? { ingredient: to, grams } : p)),
+    items: meal.items.map((p, i) => (i === index ? { ...p, ingredient: to, grams } : p)),
   };
 }
 

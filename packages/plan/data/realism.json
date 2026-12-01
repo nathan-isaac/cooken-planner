@@ -1,0 +1,27 @@
+{
+  "roles": {
+    "liquid": { "added": { "min": 120, "max": 500, "grams": 240 } },
+    "protein": { "added": { "min": 20, "max": 250, "grams": 100 } },
+    "legume": { "added": { "min": 50, "max": 250, "grams": 150 } },
+    "grain": { "added": { "min": 30, "max": 250, "grams": 100 } },
+    "veg": { "added": { "min": 50, "max": 400, "grams": 100 } },
+    "fruit": { "added": { "min": 30, "max": 250, "grams": 100 } },
+    "seed": { "added": { "min": 5, "max": 40, "grams": 15 } },
+    "fat": { "added": { "min": 3, "max": 30, "grams": 10 } },
+    "flavour": { "fixed": true }
+  },
+  "byGroup": {
+    "protein": "protein",
+    "dairy": "protein",
+    "fat": "fat",
+    "vegetable": "veg",
+    "starch": "grain",
+    "fruit": "fruit",
+    "grain": "grain",
+    "legume": "legume",
+    "nut-seed": "seed",
+    "sweetener": "flavour",
+    "condiment": "flavour",
+    "other": "flavour"
+  }
+}

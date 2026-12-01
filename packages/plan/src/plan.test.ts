@@ -205,6 +205,17 @@ describe("restoring a saved day", () => {
     expect(restoreDay(old, MEALS, TABLE)?.fitted).toBe(false);
   });
 
+  it("gives rows of a save from before template rows their template row by ingredient", () => {
+    const value = saved();
+    const lunch = value.plan.lunch;
+    for (const p of [...value.plan.breakfast.items, ...lunch.items]) delete p.templateRow;
+    lunch.items[0].ingredient = "whey-liquid";
+    const restored = restoreDay(value, MEALS, TABLE)!;
+    expect(restored.plan.breakfast).toEqual(saved().plan.breakfast);
+    expect(restored.plan.lunch!.items[0]!.templateRow).toBeUndefined();
+    expect(restored.plan.lunch!.items.slice(1)).toEqual(saved().plan.lunch.items.slice(1));
+  });
+
   it("drops a day that names an ingredient or meal the data no longer has", () => {
     const unknownIngredient = saved();
     unknownIngredient.plan.lunch.items[0].ingredient = "dragonfruit";

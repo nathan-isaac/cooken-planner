@@ -1,3 +1,5 @@
+import type { Role } from "./realism.ts";
+
 /** Nutrient amounts; per 100 g in the table, absolute (kcal, grams) once summed. */
 export interface Nutrients {
   kcal: number;
@@ -29,6 +31,8 @@ export interface Ingredient {
   name: string;
   group: IngredientGroup;
   tags?: IngredientTag[];
+  /** Its usual job in a meal when its food group says otherwise (soy milk is a liquid). */
+  role?: Role;
   /** Other names the user may search by, e.g. "way" for whey. */
   aliases?: string[];
   per100g: Nutrients;

@@ -8,7 +8,8 @@
     "items": [
       {
         "ingredient": "soy-milk-unsweetened",
-        "grams": 300
+        "grams": 300,
+        "min": 240
       },
       {
         "ingredient": "vegan-protein-vanilla",
