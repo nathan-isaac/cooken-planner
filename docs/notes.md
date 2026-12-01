@@ -118,14 +118,70 @@ For now: a specific app to plan the user's meals from this data
 - 2026-11-29, whey at 3 g in the user's shake is the fitter's doing: a row swapped in (or added) has
   no template amount, so each re-fit may take it to 40% of its current grams (soy milk 335 g ->
   whey 215 g, then 86, 56, 44, 37, 32 g over five re-fits). Not sensible for a shake's liquid.
+  Fixed 2026-11-30 (see Realistic meals).
+
+## Realistic meals (2026-11-30)
+
+The user approved the staged hybrid ("yes to all, start building"; spec: the realistic-plans
+consensus page and round-2 research). Decisions, all yes:
+
+1. Staged, in this order: (1) stop the ratchet, (2) roles with absolute gram ranges, meal caps,
+   role-aware swaps and a pure plausible(meal) gate on every path (never widen bounds silently;
+   if no realistic answer exists, say so), (3) smarter balance in the existing fit (a free scale
+   per meal, a kcal band and protein floor per meal, slack to per-meal scale first, then the flex
+   rows of the flexible meal, never liquid, vegetables or flavour), (4) the same meal twice,
+   (5) household portions by floor/ceiling snapping with one closing row, (6) per-meal copy/paste AI.
+2. An optional third meal or snack slot: a day becomes a list of meals.
+3. Same meal twice: linked by default (one set of amounts counted twice), "unlink" makes a free
+   copy; the walnuts' daily total splits across copies; old saves migrate.
+4. Starting caps (data, easy to tune): shake <= 700 g with >= 240 g liquid and >= 50% liquid by
+   weight; plate <= 900 g; each meal 40-60% of the day's kcal (with 3 slots, a smaller snack band);
+   > = 25 g protein per meal (a snack exempt or lower).
+5. Copy/paste AI last, strictly validated, the planner recomputes every number.
+
+Built so far (stages 1-3):
+
+- The ratchet is gone: meal rows remember the template row they fill (`templateRow`), so a
+  swapped-in ingredient keeps that row's role and bounds by position; an added row takes its
+  role's bounds. A re-fit no longer depends on current grams, so re-fitting twice changes nothing
+  and the shake's liquid never drops under 240 g (property test over random swaps, adds, 10
+  re-fits). Old saves get their template rows by ingredient.
+- Roles: liquid, broth, protein, legume, grain (incl. potatoes, noodles, flour), veg, fruit, seed
+  (nuts and seeds), fat (oils, butter, cheese, avocado, olives), flavour. An ingredient's usual role
+  comes from its food group (seasonings: flavour) unless it names one (soy milk, milk and whey:
+  liquid). The shake template is soy milk 300 g, protein powder 35, flax 15, chia 10, walnuts 29,
+  blueberries 80, banana 60 and cinnamon 1.
+- Swaps stay in the row's role: a liquid for a liquid at the same grams (likewise vegetables and
+  seasonings), else the same main macro; amounts stay within the row's bounds, never 0 g, and a
+  suggestion never breaks a realism rule the meal passes. Recipe-only parts (gluten flour, broth
+  powder, water) are never suggested.
+- The realism gate is the daily check "Realistic meals"; each meal card lists what is off. The
+  generator ranks realistic days first; What to change only offers changes that leave the changed
+  meal realistic.
+- Eight lunches were over the 900 g plate cap at their own recipe and were trimmed to <= 900 g:
+  pinto beans and rice (rice 130 -> 90, seitan 170 -> 140; zucchini stays 400 for the
+  pancakes day), garbanzos (carrot 150 -> 130), haystacks (rice 120 -> 90, lettuce 100 -> 80,
+  olives 30 -> 25, salsa 60 -> 50), big salad (lettuce 200 -> 150, cucumber 150 -> 130), pizza
+  squash (squash 300 -> 220, mushrooms 80 -> 70), stir fry (cabbage 100 -> 50), noodle soup (broth
+  500 -> 300, carrot 100 -> 90, broccoli 150 -> 100), tomato soup (tomatoes 400 -> 350, broth
+  200 -> 150).
+- Sweep of all 231 breakfast x lunch pairs: on target (kcal range, +/-2 pts) 231 before and after
+  the new balance; every daily check 231 / 231; realistic 57 before, 226 after (5 lunches and 1
+  breakfast stay a little over their size cap; the realism check says so).
 
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).
 - Daily macro tolerance: within 2 percentage points of 30/30/40.
 - Nutrition values per 100 g from USDA FoodData Central via Statitrak's catalog unless noted per item.
-- Fitting keeps each meal close to its recipe: an ingredient stays between 40% and 3x its recipe
-  grams, vegetables never shrink, eggs and walnuts stay fixed.
+- Fitting keeps each meal close to its recipe (2026-11-30): every template row has a role and
+  absolute gram bounds in `packages/plan/data/meals.json` (for now the old 40%..3x of the recipe
+  grams written out, vegetables 1x..3x, the shake's liquid 240-500 g); a swapped-in row keeps its
+  template row's bounds, an added row takes its role's (`data/realism.json`). Eggs, walnuts and
+  fixed rows keep their grams. Each meal scales as a whole first; only a plate's flex rows (grain,
+  legume, fat, protein) bend on their own. Never from a row's current grams.
+- Meal caps (2026-11-30, data/realism.json, to tune after use): a shake <= 700 g with >= 240 g and
+  > = 50% liquid, a plate <= 900 g, >= 25 g protein per meal, each meal 40-60% of the day's kcal.
 
 ## Tech
 
