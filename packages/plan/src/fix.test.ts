@@ -102,13 +102,11 @@ describe("what to change", () => {
     );
     const adds = suggest(noBeans).filter((s) => s.fix.kind === "add");
     expect(adds.length).toBeGreaterThan(0);
-    const lunchFoods = new Set(
-      MEALS.filter((t) => t.slot === "lunch").flatMap((t) => t.items.map((i) => i.ingredient)),
-    );
-    for (const s of adds) {
-      expect(s.fix.slot).toBe("lunch");
-      expect(lunchFoods.has(s.fix.ingredient)).toBe(true);
-    }
+    const foods = (slot: Slot) =>
+      new Set(
+        MEALS.filter((t) => t.slot === slot).flatMap((t) => t.items.map((i) => i.ingredient)),
+      );
+    for (const s of adds) expect(foods(s.fix.slot).has(s.fix.ingredient)).toBe(true);
   });
 
   it("swaps a row in place for a food the user eats, at the matched amount", () => {

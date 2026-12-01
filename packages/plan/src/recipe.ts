@@ -29,9 +29,9 @@ export interface Recipe {
   cookingLiquid?: Portion[];
   /**
    * The finished batch's weight. `estimate` says why the grams are a guess,
-   * until the user weighs a batch and the line is removed.
+   * until the user weighs a batch: then `weighed` says when, and `note` how.
    */
-  cooked: { grams: number; estimate?: string };
+  cooked: { grams: number; estimate?: string; weighed?: string; note?: string };
 }
 
 const weight = (portions: readonly Portion[]) => portions.reduce((g, p) => g + p.grams, 0);
@@ -65,8 +65,8 @@ export function ingredientFromRecipe(recipe: Recipe, table: IngredientTable): In
       name: cooked.estimate ? "Your recipe (estimate)" : "Your recipe",
       fdcId: null,
       description: `${recipe.source}. ${raw} g raw batch, ${cooked.grams} g cooked${
-        soaked ? `, ${Math.round(soaked)} g of cooking liquid soaked up` : ""
-      }`,
+        cooked.weighed ? ` (weighed ${cooked.weighed})` : ""
+      }${soaked ? `, ${Math.round(soaked)} g of cooking liquid soaked up` : ""}`,
     },
   };
 }

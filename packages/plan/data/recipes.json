@@ -62,8 +62,9 @@
       }
     ],
     "cooked": {
-      "grams": 1500,
-      "estimate": "Cooked batch weight not weighed yet: 1500 g assumed, 3x the dry gluten flour. That is the yield at which typical 75%-protein gluten matches store-bought broth-simmered seitan (WestSoy, USDA FDC 2012995: 24.7 g protein per 100 g). Weigh the cooled, drained batch and put the grams here."
+      "grams": 2150,
+      "weighed": "2026-11-30",
+      "note": "Whole batch weighed by the user while still warm: the scale read 2148 g and dropped as moisture evaporated (2152 g a moment earlier). Rounded to 2150 g. It keeps losing a little water as it cools, so a fully cooled batch may weigh slightly less."
     }
   },
   {

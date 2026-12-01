@@ -48,4 +48,11 @@ describe("an ingredient made from a recipe", () => {
     // Cashew milk is 1 part cashews to 8 parts water, all of it kept.
     expect(TABLE.get("cashew-milk-homemade")!.per100g.fat).toBeCloseTo(per("cashews").fat / 9);
   });
+
+  it("is exact once the user weighs the cooked batch, and says when it was weighed", () => {
+    const seitan = TABLE.get("seitan-homemade")!;
+    expect(seitan.estimate).toBeUndefined();
+    expect(seitan.source.name).toBe("Your recipe");
+    expect(seitan.source.description).toContain("2150 g cooked (weighed 2026-11-30)");
+  });
 });
