@@ -73,11 +73,18 @@ export const ROLES = Object.keys(DATA.roles) as Role[];
  * many meals (each copy of a meal eaten twice counts): its kcal band is
  * around an even share of the day, 40-60% with two meals.
  */
-export function capsOf(template: MealTemplate | undefined, meals: number): MealCaps {
-  const caps = DATA.kinds[template?.kind ?? "plate"];
+export const capsOf = (template: MealTemplate | undefined, meals: number): MealCaps =>
+  kindCaps(template?.kind ?? "plate", meals);
+
+/** A meal kind's caps in a day of so many meals (see capsOf). */
+export function kindCaps(kind: MealKind, meals: number): MealCaps {
+  const caps = DATA.kinds[kind];
   const { min, max } = caps.kcalShare;
   return { ...caps, kcalShare: { min: min / meals, max: max / meals } };
 }
+
+/** The grams a row of this role may take when it is not a template's own row; none: it keeps its grams. */
+export const roleRange = (role: Role): Bounds | undefined => DATA.roles[role].added;
 
 /** How hard a re-fit holds a row of this role to its dish: flex rows only flex in a flexible meal. */
 export const stiffnessOf = (role: Role, template: MealTemplate | undefined): number =>
@@ -118,9 +125,9 @@ export function rowSpec(
   const t = row.templateRow === undefined ? undefined : template?.items[row.templateRow];
   const role =
     t && (t.ingredient === row.ingredient || roleOf(ing) === t.role) ? t.role : roleOf(ing);
-  const { match, added } = DATA.roles[role];
+  const { match } = DATA.roles[role];
   if (neverScaled(ing)) return { role, match };
-  if (role !== t?.role) return { role, match, bounds: added };
+  if (role !== t?.role) return { role, match, bounds: roleRange(role) };
   if (t.fixed || t.min === undefined || t.max === undefined) return { role, match };
   return { role, match, bounds: { min: t.min, max: t.max, grams: t.grams } };
 }
