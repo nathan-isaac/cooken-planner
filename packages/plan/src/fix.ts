@@ -1,7 +1,16 @@
-import { evaluateDay, type Check, type DayPlan, type Locks } from "./day.ts";
+import {
+  evaluateDay,
+  mealIn,
+  owners,
+  setItems,
+  templatesOf,
+  type Check,
+  type Day,
+  type Planned,
+} from "./day.ts";
 import {
   fitItems,
-  SLOTS,
+  MAIN_SLOTS,
   type FitItem,
   type Meal,
   type MealRow,
@@ -107,9 +116,10 @@ export type Fix =
     };
 
 export interface Suggestion {
+  /** `slot` is the meal changed; a meal eaten twice changes for every copy. */
   fix: Fix;
   /** The day with the change made. */
-  plan: DayPlan;
+  day: Day;
   totals: Nutrients;
   split: MacroSplit;
   /** kcal and the macro split are both on target afterwards. */
@@ -141,16 +151,16 @@ function bestGrams(base: Nutrients, per: Nutrients, min: number, max: number, ne
   return best;
 }
 
-/** A candidate change: the fix, the day it leads to, and the kcal it moves. */
+/** A candidate change: the fix, the day it leads to, and the kcal it moves (every copy counted). */
 interface Candidate {
   fix: Fix;
-  plan: DayPlan;
+  day: Day;
   moved: number;
 }
 
 /** What the builders need to know about the day. */
 interface Context {
-  plan: DayPlan;
+  day: Day;
   totals: Nutrients;
   table: IngredientTable;
   templates: readonly MealTemplate[];
@@ -158,15 +168,10 @@ interface Context {
   eaten: ReadonlySet<string>;
 }
 
-function withItems(plan: DayPlan, slot: Slot, items: MealRow[]): DayPlan {
-  const meal = plan[slot];
-  return meal ? { ...plan, [slot]: { ...meal, items } } : plan;
-}
-
-function replaceRow(plan: DayPlan, slot: Slot, index: number, row: MealRow | null): DayPlan {
-  const items = plan[slot]?.items ?? [];
-  return withItems(
-    plan,
+function replaceRow(day: Day, slot: Slot, index: number, row: MealRow | null): Day {
+  const items = mealIn(day, slot)?.items ?? [];
+  return setItems(
+    day,
     slot,
     row ? items.map((p, i) => (i === index ? row : p)) : items.filter((_, i) => i !== index),
   );
@@ -182,40 +187,54 @@ function changeableRows(meal: Meal, template: MealTemplate | undefined, table: I
     );
 }
 
+/** A row's per-100 g values times the meal's copies: what 100 g more of it does to the day. */
+const perDay = (ctx: Context, ingredient: string, count: number) =>
+  scale(lookup(ctx.table, ingredient).per100g, count);
+
 function adjustFix(
   ctx: Context,
-  slot: Slot,
+  { slot, count }: Planned,
   index: number,
   row: MealRow,
   item: FitItem,
 ): Candidate[] {
-  const per = lookup(ctx.table, row.ingredient).per100g;
+  const per = perDay(ctx, row.ingredient, count);
   const without = add(ctx.totals, scale(per, -row.grams / 100));
   const { grams } = bestGrams(without, per, item.min, item.max, row.grams);
   if (grams === row.grams) return [];
   return [
     {
       fix: { kind: "adjust", slot, index, ingredient: row.ingredient, from: row.grams, to: grams },
-      plan: replaceRow(ctx.plan, slot, index, { ...row, grams }),
+      day: replaceRow(ctx.day, slot, index, { ...row, grams }),
       moved: Math.abs((per.kcal * (grams - row.grams)) / 100),
     },
   ];
 }
 
-function removeFix(ctx: Context, slot: Slot, index: number, row: MealRow): Candidate[] {
+function removeFix(
+  ctx: Context,
+  { slot, count }: Planned,
+  index: number,
+  row: MealRow,
+): Candidate[] {
   const ing = lookup(ctx.table, row.ingredient);
   // Vegetables never go below their recipe amount.
   if (ing.group === "vegetable") return [];
   return [
     {
       fix: { kind: "remove", slot, index, ingredient: row.ingredient, from: row.grams },
-      plan: replaceRow(ctx.plan, slot, index, null),
-      moved: (ing.per100g.kcal * row.grams) / 100,
+      day: replaceRow(ctx.day, slot, index, null),
+      moved: (ing.per100g.kcal * row.grams * count) / 100,
     },
   ];
 }
 
-function swapFixes(ctx: Context, slot: Slot, meal: Meal, index: number, row: MealRow): Candidate[] {
+function swapFixes(
+  ctx: Context,
+  { slot, meal, count }: Planned,
+  index: number,
+  row: MealRow,
+): Candidate[] {
   if (lookup(ctx.table, row.ingredient).group === "vegetable") return [];
   return swapSuggestions(meal, index, ctx.templates, ctx.table)
     .filter((s) => ctx.eaten.has(s.ingredient.id))
@@ -229,52 +248,58 @@ function swapFixes(ctx: Context, slot: Slot, meal: Meal, index: number, row: Mea
         replacement: s.ingredient.id,
         to: s.grams,
       },
-      plan: replaceRow(ctx.plan, slot, index, {
+      day: replaceRow(ctx.day, slot, index, {
         ...row,
         ingredient: s.ingredient.id,
         grams: s.grams,
       }),
-      moved: Math.abs(s.kcalChange),
+      moved: Math.abs(s.kcalChange * count),
     }));
 }
 
 /**
- * Foods the user eats at this meal (from their templates) that would help, at
- * the best amount within the bounds of their role.
+ * Foods the user eats at this kind of meal (from their templates on the same
+ * list) that would help, at the best amount within the bounds of their role.
  */
-function addFixes(ctx: Context, slot: Slot, meal: Meal, template?: MealTemplate): Candidate[] {
+function addFixes(
+  ctx: Context,
+  { slot, meal, count }: Planned,
+  template?: MealTemplate,
+): Candidate[] {
   const here = new Set(meal.items.map((p) => p.ingredient));
+  const list = template?.slot;
   const pool = new Set(
-    ctx.templates.filter((t) => t.slot === slot).flatMap((t) => t.items.map((i) => i.ingredient)),
+    ctx.templates.filter((t) => t.slot === list).flatMap((t) => t.items.map((i) => i.ingredient)),
   );
   const now = badness(ctx.totals);
   return [...pool].flatMap((id) => {
     const ing = lookup(ctx.table, id);
     const { bounds } = rowSpec({ ingredient: id, grams: 0 }, template, ctx.table);
     if (here.has(id) || !bounds || macroGroup(ing) === "seasoning") return [];
-    const { grams, bad } = bestGrams(ctx.totals, ing.per100g, bounds.min, bounds.max, 0);
+    const per = perDay(ctx, id, count);
+    const { grams, bad } = bestGrams(ctx.totals, per, bounds.min, bounds.max, 0);
     if (bad >= now) return [];
     return [
       {
         fix: { kind: "add", slot, ingredient: id, to: grams },
-        plan: withItems(ctx.plan, slot, [...meal.items, { ingredient: id, grams }]),
-        moved: (ing.per100g.kcal * grams) / 100,
+        day: setItems(ctx.day, slot, [...meal.items, { ingredient: id, grams }]),
+        moved: (per.kcal * grams) / 100,
       },
     ];
   });
 }
 
-function candidates(ctx: Context, locks: Locks): Candidate[] {
-  return SLOTS.flatMap((slot) => {
-    const meal = ctx.plan[slot];
-    if (!meal || locks[slot]) return [];
+function candidates(ctx: Context): Candidate[] {
+  return owners(ctx.day).flatMap((owner) => {
+    const { meal } = owner;
+    if (meal.locked) return [];
     const template = ctx.templates.find((t) => t.id === meal.template);
     const rows = changeableRows(meal, template, ctx.table).flatMap(({ item, index, row }) => [
-      ...adjustFix(ctx, slot, index, row, item),
-      ...removeFix(ctx, slot, index, row),
-      ...swapFixes(ctx, slot, meal, index, row),
+      ...adjustFix(ctx, owner, index, row, item),
+      ...removeFix(ctx, owner, index, row),
+      ...swapFixes(ctx, owner, index, row),
     ]);
-    return [...rows, ...addFixes(ctx, slot, meal, template)];
+    return [...rows, ...addFixes(ctx, owner, template)];
   });
 }
 
@@ -308,40 +333,41 @@ export interface DayFixes {
  * When the day is fully planned but off its kcal range or macro split: the
  * gap, and single changes that bring it back, best first (see byBest). Kinds: adjust a row's grams, remove a row, add a
  * food the user eats at that meal, or swap a row for a suggested food at the
- * matched amount. Locked meals, eggs, walnuts, fixed amounts and seasonings
+ * matched amount. A meal eaten twice changes for both copies, and counts
+ * twice. Locked meals, eggs, walnuts, fixed amounts and seasonings
  * are left alone, vegetables never go below their recipe amount, and a change
  * may not break any other daily check that passes now. Null when the day is
  * on target or not fully planned.
  */
 export function fixDay(
-  plan: DayPlan,
-  locks: Locks,
+  day: Day,
   templates: readonly MealTemplate[],
   table: IngredientTable,
 ): DayFixes | null {
-  const report = evaluateDay(plan, templates, table);
+  const report = evaluateDay(day, templates, table);
   const gap = dayGap(report.totals);
-  if (SLOTS.some((s) => !plan[s]) || !gap.off) return null;
+  if (MAIN_SLOTS.some((s) => !mealIn(day, s)) || !gap.off) return null;
   const passing = report.checks.filter((c) => c.pass && c.id !== "kcal" && c.id !== "macros");
   const keepsPassing = (checks: Check[]) =>
     passing.every((p) => checks.find((c) => c.id === p.id)?.pass);
+  const known = templatesOf(day, templates);
   const ctx: Context = {
-    plan,
+    day,
     totals: report.totals,
     table,
-    templates,
-    eaten: new Set(templates.flatMap((t) => t.items.map((i) => i.ingredient))),
+    templates: known,
+    eaten: new Set(known.flatMap((t) => t.items.map((i) => i.ingredient))),
   };
   const now = badness(report.totals);
 
-  const suggestions = candidates(ctx, locks).flatMap((c): Suggestion[] => {
-    const after = evaluateDay(c.plan, templates, table);
+  const suggestions = candidates(ctx).flatMap((c): Suggestion[] => {
+    const after = evaluateDay(c.day, templates, table);
     const remaining = badness(after.totals);
     const realistic = after.meals[c.fix.slot]?.realism.pass ?? false;
     if (remaining >= now || !keepsPassing(after.checks) || !realistic) return [];
     const { totals, split } = after;
     const size = c.moved + KIND_COST[c.fix.kind];
-    return [{ fix: c.fix, plan: c.plan, totals, split, fixes: remaining === 0, remaining, size }];
+    return [{ fix: c.fix, day: c.day, totals, split, fixes: remaining === 0, remaining, size }];
   });
 
   return { gap, suggestions: topPicks(suggestions.sort(byBest)) };

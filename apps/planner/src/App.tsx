@@ -5,15 +5,19 @@ import {
   fixDay,
   evaluateDay,
   generateDay,
+  MAIN_SLOTS,
+  mealIn,
   newDay,
   MEALS,
-  NO_LOCKS,
+  owners,
+  setItems,
+  setLocked,
   SLOTS,
   swapInDay,
   swapMeal,
   TABLE,
   TARGETS,
-  type DayPlan,
+  type Day,
   type Meal,
   type SavedDay,
   type Suggestion,
@@ -28,8 +32,7 @@ import { loadDay, saveDay } from "./storage.ts";
 function initial(): SavedDay {
   return (
     loadDay() ?? {
-      plan: generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE),
-      locks: NO_LOCKS,
+      day: generateDay(EMPTY_DAY, MEALS, TABLE),
       fitted: true,
     }
   );
@@ -44,26 +47,26 @@ const isTyping = (el: Element | null) =>
   el instanceof HTMLSelectElement;
 
 export function App() {
-  const [day, setDay] = useState<SavedDay>(initial);
+  const [saved, setSaved] = useState<SavedDay>(initial);
   const [past, setPast] = useState<SavedDay[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
-  const { plan, locks, fitted } = day;
-  const report = useMemo(() => evaluateDay(plan, MEALS, TABLE), [plan]);
-  const fixes = useMemo(() => fixDay(plan, locks, MEALS, TABLE), [plan, locks]);
-  useEffect(() => saveDay(day), [day]);
+  const { day, fitted } = saved;
+  const report = useMemo(() => evaluateDay(day, MEALS, TABLE), [day]);
+  const fixes = useMemo(() => fixDay(day, MEALS, TABLE), [day]);
+  useEffect(() => saveDay(saved), [saved]);
 
   /** Every change goes through here, so Undo can step back through all of them. */
   const commit = (next: Partial<SavedDay>, message: string | null = null) => {
-    setPast((p) => [...p.slice(-(HISTORY - 1)), day]);
-    setDay({ ...day, ...next });
+    setPast((p) => [...p.slice(-(HISTORY - 1)), saved]);
+    setSaved({ ...saved, ...next });
     setNotice(message);
   };
-  const planned = (next: DayPlan) => commit({ plan: next, fitted: true });
+  const planned = (next: Day) => commit({ day: next, fitted: true });
   const undo = useCallback(() => {
     const previous = past.at(-1);
     if (!previous) return;
     setPast(past.slice(0, -1));
-    setDay(previous);
+    setSaved(previous);
     setNotice(null);
   }, [past]);
 
@@ -85,25 +88,24 @@ export function App() {
     return () => clearTimeout(t);
   }, [notice]);
 
-  const meal = (slot: Slot) => plan[slot];
-  const editItems = (slot: Slot, items: Meal["items"]) => {
-    const current = plan[slot];
-    if (current) commit({ plan: { ...plan, [slot]: { ...current, items } }, fitted: false });
-  };
+  const editItems = (slot: Slot, items: Meal["items"]) =>
+    commit({ day: setItems(day, slot, items), fitted: false });
   const swapItem = (slot: Slot, index: number, to: string) => {
-    const from = plan[slot]?.items[index];
-    const result = swapInDay(plan, locks, fitted, slot, index, to, MEALS, TABLE);
+    const from = mealIn(day, slot)?.items[index];
+    const result = swapInDay(day, fitted, slot, index, to, MEALS, TABLE);
     const name = (id: string | undefined) => (id ? (TABLE.get(id)?.name ?? id) : "");
-    const grams = result.plan[slot]?.items[index]?.grams;
+    const grams = mealIn(result.day, slot)?.items[index]?.grams;
     commit(
-      { plan: result.plan, fitted: result.refitted },
+      { day: result.day, fitted: result.refitted },
       `Swapped ${name(from?.ingredient)} for ${name(to)} (${grams} g)` +
         (result.refitted ? "; the day was re-fitted around it." : "; nothing else changed."),
     );
   };
   const applyFix = (s: Suggestion) =>
-    commit({ plan: s.plan, fitted: false }, `Applied: ${describeFix(s.fix)}.`);
-  const allLocked = SLOTS.every((s) => locks[s]);
+    commit({ day: s.day, fitted: false }, `Applied: ${describeFix(s.fix)}.`);
+  const allLocked = owners(day).every((p) => p.meal.locked);
+  const main: readonly Slot[] = MAIN_SLOTS;
+  const slots = SLOTS.filter((s) => main.includes(s) || day.meals.some((m) => m.slot === s));
   const met = report.checks.every((c) => c.pass);
 
   return (
@@ -134,7 +136,7 @@ export function App() {
                 : "border-accent text-accent hover:bg-accent hover:text-accent-ink"
             }`}
             disabled={allLocked}
-            onClick={() => planned(balanceDay(plan, locks, MEALS, TABLE))}
+            onClick={() => planned(balanceDay(day, MEALS, TABLE))}
             title="Re-fit the grams of the unlocked meals to the daily targets"
           >
             Balance the day
@@ -143,7 +145,7 @@ export function App() {
             type="button"
             className="cursor-pointer rounded-full bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             disabled={allLocked}
-            onClick={() => planned(newDay(plan, locks, MEALS, TABLE))}
+            onClick={() => planned(newDay(day, MEALS, TABLE))}
             title="Plan a different day, keeping locked meals"
           >
             New day
@@ -156,20 +158,20 @@ export function App() {
       {fixes && <FixPanel gap={fixes.gap} suggestions={fixes.suggestions} onApply={applyFix} />}
 
       <main className="grid items-start gap-4 md:grid-cols-2">
-        {SLOTS.map((slot) => (
+        {slots.map((slot) => (
           <MealCard
             key={slot}
             slot={slot}
-            meal={meal(slot)}
-            report={report.meals[slot]}
+            meal={mealIn(day, slot) ?? null}
+            report={report.meals[slot] ?? null}
             dayKcal={report.totals.kcal}
-            locked={locks[slot]}
+            locked={mealIn(day, slot)?.locked ?? false}
             onPick={(id) => {
               const template = MEALS.find((t) => t.id === id);
-              if (template) planned(chooseMeal(slot, template, plan, locks, MEALS, TABLE));
+              if (template) planned(chooseMeal(slot, template, day, MEALS, TABLE));
             }}
-            onSwap={() => planned(swapMeal(slot, plan, locks, MEALS, TABLE))}
-            onLock={(locked) => commit({ locks: { ...locks, [slot]: locked } })}
+            onSwap={() => planned(swapMeal(slot, day, MEALS, TABLE))}
+            onLock={(locked) => commit({ day: setLocked(day, slot, locked) })}
             onItems={(items) => editItems(slot, items)}
             onSwapItem={(index, to) => swapItem(slot, index, to)}
           />

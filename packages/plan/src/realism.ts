@@ -44,7 +44,7 @@ interface RoleRule {
   added?: Bounds;
 }
 
-/** A meal kind's caps (data/realism.json), used by the realism gate and as soft rows in the fit. */
+/** A meal kind's caps in a day of so many meals, used by the realism gate and as soft rows in the fit. */
 export interface MealCaps {
   /** The meal that absorbs the day's slack in its flex rows; a set meal (a shake) scales as a whole. */
   flexible: boolean;
@@ -59,18 +59,29 @@ export interface MealCaps {
 const DATA = realismJson as {
   roles: Record<Role, RoleRule>;
   byGroup: Record<IngredientGroup, Role>;
+  /** Caps by kind; kcalShare is relative to an even share of the day (1 / meals). */
   kinds: Record<MealKind, MealCaps>;
   /** The least stiffness of any row in a set meal. */
   setMealStiffness: number;
 };
 
-/** A template's caps, by its kind (a plate when it has none). */
-export const capsOf = (template: MealTemplate | undefined): MealCaps =>
-  DATA.kinds[template?.kind ?? "plate"];
+/** Every role a template row may have. */
+export const ROLES = Object.keys(DATA.roles) as Role[];
+
+/**
+ * A template's caps by its kind (a plate when it has none) in a day of so
+ * many meals (each copy of a meal eaten twice counts): its kcal band is
+ * around an even share of the day, 40-60% with two meals.
+ */
+export function capsOf(template: MealTemplate | undefined, meals: number): MealCaps {
+  const caps = DATA.kinds[template?.kind ?? "plate"];
+  const { min, max } = caps.kcalShare;
+  return { ...caps, kcalShare: { min: min / meals, max: max / meals } };
+}
 
 /** How hard a re-fit holds a row of this role to its dish: flex rows only flex in a flexible meal. */
-export const stiffnessOf = (role: Role, caps: MealCaps): number =>
-  caps.flexible
+export const stiffnessOf = (role: Role, template: MealTemplate | undefined): number =>
+  DATA.kinds[template?.kind ?? "plate"].flexible
     ? DATA.roles[role].stiffness
     : Math.max(DATA.roles[role].stiffness, DATA.setMealStiffness);
 
@@ -158,13 +169,19 @@ function sizeProblems(meal: Meal, kind: MealKind, table: IngredientTable): Probl
   return problems;
 }
 
+/** The day a meal is part of: its kcal and how many meals it has (each copy counts). */
+export interface DayShare {
+  kcal: number;
+  meals: number;
+}
+
 function energyProblems(
   meal: Meal,
-  kind: MealKind,
+  template: MealTemplate | undefined,
   table: IngredientTable,
-  dayKcal: number | undefined,
+  day: DayShare | undefined,
 ): Problem[] {
-  const { proteinMin, kcalShare } = DATA.kinds[kind];
+  const { proteinMin, kcalShare } = capsOf(template, day?.meals ?? 1);
   const totals = nutrientsOf(meal.items, table);
   const problems: Problem[] = [];
   if (totals.protein < proteinMin - EPS)
@@ -172,7 +189,7 @@ function energyProblems(
       rule: "protein",
       detail: `${g(totals.protein)} protein, under ${proteinMin} g`,
     });
-  const share = dayKcal ? totals.kcal / dayKcal : undefined;
+  const share = day?.kcal ? totals.kcal / day.kcal : undefined;
   if (share !== undefined && (share < kcalShare.min - EPS || share > kcalShare.max + EPS))
     problems.push({
       rule: "kcal",
@@ -184,21 +201,21 @@ function energyProblems(
 /**
  * The realism gate: is this a meal a person would make? Every row within its
  * bounds, the meal within its kind's size cap (a shake: enough liquid, by
- * grams and by share), enough protein, and, given the day's kcal, its share of
- * the day within its kind's band. Pure; caps are data (data/realism.json).
+ * grams and by share), enough protein, and, given its day, its share of the
+ * day's kcal within its kind's band. Pure; caps are data (data/realism.json).
  */
 export function plausible(
   meal: Meal,
   templates: readonly MealTemplate[],
   table: IngredientTable,
-  dayKcal?: number,
+  day?: DayShare,
 ): Plausibility {
   const template = templates.find((t) => t.id === meal.template);
   const kind = template?.kind ?? "plate";
   const problems = [
     ...rowProblems(meal, template, table),
     ...sizeProblems(meal, kind, table),
-    ...energyProblems(meal, kind, table, dayKcal),
+    ...energyProblems(meal, template, table, day),
   ];
   return { pass: problems.length === 0, problems };
 }

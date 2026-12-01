@@ -110,7 +110,7 @@ export function MealCard({
 }: Props) {
   const [swapping, setSwapping] = useState<number | null>(null);
   const id = `meal-${slot}`;
-  const templates = MEALS.filter((t) => t.slot === slot);
+  const templates = MEALS.filter((t) => slot === "extra" || t.slot === slot);
   const template = meal ? MEALS.find((t) => t.id === meal.template) : undefined;
   const items = meal?.items ?? [];
 

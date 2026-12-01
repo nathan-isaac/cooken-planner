@@ -48,13 +48,13 @@
       "maxGrams": 700,
       "liquid": { "min": 240, "share": 0.5 },
       "proteinMin": 25,
-      "kcalShare": { "min": 0.4, "max": 0.6 }
+      "kcalShare": { "min": 0.8, "max": 1.2 }
     },
     "plate": {
       "flexible": true,
       "maxGrams": 900,
       "proteinMin": 25,
-      "kcalShare": { "min": 0.4, "max": 0.6 }
+      "kcalShare": { "min": 0.8, "max": 1.2 }
     }
   }
 }

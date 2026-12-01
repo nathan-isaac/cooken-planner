@@ -6,36 +6,38 @@ import {
   evaluateDay,
   evaluateMeal,
   generateDay,
+  mealIn,
   MEALS,
   newDay,
-  NO_LOCKS,
-  restoreDay,
+  setItems,
+  setLocked,
   swapMeal,
   TABLE,
-  type DayPlan,
-  type Locks,
+  type Day,
   type MealTemplate,
+  type Slot,
 } from "./index.ts";
 
 /** Failed daily checks; the realism gate is asked for separately (`realistic`). */
-const failing = (plan: DayPlan) =>
-  evaluateDay(plan, MEALS, TABLE)
+const failing = (day: Day) =>
+  evaluateDay(day, MEALS, TABLE)
     .checks.filter((c) => !c.pass && c.id !== "realistic")
     .map((c) => `${c.id}: ${c.detail}`);
-const realistic = (plan: DayPlan) =>
-  evaluateDay(plan, MEALS, TABLE).checks.find((c) => c.id === "realistic")!;
+const realistic = (day: Day) =>
+  evaluateDay(day, MEALS, TABLE).checks.find((c) => c.id === "realistic")!;
 
 const meal = (id: string): MealTemplate => MEALS.find((t) => t.id === id)!;
-const choose = (slot: "breakfast" | "lunch", id: string, plan: DayPlan, locks: Locks = NO_LOCKS) =>
-  chooseMeal(slot, meal(id), plan, locks, MEALS, TABLE);
+const choose = (slot: Slot, id: string, day: Day) => chooseMeal(slot, meal(id), day, MEALS, TABLE);
+const lock = (day: Day, ...slots: Slot[]) => slots.reduce((d, s) => setLocked(d, s, true), day);
+const at = (day: Day, slot: Slot) => mealIn(day, slot);
 const breakfasts = MEALS.filter((t) => t.slot === "breakfast");
 const lunches = MEALS.filter((t) => t.slot === "lunch");
 
 describe("generating a day", () => {
   it("fills an empty day with a breakfast and a lunch that meet every daily target", () => {
-    const day = generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
-    expect(day.breakfast).not.toBeNull();
-    expect(day.lunch).not.toBeNull();
+    const day = generateDay(EMPTY_DAY, MEALS, TABLE);
+    expect(at(day, "breakfast")).toBeDefined();
+    expect(at(day, "lunch")).toBeDefined();
     expect(failing(day)).toEqual([]);
     expect(realistic(day).detail).toBe("ok");
   });
@@ -63,8 +65,8 @@ describe("generating a day", () => {
 
   it("picking a meal fills the other slot when it is empty", () => {
     const day = choose("lunch", "haystacks", EMPTY_DAY);
-    expect(day.lunch?.template).toBe("haystacks");
-    expect(day.breakfast).not.toBeNull();
+    expect(at(day, "lunch")?.template).toBe("haystacks");
+    expect(at(day, "breakfast")).toBeDefined();
     expect(failing(day)).toEqual([]);
   });
 });
@@ -76,21 +78,20 @@ describe("locks", () => {
       "black-beans-rice",
       choose("breakfast", "overnight-oats", EMPTY_DAY),
     );
-    const locks = { breakfast: true, lunch: false };
-    const day = choose("lunch", "chili-seitan", start, locks);
-    expect(day.breakfast).toEqual(start.breakfast);
-    expect(day.lunch?.template).toBe("chili-seitan");
+    const day = choose("lunch", "chili-seitan", lock(start, "breakfast"));
+    expect(at(day, "breakfast")).toEqual(at(lock(start, "breakfast"), "breakfast"));
+    expect(at(day, "lunch")?.template).toBe("chili-seitan");
     expect(failing(day)).toEqual([]);
   });
 
   it("any meal fits around a locked meal", () => {
     const start = choose("lunch", "haystacks", choose("breakfast", "scrambled-eggs", EMPTY_DAY));
-    for (const [slot, locks] of [
-      ["lunch", { breakfast: true, lunch: false }],
-      ["breakfast", { breakfast: false, lunch: true }],
+    for (const [slot, other] of [
+      ["lunch", "breakfast"],
+      ["breakfast", "lunch"],
     ] as const)
       for (const t of MEALS.filter((m) => m.slot === slot)) {
-        const day = choose(slot, t.id, start, locks);
+        const day = choose(slot, t.id, lock(start, other));
         expect(
           failing(day),
           `${t.id} around locked ${slot === "lunch" ? "breakfast" : "lunch"}`,
@@ -99,9 +100,13 @@ describe("locks", () => {
   });
 
   it("with both meals locked, balancing changes nothing", () => {
-    const start = generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
-    const edited = { ...start, lunch: { ...start.lunch!, items: start.lunch!.items.slice(1) } };
-    expect(balanceDay(edited, { breakfast: true, lunch: true }, MEALS, TABLE)).toEqual(edited);
+    const start = generateDay(EMPTY_DAY, MEALS, TABLE);
+    const edited = lock(
+      setItems(start, "lunch", at(start, "lunch")!.items.slice(1)),
+      "breakfast",
+      "lunch",
+    );
+    expect(balanceDay(edited, MEALS, TABLE)).toEqual(edited);
   });
 
   it("swapping moves to another meal and leaves the locked one alone", () => {
@@ -110,45 +115,37 @@ describe("locks", () => {
       "black-beans-rice",
       choose("breakfast", "scrambled-eggs", EMPTY_DAY),
     );
-    const locks = { breakfast: false, lunch: true };
-    const day = swapMeal("breakfast", start, locks, MEALS, TABLE);
-    expect(day.breakfast?.template).not.toBe("scrambled-eggs");
-    expect(day.lunch).toEqual(start.lunch);
+    const locked = lock(start, "lunch");
+    const day = swapMeal("breakfast", locked, MEALS, TABLE);
+    expect(at(day, "breakfast")?.template).not.toBe("scrambled-eggs");
+    expect(at(day, "lunch")).toEqual(at(locked, "lunch"));
   });
 });
 
 describe("balancing", () => {
   it("keeps eggs whole and the walnuts at 1/4 cup", () => {
     const day = choose("breakfast", "scrambled-eggs", EMPTY_DAY);
-    const grams = (id: string) => day.breakfast!.items.find((p) => p.ingredient === id)?.grams;
+    const grams = (id: string) =>
+      at(day, "breakfast")!.items.find((p) => p.ingredient === id)?.grams;
     expect(grams("egg")).toBe(150);
     expect(grams("walnuts")).toBe(29);
   });
 
   it("puts the walnuts back when the day has none", () => {
-    const start = generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
-    const noNuts: DayPlan = {
-      ...start,
-      breakfast: {
-        ...start.breakfast!,
-        items: start.breakfast!.items.filter((p) => p.ingredient !== "walnuts"),
-      },
-    };
+    const start = generateDay(EMPTY_DAY, MEALS, TABLE);
+    const items = at(start, "breakfast")!.items.filter((p) => p.ingredient !== "walnuts");
+    const noNuts = setItems(start, "breakfast", items);
     expect(failing(noNuts).some((f) => f.startsWith("walnuts"))).toBe(true);
-    expect(failing(balanceDay(noNuts, NO_LOCKS, MEALS, TABLE))).toEqual([]);
+    expect(failing(balanceDay(noNuts, MEALS, TABLE))).toEqual([]);
   });
 
   it("keeps an ingredient the user added", () => {
-    const start = generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
-    const withCheese: DayPlan = {
-      ...start,
-      lunch: {
-        ...start.lunch!,
-        items: [...start.lunch!.items, { ingredient: "cheddar", grams: 30 }],
-      },
-    };
-    const day = balanceDay(withCheese, NO_LOCKS, MEALS, TABLE);
-    expect(day.lunch!.items.find((p) => p.ingredient === "cheddar")?.grams).toBeGreaterThan(0);
+    const start = generateDay(EMPTY_DAY, MEALS, TABLE);
+    const items = [...at(start, "lunch")!.items, { ingredient: "cheddar", grams: 30 }];
+    const day = balanceDay(setItems(start, "lunch", items), MEALS, TABLE);
+    expect(at(day, "lunch")!.items.find((p) => p.ingredient === "cheddar")?.grams).toBeGreaterThan(
+      0,
+    );
     expect(failing(day)).toEqual([]);
   });
 });
@@ -180,7 +177,7 @@ describe("day checks", () => {
 
   it("more than 3 eggs in a meal fails", () => {
     const day = choose("breakfast", "scrambled-eggs", EMPTY_DAY);
-    day.breakfast!.items.find((p) => p.ingredient === "egg")!.grams = 200;
+    at(day, "breakfast")!.items.find((p) => p.ingredient === "egg")!.grams = 200;
     expect(failing(day).some((f) => f.startsWith("eggs"))).toBe(true);
   });
 });
@@ -188,65 +185,12 @@ describe("day checks", () => {
 describe("a new day", () => {
   it("keeps locked meals and changes the open one", () => {
     const start = choose("lunch", "haystacks", choose("breakfast", "scrambled-eggs", EMPTY_DAY));
-    for (const locks of [
-      NO_LOCKS,
-      { breakfast: true, lunch: false },
-      { breakfast: false, lunch: true },
-    ]) {
-      const day = newDay(start, locks, MEALS, TABLE);
-      if (locks.breakfast) expect(day.breakfast).toEqual(start.breakfast);
-      if (locks.lunch) expect(day.lunch).toEqual(start.lunch);
-      const open = locks.breakfast ? "lunch" : "breakfast";
-      expect(day[open]?.template).not.toBe(start[open]?.template);
+    for (const locked of [[], ["breakfast"], ["lunch"]] as Slot[][]) {
+      const before = lock(start, ...locked);
+      const day = newDay(before, MEALS, TABLE);
+      for (const slot of locked) expect(at(day, slot)).toEqual(at(before, slot));
+      const open = locked.includes("breakfast") ? "lunch" : "breakfast";
+      expect(at(day, open)?.template).not.toBe(at(start, open)?.template);
     }
-  });
-});
-
-describe("restoring a saved day", () => {
-  const saved = () =>
-    JSON.parse(
-      JSON.stringify({
-        plan: generateDay(EMPTY_DAY, NO_LOCKS, MEALS, TABLE),
-        locks: NO_LOCKS,
-        fitted: true,
-      }),
-    );
-
-  it("brings back a day saved by this version", () => {
-    const value = saved();
-    expect(restoreDay(value, MEALS, TABLE)).toEqual(value);
-  });
-
-  it("treats a save from before the fitted flag as hand-edited", () => {
-    const { fitted: _, ...old } = saved();
-    expect(restoreDay(old, MEALS, TABLE)?.fitted).toBe(false);
-  });
-
-  it("gives rows of a save from before template rows their template row by ingredient", () => {
-    const value = saved();
-    const lunch = value.plan.lunch;
-    for (const p of [...value.plan.breakfast.items, ...lunch.items]) delete p.templateRow;
-    lunch.items[0].ingredient = "whey-liquid";
-    const restored = restoreDay(value, MEALS, TABLE)!;
-    expect(restored.plan.breakfast).toEqual(saved().plan.breakfast);
-    expect(restored.plan.lunch!.items[0]!.templateRow).toBeUndefined();
-    expect(restored.plan.lunch!.items.slice(1)).toEqual(saved().plan.lunch.items.slice(1));
-  });
-
-  it("drops a day that names an ingredient or meal the data no longer has", () => {
-    const unknownIngredient = saved();
-    unknownIngredient.plan.lunch.items[0].ingredient = "dragonfruit";
-    expect(restoreDay(unknownIngredient, MEALS, TABLE)).toBeNull();
-    const unknownMeal = saved();
-    unknownMeal.plan.breakfast.template = "gone";
-    expect(restoreDay(unknownMeal, MEALS, TABLE)).toBeNull();
-  });
-
-  it("drops a value of the wrong shape", () => {
-    for (const value of [null, { plan: null }, { plan: EMPTY_DAY }, { plan: EMPTY_DAY, locks: {} }])
-      expect(restoreDay(value, MEALS, TABLE)).toBeNull();
-    const badGrams = saved();
-    badGrams.plan.lunch.items[0].grams = null;
-    expect(restoreDay(badGrams, MEALS, TABLE)).toBeNull();
   });
 });

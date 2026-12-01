@@ -4,7 +4,9 @@ import { mealFromTemplate, MEALS, plausible, TABLE, type Meal } from "./index.ts
 
 const template = (id: string) => MEALS.find((t) => t.id === id)!;
 const rules = (meal: Meal, dayKcal?: number) =>
-  plausible(meal, MEALS, TABLE, dayKcal).problems.map((p) => p.rule);
+  plausible(meal, MEALS, TABLE, dayKcal ? { kcal: dayKcal, meals: 2 } : undefined).problems.map(
+    (p) => p.rule,
+  );
 const withGrams = (meal: Meal, ingredient: string, grams: number): Meal => ({
   ...meal,
   items: meal.items.map((p) => (p.ingredient === ingredient ? { ...p, grams } : p)),

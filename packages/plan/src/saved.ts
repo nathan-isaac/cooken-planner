@@ -1,0 +1,177 @@
+import { EMPTY_DAY, isLinked, templatesOf, type Day, type DayMeal, type OwnMeal } from "./day.ts";
+import {
+  MAIN_SLOTS,
+  SLOTS,
+  type MainSlot,
+  type Meal,
+  type MealRow,
+  type MealTemplate,
+  type Slot,
+  type TemplateItem,
+} from "./fit.ts";
+import type { IngredientTable } from "./nutrition.ts";
+import { ROLES, type Role } from "./realism.ts";
+
+/** The day the user is editing, as kept between visits. */
+export interface SavedDay {
+  day: Day;
+  /** The day was last set by the planner (generated, chosen, swapped or balanced), not by hand. */
+  fitted: boolean;
+}
+
+/** How a day is stored (version 2): the day as it is. */
+interface SavedV2 {
+  v: 2;
+  fitted: boolean;
+  day: Day;
+}
+
+/** Version 1: breakfast and lunch by name, locks beside them. */
+interface SavedV1 {
+  plan: Record<"breakfast" | "lunch", unknown>;
+  locks: Record<"breakfast" | "lunch", unknown>;
+  fitted?: unknown;
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const isSlot = (v: unknown): v is Slot => SLOTS.includes(v as Slot);
+const isMainSlot = (v: unknown): v is MainSlot => MAIN_SLOTS.includes(v as MainSlot);
+const isGrams = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+
+/** A value ready for JSON.stringify. */
+export function encodeSaved(saved: SavedDay): unknown {
+  const value: SavedV2 = { v: 2, fitted: saved.fitted, day: saved.day };
+  return value;
+}
+
+/**
+ * A saved day read back (this version's, or a breakfast-and-lunch save from
+ * before a day was a list of meals), or null when it no longer fits the
+ * current data (renamed ingredients or meals, a different shape). Never throws.
+ */
+export function decodeSaved(
+  value: unknown,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): SavedDay | null {
+  if (!isObject(value)) return null;
+  if (value.v === 2) return decodeV2(value, templates, table);
+  return "v" in value ? null : decodeV1(value, templates, table);
+}
+
+function decodeV2(
+  value: Record<string, unknown>,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): SavedDay | null {
+  const { day, fitted } = value;
+  if (typeof fitted !== "boolean" || !isObject(day)) return null;
+  if (!Array.isArray(day.adhoc) || !Array.isArray(day.meals)) return null;
+  const adhoc = day.adhoc.map((t) => restoreTemplate(t, table));
+  if (adhoc.some((t) => !t)) return null;
+  const known = templatesOf({ ...EMPTY_DAY, adhoc: adhoc as MealTemplate[] }, templates);
+  const meals = day.meals.map((m) => restoreDayMeal(m, known, table));
+  if (meals.some((m) => !m)) return null;
+  const restored = checkedDay(meals as DayMeal[], adhoc as MealTemplate[]);
+  return restored && { day: restored, fitted };
+}
+
+function decodeV1(
+  value: Record<string, unknown>,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): SavedDay | null {
+  if (!isObject(value.plan) || !isObject(value.locks)) return null;
+  const { plan, locks } = value as unknown as SavedV1;
+  const meals: DayMeal[] = [];
+  for (const slot of MAIN_SLOTS) {
+    const locked = locks[slot];
+    if (typeof locked !== "boolean") return null;
+    if (plan[slot] === null) continue;
+    const meal = restoreMeal(plan[slot], templates, table);
+    if (!meal) return null;
+    meals.push({ ...meal, slot, locked });
+  }
+  // Older saves have no flag: treat them as hand-edited, so nothing is re-fitted unasked.
+  return { day: { meals, adhoc: [] }, fitted: value.fitted === true };
+}
+
+/** Meals in slot order, one per slot, every copy of a meal of its own. */
+function checkedDay(meals: DayMeal[], adhoc: MealTemplate[]): Day | null {
+  const slots = meals.map((m) => m.slot);
+  const ordered = slots.every((s, i) => i === 0 || SLOTS.indexOf(slots[i - 1]!) < SLOTS.indexOf(s));
+  const owned = (slot: Slot) => meals.some((m) => m.slot === slot && !isLinked(m));
+  if (!ordered || meals.some((m) => isLinked(m) && !owned(m.link))) return null;
+  return { meals, adhoc };
+}
+
+function restoreDayMeal(
+  v: unknown,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): DayMeal | null {
+  if (!isObject(v) || !isSlot(v.slot)) return null;
+  if ("link" in v)
+    return isSlot(v.link) && v.link !== v.slot ? { slot: v.slot, link: v.link } : null;
+  if (typeof v.locked !== "boolean") return null;
+  const meal = restoreMeal(v, templates, table);
+  return meal && ({ ...meal, slot: v.slot, locked: v.locked } satisfies OwnMeal);
+}
+
+function restoreRow(p: unknown, template: MealTemplate, table: IngredientTable): MealRow | null {
+  if (!isObject(p) || typeof p.ingredient !== "string" || !table.has(p.ingredient)) return null;
+  if (!isGrams(p.grams)) return null;
+  const row = p.templateRow;
+  if (row === undefined) return { ingredient: p.ingredient, grams: p.grams };
+  if (!Number.isInteger(row) || !template.items[row as number]) return null;
+  return { ingredient: p.ingredient, grams: p.grams, templateRow: row as number };
+}
+
+function restoreMeal(
+  v: unknown,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): Meal | null {
+  if (!isObject(v) || typeof v.template !== "string" || typeof v.name !== "string") return null;
+  const template = templates.find((t) => t.id === v.template);
+  if (!template || !Array.isArray(v.items)) return null;
+  const items = v.items.map((p) => restoreRow(p, template, table));
+  if (items.some((p) => !p)) return null;
+  const saved = { template: v.template, name: v.name, items: items as MealRow[] };
+  return saved.items.some((p) => p.templateRow !== undefined)
+    ? saved
+    : withTemplateRows(saved, template);
+}
+
+/** Saves from before rows knew their template row: match them to it by ingredient. */
+function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
+  const free = template.items.map((t, i) => ({ ingredient: t.ingredient, i }));
+  const items = meal.items.map((p) => {
+    const at = free.findIndex((t) => t.ingredient === p.ingredient);
+    return at < 0 ? p : { ...p, templateRow: free.splice(at, 1)[0]!.i };
+  });
+  return { ...meal, items };
+}
+
+const AD_HOC = "adhoc:";
+
+/** A meal made up for one day: ids start with "adhoc:", every row a known food with a role. */
+function restoreTemplate(v: unknown, table: IngredientTable): MealTemplate | null {
+  if (!isObject(v) || typeof v.id !== "string" || !v.id.startsWith(AD_HOC)) return null;
+  const { id, name, slot, kind, note } = v;
+  if (typeof name !== "string" || !isMainSlot(slot) || !Array.isArray(v.items)) return null;
+  if (kind !== undefined && kind !== "shake" && kind !== "plate") return null;
+  if (note !== undefined && typeof note !== "string") return null;
+  const items = v.items.map((i) => restoreTemplateItem(i, table));
+  if (items.length === 0 || items.some((i) => !i)) return null;
+  return { id, name, slot, kind, note, items: items as TemplateItem[] };
+}
+
+function restoreTemplateItem(v: unknown, table: IngredientTable): TemplateItem | null {
+  if (!isObject(v) || typeof v.ingredient !== "string" || !table.has(v.ingredient)) return null;
+  const { ingredient, grams, role, min, max, fixed } = v;
+  if (!isGrams(grams) || !ROLES.includes(role as Role)) return null;
+  if (![min, max].every((b) => b === undefined || isGrams(b))) return null;
+  if (fixed !== undefined && typeof fixed !== "boolean") return null;
+  return { ingredient, grams, role: role as Role, min, max, fixed } as TemplateItem;
+}

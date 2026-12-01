@@ -1,11 +1,7 @@
 import {
-  fitItems,
-  fixedItems,
+  MAIN_SLOTS,
   mealFromTemplate,
   SLOTS,
-  solve,
-  type FitItem,
-  type FitMeal,
   type FitTarget,
   type Meal,
   type MealRow,
@@ -20,21 +16,156 @@ import {
   MACROS,
   macroSplit,
   nutrientsOf,
+  scale,
   ZERO,
   type IngredientTable,
   type MacroSplit,
   type Nutrients,
 } from "./nutrition.ts";
-import { capsOf, plausible, type Plausibility } from "./realism.ts";
+import { plausible, type Plausibility } from "./realism.ts";
 import { TARGETS } from "./targets.ts";
 
-/** One day: breakfast and lunch, no snacks. */
-export type DayPlan = Record<Slot, Meal | null>;
-/** A locked meal keeps its grams while the rest of the day is generated around it. */
-export type Locks = Record<Slot, boolean>;
+/** A planned meal with its own grams. A locked one keeps them while the rest of the day is fitted. */
+export interface OwnMeal extends Meal {
+  slot: Slot;
+  locked: boolean;
+}
 
-export const NO_LOCKS: Locks = { breakfast: false, lunch: false };
-export const EMPTY_DAY: DayPlan = { breakfast: null, lunch: null };
+/**
+ * The same meal as another slot's (linked): one set of grams, eaten once per
+ * copy. It has no grams or lock of its own; edits and the lock go to the meal
+ * it copies. Always a copy of an own meal, never of another copy.
+ */
+export interface LinkedMeal {
+  slot: Slot;
+  link: Slot;
+}
+
+export type DayMeal = OwnMeal | LinkedMeal;
+
+/**
+ * One day: its meals in slot order (breakfast and lunch, an optional third
+ * meal), at most one per slot; and meals made up for this day only (`adhoc`),
+ * which its meals may use as templates alongside the meal list.
+ */
+export interface Day {
+  meals: readonly DayMeal[];
+  adhoc: readonly MealTemplate[];
+}
+
+export const EMPTY_DAY: Day = { meals: [], adhoc: [] };
+
+/** A slot's meal as eaten: its own, or the one it copies (`link`), and how often the day eats it. */
+export interface Planned {
+  slot: Slot;
+  meal: OwnMeal;
+  link?: Slot;
+  count: number;
+}
+
+export const isLinked = (m: DayMeal): m is LinkedMeal => "link" in m;
+
+/** The meal list plus the day's own meals. */
+export const templatesOf = (day: Day, templates: readonly MealTemplate[]) =>
+  day.adhoc.length ? [...templates, ...day.adhoc] : templates;
+
+const own = (day: Day, slot: Slot): OwnMeal | undefined => {
+  const m = day.meals.find((x) => x.slot === slot);
+  return m && !isLinked(m) ? m : undefined;
+};
+
+/** The meal eaten at a slot: its own, or the one it is a copy of. */
+export function mealIn(day: Day, slot: Slot): OwnMeal | undefined {
+  const m = day.meals.find((x) => x.slot === slot);
+  return m && isLinked(m) ? own(day, m.link) : m;
+}
+
+/** How many times the day eats an own meal: once, plus once per copy. */
+const countOf = (day: Day, slot: Slot) =>
+  1 + day.meals.filter((m) => isLinked(m) && m.link === slot).length;
+
+/** Every slot's meal as eaten, in slot order. */
+export function planned(day: Day): Planned[] {
+  return day.meals.flatMap((m): Planned[] => {
+    const meal = mealIn(day, isLinked(m) ? m.link : m.slot);
+    if (!meal) return [];
+    const count = countOf(day, meal.slot);
+    return [
+      isLinked(m) ? { slot: m.slot, meal, link: m.link, count } : { slot: m.slot, meal, count },
+    ];
+  });
+}
+
+/** The own meals with how often each is eaten. */
+export const owners = (day: Day) => planned(day).filter((p) => !p.link);
+
+/** Meals eaten in the day, each copy counted. */
+export const mealCount = (day: Day) => day.meals.length;
+
+const bySlot = (a: DayMeal, b: DayMeal) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot);
+
+/** The day with a slot's entry replaced (or added, in slot order). */
+function put(day: Day, meal: DayMeal): Day {
+  const rest = day.meals.filter((m) => m.slot !== meal.slot);
+  return { ...day, meals: [...rest, meal].sort(bySlot) };
+}
+
+/** Change the own meal eaten at a slot (a copy's edits go to the meal it copies). */
+function update(day: Day, slot: Slot, f: (m: OwnMeal) => OwnMeal): Day {
+  const meal = mealIn(day, slot);
+  return meal ? put(day, f(meal)) : day;
+}
+
+/** A meal from the list at a slot, unlocked; copies of the slot's meal follow it. */
+export const withTemplate = (day: Day, slot: Slot, template: MealTemplate): Day =>
+  put(day, { ...mealFromTemplate(template), slot, locked: false });
+
+export const setItems = (day: Day, slot: Slot, items: MealRow[]): Day =>
+  update(day, slot, (m) => ({ ...m, items }));
+
+/** Lock or unlock a slot's meal; for a copy, the meal it copies (one set of grams). */
+export const setLocked = (day: Day, slot: Slot, locked: boolean): Day =>
+  update(day, slot, (m) => ({ ...m, locked }));
+
+/** A copy of the meal at `slot` becomes a meal of its own at `at`, same grams and lock. */
+const freeCopy = (meal: OwnMeal, at: Slot): OwnMeal => ({
+  ...meal,
+  slot: at,
+  items: meal.items.map((p) => ({ ...p })),
+});
+
+/**
+ * Make `slot` the same meal as `to` (linked), adding the slot if the day has
+ * none there yet. Copies of `slot` follow it to `to`'s meal. Nothing changes
+ * when `to` has no meal or is already `slot`'s.
+ */
+export function linkMeal(day: Day, slot: Slot, to: Slot): Day {
+  const target = mealIn(day, to);
+  if (!target || target.slot === slot) return day;
+  const link = (at: Slot): LinkedMeal => ({ slot: at, link: target.slot });
+  const meals = day.meals.map((m) => (isLinked(m) && m.link === slot ? link(m.slot) : m));
+  return put({ ...day, meals }, link(slot));
+}
+
+/** A linked copy becomes a free copy: the same grams and lock, from now on its own. */
+export function unlinkMeal(day: Day, slot: Slot): Day {
+  const m = day.meals.find((x) => x.slot === slot);
+  const meal = m && isLinked(m) ? own(day, m.link) : undefined;
+  return meal ? put(day, freeCopy(meal, slot)) : day;
+}
+
+/** Take a slot's meal out of the day; its first copy, if any, takes over its grams. */
+export function removeMeal(day: Day, slot: Slot): Day {
+  const meal = own(day, slot);
+  const heir = meal && day.meals.find((m) => isLinked(m) && m.link === slot);
+  let next: Day = { ...day, meals: day.meals.filter((m) => m.slot !== slot) };
+  if (meal && heir) {
+    next = put(next, freeCopy(meal, heir.slot));
+    for (const m of next.meals)
+      if (isLinked(m) && m.link === slot) next = put(next, { slot: m.slot, link: heir.slot });
+  }
+  return next;
+}
 
 export interface Check {
   id: "meals" | "kcal" | "macros" | "fiber-veg" | "walnuts" | "eggs" | "realistic";
@@ -55,7 +186,8 @@ export interface DayMealReport extends MealReport {
 }
 
 export interface DayReport {
-  meals: Record<Slot, DayMealReport | null>;
+  /** Each planned slot's meal, per copy (a copy reports the meal it copies). */
+  meals: Partial<Record<Slot, DayMealReport>>;
   totals: Nutrients;
   split: MacroSplit;
   vegetables: number;
@@ -84,21 +216,30 @@ export function evaluateMeal(meal: Meal, table: IngredientTable): MealReport {
   return { totals, split: macroSplit(totals), eggs: eggCount(meal.items, table) };
 }
 
-/** Every planned meal through the realism gate; a meal's kcal share only once the day is complete. */
+/** "breakfast", or "breakfast and lunch" for a meal eaten twice. */
+const slotsOf = (day: Day, slot: Slot) =>
+  planned(day)
+    .filter((p) => p.meal.slot === slot)
+    .map((p) => p.slot)
+    .join(" and ");
+
+/**
+ * Every own meal through the realism gate, once for all its copies; its kcal
+ * share only once the day has both main meals.
+ */
 function realismCheck(
-  plan: DayPlan,
+  day: Day,
   templates: readonly MealTemplate[],
   table: IngredientTable,
   dayKcal: number,
-): { realism: Record<Slot, Plausibility | null>; check: Check } {
-  const complete = SLOTS.every((s) => plan[s]);
-  const realism = {} as Record<Slot, Plausibility | null>;
-  for (const slot of SLOTS) {
-    const meal = plan[slot];
-    realism[slot] = meal && plausible(meal, templates, table, complete ? dayKcal : undefined);
-  }
-  const off = SLOTS.flatMap((slot) =>
-    (realism[slot]?.problems ?? []).map((p) => `${slot}: ${p.detail}`),
+): { realism: Map<Slot, Plausibility>; check: Check } {
+  const complete = MAIN_SLOTS.every((s) => mealIn(day, s));
+  const share = complete ? { kcal: dayKcal, meals: mealCount(day) } : undefined;
+  const known = templatesOf(day, templates);
+  const realism = new Map<Slot, Plausibility>();
+  for (const { meal } of owners(day)) realism.set(meal.slot, plausible(meal, known, table, share));
+  const off = [...realism].flatMap(([slot, r]) =>
+    r.problems.map((p) => `${slotsOf(day, slot)}: ${p.detail}`),
   );
   const check: Check = {
     id: "realistic",
@@ -109,34 +250,31 @@ function realismCheck(
   return { realism, check };
 }
 
-/** The day's totals and its daily checks, each meal's report and the realism gate for each. */
+/** The day's totals (each copy of a meal counted), its daily checks and each slot's report. */
 export function evaluateDay(
-  plan: DayPlan,
+  day: Day,
   templates: readonly MealTemplate[],
   table: IngredientTable,
 ): DayReport {
-  const own = {} as Record<Slot, MealReport | null>;
+  const eaten = planned(day);
+  const reports = new Map(owners(day).map((p) => [p.meal.slot, evaluateMeal(p.meal, table)]));
   let totals = ZERO;
-  for (const slot of SLOTS) {
-    const meal = plan[slot];
-    const report = meal ? evaluateMeal(meal, table) : null;
-    own[slot] = report;
-    if (report) totals = add(totals, report.totals);
-  }
-  const { realism, check: realistic } = realismCheck(plan, templates, table, totals.kcal);
-  const meals = {} as Record<Slot, DayMealReport | null>;
-  for (const slot of SLOTS) {
-    const report = own[slot];
-    const r = realism[slot];
-    meals[slot] = report && r ? { ...report, realism: r } : null;
-  }
-  const items = SLOTS.flatMap((slot) => plan[slot]?.items ?? []);
+  for (const { meal, count } of owners(day))
+    totals = add(totals, scale(reports.get(meal.slot)!.totals, count));
+  const { realism, check: realistic } = realismCheck(day, templates, table, totals.kcal);
+  const meals: DayReport["meals"] = {};
+  for (const { slot, meal } of eaten)
+    meals[slot] = { ...reports.get(meal.slot)!, realism: realism.get(meal.slot)! };
+
+  const items = eaten.flatMap((p) => p.meal.items);
   const split = macroSplit(totals);
   const vegetables = gramsInGroup(items, table, "vegetable");
   const walnuts = gramsTagged(items, table, "walnut");
   const walnutMin = walnutTarget(table);
-  const missing = SLOTS.filter((slot) => !plan[slot]);
-  const overEgged = SLOTS.filter((slot) => (own[slot]?.eggs ?? 0) > TARGETS.maxEggsPerMeal + 1e-9);
+  const missing = MAIN_SLOTS.filter((slot) => !mealIn(day, slot));
+  const overEgged = eaten
+    .filter((p) => (meals[p.slot]?.eggs ?? 0) > TARGETS.maxEggsPerMeal + 1e-9)
+    .map((p) => p.slot);
   const { kcal } = TARGETS;
 
   const checks: Check[] = [
@@ -167,7 +305,7 @@ export function evaluateDay(
     {
       id: "walnuts",
       label: "1/4 cup walnuts",
-      pass: walnuts >= walnutMin,
+      pass: walnuts >= walnutMin - 1e-9,
       detail: `${Math.round(walnuts)} of ${walnutMin} g`,
     },
     {
@@ -179,314 +317,4 @@ export function evaluateDay(
     realistic,
   ];
   return { meals, totals, split, vegetables, walnuts, checks };
-}
-
-/** Template lookup for a planned meal. */
-function templateOf(meal: Meal, templates: readonly MealTemplate[]): MealTemplate | undefined {
-  return templates.find((t) => t.id === meal.template);
-}
-
-/** Make sure the day has its 1/4 cup of walnuts, in an unlocked meal (breakfast first). */
-function withWalnuts(plan: DayPlan, locks: Locks, table: IngredientTable): DayPlan {
-  const items = SLOTS.flatMap((slot) => plan[slot]?.items ?? []);
-  if (gramsTagged(items, table, "walnut") > 0) return plan;
-  const walnut = [...table.values()].find((i) => i.tags?.includes("walnut"));
-  const slot = SLOTS.find((s) => plan[s] && !locks[s]);
-  const meal = slot ? plan[slot] : null;
-  if (!walnut || !slot || !meal) return plan;
-  return {
-    ...plan,
-    [slot]: {
-      ...meal,
-      items: [...meal.items, { ingredient: walnut.id, grams: walnutTarget(table) }],
-    },
-  };
-}
-
-interface Part {
-  slot: Slot;
-  meal: Meal;
-  fit: FitMeal;
-}
-
-/** Each planned meal as a fit: locked ones fixed, the rest with their bounds and caps. */
-function fitParts(
-  day: DayPlan,
-  locks: Locks,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): Part[] {
-  return SLOTS.flatMap((slot): Part[] => {
-    const meal = day[slot];
-    if (!meal) return [];
-    const template = templateOf(meal, templates);
-    const fit: FitMeal = locks[slot]
-      ? { items: fixedItems(meal) }
-      : { items: fitItems(meal, template, table), caps: capsOf(template) };
-    return [{ slot, meal, fit }];
-  });
-}
-
-/**
- * What to aim for, in order: 40 g fiber, else 1 lb of vegetables (a little over
- * either, as the floors are soft and grams get rounded) unless the vegetables
- * already carry the day; each with the meals' caps, then with them softened, as
- * the day's targets come first.
- */
-function aims(items: readonly FitItem[], table: IngredientTable): FitTarget[] {
-  const vegFloor = items.reduce(
-    (s, i) => s + (table.get(i.ingredient)?.group === "vegetable" ? i.min : 0),
-    0,
-  );
-  const day: FitTarget[] =
-    vegFloor >= TARGETS.vegetablesMin
-      ? [DAY_TARGET]
-      : [
-          { ...DAY_TARGET, fiber: TARGETS.fiberMin + 2 },
-          { ...DAY_TARGET, vegetables: TARGETS.vegetablesMin + 10 },
-        ];
-  return [...day, ...day.map((aim) => ({ ...aim, caps: SOFT_CAPS }))];
-}
-
-/**
- * Re-fit the grams of the unlocked meals together so the whole day hits the
- * targets; locked meals keep their grams and count toward the day as they are.
- * Each unlocked meal stays close to its recipe from the meal list and within its
- * caps where the day allows; the realism check reports any cap it misses.
- */
-export function balanceDay(
-  plan: DayPlan,
-  locks: Locks,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): DayPlan {
-  const day = withWalnuts(plan, locks, table);
-  const parts = fitParts(day, locks, templates, table);
-  const all = parts.flatMap((p) => p.fit.items);
-  if (all.every((i) => i.min === i.max)) return day;
-
-  const fitted = (target: FitTarget): DayPlan => {
-    const fits = parts.map((p) => p.fit);
-    const grams = solve(fits, target, table);
-    const next: DayPlan = { ...day };
-    parts.forEach(({ slot, meal }, j) => {
-      const own = grams[j] ?? [];
-      next[slot] = {
-        ...meal,
-        items: meal.items.map((p, i) => ({ ...p, grams: own[i] ?? p.grams })),
-      };
-    });
-    return next;
-  };
-  let first: DayPlan | undefined;
-  for (const aim of aims(all, table)) {
-    const next = fitted(aim);
-    if (meetsDay(next, templates, table)) return next;
-    first ??= next;
-  }
-  return first ?? day;
-}
-
-/** How hard the caps pull when the day cannot be hit with them at full weight. */
-const SOFT_CAPS = 0.1;
-const DAY_CHECKS: readonly Check["id"][] = ["kcal", "macros", "fiber-veg"];
-
-const meetsDay = (plan: DayPlan, templates: readonly MealTemplate[], table: IngredientTable) =>
-  evaluateDay(plan, templates, table).checks.every((c) => c.pass || !DAY_CHECKS.includes(c.id));
-
-/** Lower is better: failed checks first, then how far the day is from the targets. */
-function score(plan: DayPlan, templates: readonly MealTemplate[], table: IngredientTable): number {
-  const report = evaluateDay(plan, templates, table);
-  const failed = report.checks.filter((c) => !c.pass).length;
-  const off =
-    Math.abs(report.totals.kcal - DAY_TARGET.kcal) / DAY_TARGET.kcal +
-    MACROS.reduce((s, m) => s + Math.abs(report.split[m] - DAY_TARGET.split[m]), 0);
-  return failed * 1000 + off;
-}
-
-export interface Option {
-  template: MealTemplate;
-  /** The whole day, balanced with this meal in the slot. */
-  plan: DayPlan;
-}
-
-/**
- * Every meal on the list for a slot, each with the day balanced around it,
- * best fit first. The other meal stays as planned (refitted unless locked).
- */
-export function options(
-  slot: Slot,
-  plan: DayPlan,
-  locks: Locks,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): Option[] {
-  const unlocked = { ...locks, [slot]: false };
-  return templates
-    .filter((t) => t.slot === slot)
-    .map((template) => {
-      const day = balanceDay(
-        { ...plan, [slot]: mealFromTemplate(template) },
-        unlocked,
-        templates,
-        table,
-      );
-      return { template, plan: day, score: score(day, templates, table) };
-    })
-    .sort((a, b) => a.score - b.score)
-    .map(({ template, plan }) => ({ template, plan }));
-}
-
-/** Put a meal from the list in a slot and balance the day around it. */
-export function chooseMeal(
-  slot: Slot,
-  template: MealTemplate,
-  plan: DayPlan,
-  locks: Locks,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): DayPlan {
-  const picked = { ...plan, [slot]: mealFromTemplate(template) };
-  const day = fill(picked, locks, templates, table);
-  return balanceDay(day, { ...locks, [slot]: false }, templates, table);
-}
-
-/** The next-best meal for a slot after the one planned there now. */
-export function swapMeal(
-  slot: Slot,
-  plan: DayPlan,
-  locks: Locks,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): DayPlan {
-  const ranked = options(slot, plan, locks, templates, table);
-  const current = ranked.findIndex((o) => o.template.id === plan[slot]?.template);
-  return ranked[(current + 1) % ranked.length]?.plan ?? plan;
-}
-
-/** Fill empty slots with their best-fitting meal. */
-function fill(
-  plan: DayPlan,
-  locks: Locks,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): DayPlan {
-  let day = plan;
-  for (const slot of SLOTS) {
-    if (day[slot]) continue;
-    // With nothing else planned yet, start from the first meal on the list.
-    const other = SLOTS.find((s) => s !== slot);
-    if (other && !day[other]) {
-      const first = templates.find((t) => t.slot === slot);
-      if (first) day = { ...day, [slot]: mealFromTemplate(first) };
-      continue;
-    }
-    day = options(slot, day, locks, templates, table)[0]?.plan ?? day;
-  }
-  return day;
-}
-
-/** Generate the rest of the day: fill empty meals, then balance everything not locked. */
-export function generateDay(
-  plan: DayPlan,
-  locks: Locks,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): DayPlan {
-  return balanceDay(fill(plan, locks, templates, table), locks, templates, table);
-}
-
-/**
- * A different day: locked meals stay, the first unlocked slot gets a random meal
- * other than the one there now, and the rest of the day is fitted around it.
- */
-export function newDay(
-  plan: DayPlan,
-  locks: Locks,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): DayPlan {
-  const slot = SLOTS.find((s) => !locks[s]);
-  if (!slot) return plan;
-  const kept: DayPlan = {
-    breakfast: locks.breakfast ? plan.breakfast : null,
-    lunch: locks.lunch ? plan.lunch : null,
-  };
-  const choices = templates.filter((t) => t.slot === slot && t.id !== plan[slot]?.template);
-  const pick = choices[Math.floor(Math.random() * choices.length)];
-  return pick
-    ? chooseMeal(slot, pick, kept, locks, templates, table)
-    : generateDay(kept, locks, templates, table);
-}
-
-export interface SavedDay {
-  plan: DayPlan;
-  locks: Locks;
-  /** The day was last set by the planner (generated, chosen, swapped or balanced), not by hand. */
-  fitted: boolean;
-}
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
-
-function restoreMeal(
-  v: unknown,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): Meal | null | undefined {
-  if (v === null) return null;
-  if (
-    !isObject(v) ||
-    typeof v.template !== "string" ||
-    typeof v.name !== "string" ||
-    !Array.isArray(v.items)
-  )
-    return undefined;
-  const template = templates.find((t) => t.id === v.template);
-  if (!template) return undefined;
-  const items: MealRow[] = [];
-  for (const p of v.items as unknown[]) {
-    if (!isObject(p) || typeof p.ingredient !== "string" || !table.has(p.ingredient))
-      return undefined;
-    if (typeof p.grams !== "number" || !Number.isFinite(p.grams) || p.grams < 0) return undefined;
-    const row = p.templateRow;
-    if (row === undefined) items.push({ ingredient: p.ingredient, grams: p.grams });
-    else if (Number.isInteger(row) && template.items[row as number])
-      items.push({ ingredient: p.ingredient, grams: p.grams, templateRow: row as number });
-    else return undefined;
-  }
-  const saved = { template: v.template, name: v.name, items };
-  return items.some((p) => p.templateRow !== undefined) ? saved : withTemplateRows(saved, template);
-}
-
-/** Saves from before rows knew their template row: match them to it by ingredient. */
-function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
-  const free = template.items.map((t, i) => ({ ingredient: t.ingredient, i }));
-  const items = meal.items.map((p) => {
-    const at = free.findIndex((t) => t.ingredient === p.ingredient);
-    return at < 0 ? p : { ...p, templateRow: free.splice(at, 1)[0]!.i };
-  });
-  return { ...meal, items };
-}
-
-/**
- * A saved day read back from storage, or null when it no longer fits the
- * current data (renamed ingredients or meals, a different shape).
- */
-export function restoreDay(
-  value: unknown,
-  templates: readonly MealTemplate[],
-  table: IngredientTable,
-): SavedDay | null {
-  if (!isObject(value) || !isObject(value.plan) || !isObject(value.locks)) return null;
-  const breakfast = restoreMeal(value.plan.breakfast, templates, table);
-  const lunch = restoreMeal(value.plan.lunch, templates, table);
-  const { locks } = value;
-  if (breakfast === undefined || lunch === undefined) return null;
-  if (typeof locks.breakfast !== "boolean" || typeof locks.lunch !== "boolean") return null;
-  return {
-    plan: { breakfast, lunch },
-    locks: { breakfast: locks.breakfast, lunch: locks.lunch },
-    // Older saves have no flag: treat them as hand-edited, so nothing is re-fitted unasked.
-    fitted: value.fitted === true,
-  };
 }

@@ -7,14 +7,16 @@ import {
   matchSwap,
   mealFromTemplate,
   MEALS,
-  NO_LOCKS,
+  mealIn,
   plausible,
   roleOf,
   rowSpec,
   swapInDay,
   swapSuggestions,
   TABLE,
-  type DayPlan,
+  setItems,
+  setLocked,
+  type Day,
   type Meal,
 } from "./index.ts";
 
@@ -154,24 +156,15 @@ describe("swap suggestions", () => {
 describe("every suggested swap", () => {
   it("keeps each meal of a planned day realistic", () => {
     for (const t of MEALS) {
-      const day = chooseMeal(t.slot, t, EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
+      const day = chooseMeal(t.slot, t, EMPTY_DAY, MEALS, TABLE);
       for (const slot of ["breakfast", "lunch"] as const) {
-        const meal = day[slot]!;
+        const meal = mealIn(day, slot)!;
         expect(plausible(meal, MEALS, TABLE).pass, `${t.id}: ${slot}`).toBe(true);
         meal.items.forEach((p, index) => {
           for (const s of swapSuggestions(meal, index, MEALS, TABLE)) {
-            const swapped = swapInDay(
-              day,
-              NO_LOCKS,
-              false,
-              slot,
-              index,
-              s.ingredient.id,
-              MEALS,
-              TABLE,
-            );
+            const swapped = swapInDay(day, false, slot, index, s.ingredient.id, MEALS, TABLE);
             const where = `${t.id}: ${slot} ${p.ingredient} -> ${s.ingredient.id}`;
-            expect(plausible(swapped.plan[slot]!, MEALS, TABLE).problems, where).toEqual([]);
+            expect(plausible(mealIn(swapped.day, slot)!, MEALS, TABLE).problems, where).toEqual([]);
           }
         });
       }
@@ -184,35 +177,35 @@ describe("swapping a row in a planned day", () => {
     "lunch",
     MEALS.find((t) => t.id === "halibut-garlic-dill")!,
     EMPTY_DAY,
-    NO_LOCKS,
     MEALS,
     TABLE,
   );
-  const quinoa = day.lunch!.items.findIndex((p) => p.ingredient === "quinoa-cooked");
-  const swap = (locks = NO_LOCKS, fitted = true) =>
-    swapInDay(day, locks, fitted, "lunch", quinoa, "brown-rice-cooked", MEALS, TABLE);
+  const lunch = mealIn(day, "lunch")!;
+  const quinoa = lunch.items.findIndex((p) => p.ingredient === "quinoa-cooked");
+  const swap = (from = day, fitted = true) =>
+    swapInDay(from, fitted, "lunch", quinoa, "brown-rice-cooked", MEALS, TABLE);
 
   it("re-fits the day when the meal is unlocked and the day was auto-fitted", () => {
     const result = swap();
     expect(result.refitted).toBe(true);
-    expect(result.plan.lunch!.items[quinoa]!.ingredient).toBe("brown-rice-cooked");
-    expect(evaluateDay(result.plan, MEALS, TABLE).checks.filter((c) => !c.pass)).toEqual([]);
+    expect(mealIn(result.day, "lunch")!.items[quinoa]!.ingredient).toBe("brown-rice-cooked");
+    expect(evaluateDay(result.day, MEALS, TABLE).checks.filter((c) => !c.pass)).toEqual([]);
   });
 
   it("after hand edits or on a locked meal, only that row changes, in place, at the matched amount", () => {
-    const matched = match([day.lunch!, quinoa], "brown-rice-cooked").grams;
-    for (const result of [swap(NO_LOCKS, false), swap({ breakfast: false, lunch: true })]) {
+    const matched = match([lunch, quinoa], "brown-rice-cooked").grams;
+    for (const result of [swap(day, false), swap(setLocked(day, "lunch", true))]) {
       expect(result.refitted).toBe(false);
-      const items = result.plan.lunch!.items;
-      expect(items).toHaveLength(day.lunch!.items.length);
+      const items = mealIn(result.day, "lunch")!.items;
+      expect(items).toHaveLength(lunch.items.length);
       items.forEach((p, i) =>
         expect(p).toEqual(
           i === quinoa
-            ? { ...day.lunch!.items[i], ingredient: "brown-rice-cooked", grams: matched }
-            : day.lunch!.items[i],
+            ? { ...lunch.items[i], ingredient: "brown-rice-cooked", grams: matched }
+            : lunch.items[i],
         ),
       );
-      expect(result.plan.breakfast).toEqual(day.breakfast);
+      expect(mealIn(result.day, "breakfast")).toEqual(mealIn(day, "breakfast"));
     }
   });
 });
@@ -226,33 +219,32 @@ describe("re-fitting after swaps and adds", () => {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const pick = <T>(r: () => number, list: readonly T[]) => list[Math.floor(r() * list.length)]!;
-  const liquid = (plan: DayPlan) =>
-    plan
-      .breakfast!.items.filter((p) => roleOf(TABLE.get(p.ingredient)!) === "liquid")
+  const breakfast = (day: Day) => mealIn(day, "breakfast")!;
+  const liquid = (day: Day) =>
+    breakfast(day)
+      .items.filter((p) => roleOf(TABLE.get(p.ingredient)!) === "liquid")
       .reduce((g, p) => g + p.grams, 0);
-  const refit = (plan: DayPlan) => balanceDay(plan, NO_LOCKS, MEALS, TABLE);
+  const refit = (day: Day) => balanceDay(day, MEALS, TABLE);
   const shake = chooseMeal(
     "breakfast",
     MEALS.find((t) => t.id === "protein-shake")!,
     EMPTY_DAY,
-    NO_LOCKS,
     MEALS,
     TABLE,
   );
 
   /** Swap a random row for one of its suggestions, or add a random ingredient and re-fit. */
-  function step(plan: DayPlan, r: () => number): DayPlan {
-    const items = plan.breakfast!.items;
+  function step(day: Day, r: () => number): Day {
+    const items = breakfast(day).items;
     if (r() < 0.3) {
       const added = pick(r, [...TABLE.keys()]);
-      const breakfast = { ...plan.breakfast!, items: [...items, { ingredient: added, grams: 50 }] };
-      return refit({ ...plan, breakfast });
+      return refit(setItems(day, "breakfast", [...items, { ingredient: added, grams: 50 }]));
     }
     const index = Math.floor(r() * items.length);
-    const options = swapSuggestions(plan.breakfast!, index, MEALS, TABLE);
-    if (options.length === 0) return plan;
+    const options = swapSuggestions(breakfast(day), index, MEALS, TABLE);
+    if (options.length === 0) return day;
     const to = pick(r, options).ingredient.id;
-    return swapInDay(plan, NO_LOCKS, true, "breakfast", index, to, MEALS, TABLE).plan;
+    return swapInDay(day, true, "breakfast", index, to, MEALS, TABLE).day;
   }
 
   it("keeps a swapped and re-fitted shake realistic", () => {
@@ -260,12 +252,12 @@ describe("re-fitting after swaps and adds", () => {
       const r = random(seed);
       let plan = shake;
       for (let i = 0; i < 6; i++) {
-        const index = Math.floor(r() * plan.breakfast!.items.length);
-        const options = swapSuggestions(plan.breakfast!, index, MEALS, TABLE);
+        const index = Math.floor(r() * breakfast(plan).items.length);
+        const options = swapSuggestions(breakfast(plan), index, MEALS, TABLE);
         if (options.length === 0) continue;
         const to = pick(r, options).ingredient.id;
-        plan = swapInDay(plan, NO_LOCKS, true, "breakfast", index, to, MEALS, TABLE).plan;
-        const { problems } = plausible(plan.breakfast!, MEALS, TABLE);
+        plan = swapInDay(plan, true, "breakfast", index, to, MEALS, TABLE).day;
+        const { problems } = plausible(breakfast(plan), MEALS, TABLE);
         expect(problems, `seed ${seed}, step ${i}`).toEqual([]);
       }
     }

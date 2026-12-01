@@ -1,5 +1,6 @@
-import { balanceDay, type DayPlan, type Locks } from "./day.ts";
+import { mealIn, setItems, templatesOf, type Day } from "./day.ts";
 import type { Meal, MealTemplate, Slot } from "./fit.ts";
+import { balanceDay } from "./generate.ts";
 import { macroGroup } from "./groups.ts";
 import { neverScaled, plausible, roleOf, rowSpec } from "./realism.ts";
 import {
@@ -112,20 +113,20 @@ export function swapSuggestions(
 }
 
 export interface DaySwap {
-  plan: DayPlan;
+  day: Day;
   /** Whether the rest of the day was re-fitted after the swap. */
   refitted: boolean;
 }
 
 /**
- * Swap one ingredient row in a planned day. The new ingredient takes the row's
- * place at its matched amount. The day is re-fitted only when that meal is
- * unlocked and the day was auto-fitted before (no hand edits since), so hand
- * edits and locked meals are never overwritten.
+ * Swap one ingredient row in a planned day (for a linked copy, in the meal it
+ * copies). The new ingredient takes the row's place at its matched amount. The
+ * day is re-fitted only when that meal is unlocked and the day was auto-fitted
+ * before (no hand edits since), so hand edits and locked meals are never
+ * overwritten.
  */
 export function swapInDay(
-  plan: DayPlan,
-  locks: Locks,
+  day: Day,
   fitted: boolean,
   slot: Slot,
   index: number,
@@ -133,10 +134,11 @@ export function swapInDay(
   templates: readonly MealTemplate[],
   table: IngredientTable,
 ): DaySwap {
-  const meal = plan[slot];
-  if (!meal?.items[index]) return { plan, refitted: false };
-  const match = matchSwap(meal, index, lookup(table, to), templates, table);
-  const next: DayPlan = { ...plan, [slot]: swapped(meal, index, match) };
-  const refit = fitted && !locks[slot];
-  return { plan: refit ? balanceDay(next, locks, templates, table) : next, refitted: refit };
+  const meal = mealIn(day, slot);
+  if (!meal?.items[index]) return { day, refitted: false };
+  const known = templatesOf(day, templates);
+  const match = matchSwap(meal, index, lookup(table, to), known, table);
+  const next = setItems(day, slot, swapped(meal, index, match).items);
+  const refit = fitted && !meal.locked;
+  return { day: refit ? balanceDay(next, templates, table) : next, refitted: refit };
 }

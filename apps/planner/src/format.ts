@@ -1,6 +1,10 @@
 import type { MacroSplit, Slot } from "@cooken/plan";
 
-export const SLOT_LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch" };
+export const SLOT_LABEL: Record<Slot, string> = {
+  breakfast: "Breakfast",
+  lunch: "Lunch",
+  extra: "Third meal",
+};
 /** A whole number, without a unit. */
 export const num = (n: number) => `${Math.round(n)}`;
 export const kcal = num;

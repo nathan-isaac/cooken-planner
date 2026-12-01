@@ -1,12 +1,12 @@
 import {
   lookup,
+  scale,
   type IngredientTable,
   type MacroSplit,
   type Nutrients,
   type Portion,
 } from "./nutrition.ts";
 import {
-  capsOf,
   roleOf,
   rowSpec,
   stiffnessOf,
@@ -15,8 +15,12 @@ import {
   type Role,
 } from "./realism.ts";
 
-export const SLOTS = ["breakfast", "lunch"] as const;
+/** A day's meals in order: breakfast and lunch, and an optional third meal. */
+export const SLOTS = ["breakfast", "lunch", "extra"] as const;
 export type Slot = (typeof SLOTS)[number];
+/** The meals every day has; the meal list has a list for each. */
+export const MAIN_SLOTS = ["breakfast", "lunch"] as const;
+export type MainSlot = (typeof MAIN_SLOTS)[number];
 
 /** One ingredient of a meal from the user's list, with recipe grams, its job and how far it may move. */
 export interface TemplateItem {
@@ -33,7 +37,8 @@ export interface TemplateItem {
 export interface MealTemplate {
   id: string;
   name: string;
-  slot: Slot;
+  /** The list it is on; any meal may also be the third meal. */
+  slot: MainSlot;
   /** Caps by kind (data/realism.json); a plate when absent. */
   kind?: MealKind;
   /** The user's own wording from the raw meal list. */
@@ -83,6 +88,8 @@ export interface FitItem {
 export interface FitMeal {
   items: FitItem[];
   caps?: MealCaps;
+  /** How many times the day eats it (the same meal twice: one set of grams, counted twice). */
+  count: number;
 }
 
 /** Pull toward the recipe's grams, so fitting keeps the dish recognisable; times each row's stiffness. */
@@ -119,12 +126,11 @@ export function fitItems(
   template: MealTemplate | undefined,
   table: IngredientTable,
 ): FitItem[] {
-  const caps = capsOf(template);
   return meal.items.map((p) => {
     const { role, bounds } = rowSpec(p, template, table);
     if (!bounds) return kept(p);
     const { grams: shape, min, max } = bounds;
-    return { ingredient: p.ingredient, shape, min, max, stiffness: stiffnessOf(role, caps) };
+    return { ingredient: p.ingredient, shape, min, max, stiffness: stiffnessOf(role, template) };
   });
 }
 
@@ -149,8 +155,11 @@ interface Row {
   side?: "floor" | "ceiling";
 }
 
-/** The day's kcal and macro shares, and the fiber or vegetable floor when one is aimed for. */
-function dayRows(per: Nutrients[], veg: boolean[], target: FitTarget): Row[] {
+/**
+ * The day's kcal and macro shares, and the fiber or vegetable floor when one
+ * is aimed for; `per` and `veg` (grams of vegetables per gram) count each copy.
+ */
+function dayRows(per: Nutrients[], veg: number[], target: FitTarget): Row[] {
   const k = target.kcal;
   // Macro shares are linear once written as 4P - share * (4P + 4C + 9F) = 0.
   const energy = (p: Nutrients) => 4 * p.protein + 4 * p.carbs + 9 * p.fat;
@@ -169,7 +178,7 @@ function dayRows(per: Nutrients[], veg: boolean[], target: FitTarget): Row[] {
   if (target.vegetables) {
     const v = target.vegetables;
     out.push({
-      a: veg.map((y) => (y ? 1 / v : 0)),
+      a: veg.map((y) => y / v),
       target: 1,
       weight: WEIGHT.fiber,
       side: "floor",
@@ -227,8 +236,9 @@ const active = (row: Row, r: number) =>
  * (liquid, vegetables, flavour, every row of a set meal) harder than flex rows
  * (grain, legume, fat, protein of a flexible meal), so a dish scales as a
  * whole first and only then do its flex rows give. The caps are soft rows that
- * yield to the day's targets. Bounded least squares by coordinate descent on a
- * small convex problem; returns whole grams per meal.
+ * yield to the day's targets. A meal eaten twice has one set of grams that
+ * counts twice toward the day; its caps hold per copy. Bounded least squares
+ * by coordinate descent on a small convex problem; returns whole grams per meal.
  */
 export function solve(
   meals: readonly FitMeal[],
@@ -239,10 +249,17 @@ export function solve(
   const owner = meals.flatMap((m, j) => m.items.map(() => j));
   const starts = meals.map((_, j) => owner.indexOf(j));
   const per = items.map((i) => lookup(table, i.ingredient).per100g);
+  const count = owner.map((j) => meals[j]!.count);
   const liquid = items.map((i) => roleOf(lookup(table, i.ingredient)) === "liquid");
-  const veg = items.map((i) => lookup(table, i.ingredient).group === "vegetable");
+  const veg = items.map((i, at) =>
+    lookup(table, i.ingredient).group === "vegetable" ? count[at]! : 0,
+  );
   const R = [
-    ...dayRows(per, veg, target),
+    ...dayRows(
+      per.map((p, at) => scale(p, count[at]!)),
+      veg,
+      target,
+    ),
     ...meals.flatMap((m, j) =>
       m.caps
         ? capRows(m.caps, (f) => per.map((p, i) => (owner[i] === j ? f(p, i) : 0)), liquid, target)
