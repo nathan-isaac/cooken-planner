@@ -1,6 +1,7 @@
 import {
   groupByMacro,
   INGREDIENTS,
+  MAIN_SLOTS,
   matchSwap,
   MEALS,
   rowSpec,
@@ -10,6 +11,7 @@ import {
   type DayMealReport,
   type Ingredient,
   type Meal,
+  type MealTemplate,
   type Slot,
 } from "@cooken/plan";
 import { Fragment, useState } from "react";
@@ -63,6 +65,36 @@ function SwapIcon() {
   );
 }
 
+function LinkIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="size-3.5 flex-none"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <path
+        d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1M9 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Select values for "Same as <slot>". */
+const SAME = "same:";
+const LIST_LABEL = { breakfast: "Breakfasts", lunch: "Lunches" } as const;
+const times = (n: number) => (n === 2 ? "twice" : `${n} times`);
+const slotName = (slot: Slot) => SLOT_LABEL[slot].toLowerCase();
+const option = (t: MealTemplate) => (
+  <option key={t.id} value={t.id}>
+    {t.name}
+  </option>
+);
+
 function LockIcon({ locked }: { locked: boolean }) {
   return (
     <svg
@@ -85,10 +117,20 @@ function LockIcon({ locked }: { locked: boolean }) {
 interface Props {
   slot: Slot;
   meal: Meal | null;
+  /** The slot whose meal this one is a linked copy of. */
+  link?: Slot;
+  /** The other slots eating this same meal (its linked copies, or the meal and its other copies). */
+  together: Slot[];
+  /** Slots with a meal of their own this one may be the same as. */
+  sameAs: Slot[];
   report: DayMealReport | null;
   dayKcal: number;
   locked: boolean;
   onPick: (templateId: string) => void;
+  onLink: (to: Slot) => void;
+  onUnlink: () => void;
+  /** Take the meal out of the day; only the third meal has it. */
+  onRemove?: () => void;
   onSwap: () => void;
   onLock: (locked: boolean) => void;
   onItems: (items: Meal["items"]) => void;
@@ -99,10 +141,16 @@ interface Props {
 export function MealCard({
   slot,
   meal,
+  link,
+  together,
+  sameAs,
   report,
   dayKcal,
   locked,
   onPick,
+  onLink,
+  onUnlink,
+  onRemove,
   onSwap,
   onLock,
   onItems,
@@ -110,7 +158,6 @@ export function MealCard({
 }: Props) {
   const [swapping, setSwapping] = useState<number | null>(null);
   const id = `meal-${slot}`;
-  const templates = MEALS.filter((t) => slot === "extra" || t.slot === slot);
   const template = meal ? MEALS.find((t) => t.id === meal.template) : undefined;
   const items = meal?.items ?? [];
 
@@ -124,19 +171,31 @@ export function MealCard({
 
   return (
     <section
-      className={`@container grid min-w-0 content-start rounded-[14px] border bg-surface ${
+      className={`@container grid min-w-0 grid-cols-1 content-start rounded-[14px] border bg-surface ${
         locked ? "border-accent ring-1 ring-accent" : "border-line"
       }`}
       aria-labelledby={`${id}-title`}
     >
-      <header className="grid gap-3 border-b border-line p-4">
+      <header className="grid grid-cols-1 gap-3 border-b border-line p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2
-            id={`${id}-title`}
-            className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase"
-          >
-            {SLOT_LABEL[slot]}
-          </h2>
+          <div className="flex items-baseline gap-2.5">
+            <h2
+              id={`${id}-title`}
+              className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase"
+            >
+              {SLOT_LABEL[slot]}
+            </h2>
+            {onRemove && (
+              <button
+                type="button"
+                className="cursor-pointer text-[12.5px] text-muted underline-offset-2 hover:text-fail hover:underline"
+                onClick={onRemove}
+                title="Take the third meal out and re-fit the day"
+              >
+                Remove
+              </button>
+            )}
+          </div>
           {report && (
             <span className="font-semibold">
               {kcal(report.totals.kcal)} <small className="font-normal text-muted">kcal</small>
@@ -155,16 +214,31 @@ export function MealCard({
           <select
             id={`${id}-select`}
             className="min-w-0 flex-[1_1_220px] cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 font-display text-lg font-medium disabled:cursor-not-allowed disabled:opacity-70"
-            value={meal?.template ?? ""}
+            value={link ? `${SAME}${link}` : (meal?.template ?? "")}
             disabled={locked}
-            onChange={(e) => e.target.value && onPick(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value.startsWith(SAME)) onLink(value.slice(SAME.length) as Slot);
+              else if (value) onPick(value);
+            }}
           >
-            {!meal && <option value="">Choose a {slot}</option>}
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
+            {!meal && <option value="">Choose a {slotName(slot)}</option>}
+            {slot === "extra"
+              ? MAIN_SLOTS.map((list) => (
+                  <optgroup key={list} label={LIST_LABEL[list]}>
+                    {MEALS.filter((t) => t.slot === list).map(option)}
+                  </optgroup>
+                ))
+              : MEALS.filter((t) => t.slot === slot).map(option)}
+            {sameAs.length > 0 && (
+              <optgroup label="The same meal again">
+                {sameAs.map((s) => (
+                  <option key={s} value={`${SAME}${s}`}>
+                    Same as {slotName(s)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
           <div className="flex gap-2">
             <button
@@ -185,13 +259,44 @@ export function MealCard({
                   : "border-line hover:border-accent hover:text-accent"
               }`}
               onClick={() => onLock(!locked)}
-              title={locked ? "Unlock so this meal can change" : "Keep this meal as it is"}
+              title={
+                (locked ? "Unlock so this meal can change" : "Keep this meal as it is") +
+                (together.length > 0
+                  ? ` (and ${together.map(slotName).join(" and ")}, the same meal)`
+                  : "")
+              }
             >
               <LockIcon locked={locked} />
               {locked ? "Locked" : "Lock"}
             </button>
           </div>
         </div>
+        {link && (
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-muted">
+            <span
+              className="flex min-w-0 items-center gap-1.5"
+              title="Linked: one set of amounts, counted once per copy"
+            >
+              <LinkIcon />
+              Same as {slotName(link)}, eaten {times(together.length + 1)}
+            </span>
+            <button
+              type="button"
+              className="flex-none cursor-pointer font-semibold text-accent underline-offset-2 hover:underline"
+              onClick={onUnlink}
+              title="Make this a copy of its own, to change it on its own"
+            >
+              Unlink
+            </button>
+          </div>
+        )}
+        {!link && together.length > 0 && (
+          <p className="flex items-center gap-1.5 text-[12.5px] text-muted">
+            <LinkIcon />
+            Also eaten as {together.map(slotName).join(" and ")}; edits change{" "}
+            {together.length === 1 ? "both" : "all"}
+          </p>
+        )}
         {template?.note && (
           <p className="text-[12.5px] text-muted">From your list: {template.note}</p>
         )}

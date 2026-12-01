@@ -2,6 +2,9 @@ import type { MacroSplit } from "@cooken/plan";
 import { pct } from "./format.ts";
 
 /** Stacked protein / carbs / fat energy shares, with ticks at the target split. */
+/** Exact widths, so the three shares always fill the bar (rounded ones can leave a gap). */
+const width = (share: number) => ({ width: `${share * 100}%` });
+
 export function MacroBar({
   split,
   target,
@@ -20,9 +23,9 @@ export function MacroBar({
     >
       {!empty && (
         <>
-          <span className="rounded-l bg-protein" style={{ width: pct(split.protein) }} />
-          <span className="bg-carbs" style={{ width: pct(split.carbs) }} />
-          <span className="rounded-r bg-fat" style={{ width: pct(split.fat) }} />
+          <span className="rounded-l bg-protein" style={width(split.protein)} />
+          <span className="bg-carbs" style={width(split.carbs)} />
+          <span className="rounded-r bg-fat" style={width(split.fat)} />
         </>
       )}
       {target &&

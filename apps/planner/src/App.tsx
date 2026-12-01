@@ -1,21 +1,26 @@
 import {
+  addMeal,
   balanceDay,
   chooseMeal,
   EMPTY_DAY,
   fixDay,
   evaluateDay,
   generateDay,
+  linkMeal,
   MAIN_SLOTS,
   mealIn,
   newDay,
   MEALS,
   owners,
+  planned as eaten,
+  removeMeal,
   setItems,
   setLocked,
   SLOTS,
   swapInDay,
   swapMeal,
   TABLE,
+  unlinkMeal,
   TARGETS,
   type Day,
   type Meal,
@@ -106,6 +111,17 @@ export function App() {
   const allLocked = owners(day).every((p) => p.meal.locked);
   const main: readonly Slot[] = MAIN_SLOTS;
   const slots = SLOTS.filter((s) => main.includes(s) || day.meals.some((m) => m.slot === s));
+  const hasExtra = slots.includes("extra");
+  const meals = eaten(day);
+  /** The other slots eating the same meal as `slot`. */
+  const together = (slot: Slot) => {
+    const meal = mealIn(day, slot);
+    return meals.filter((p) => p.slot !== slot && p.meal === meal).map((p) => p.slot);
+  };
+  const sameAs = (slot: Slot) =>
+    owners(day)
+      .map((p) => p.slot)
+      .filter((s) => s !== slot);
   const met = report.checks.every((c) => c.pass);
 
   return (
@@ -114,8 +130,8 @@ export function App() {
         <div>
           <h1 className="text-[30px] font-bold tracking-[-0.02em]">Cooken Planner</h1>
           <p className="mt-0.5 text-muted">
-            One day, breakfast and lunch · {TARGETS.kcal.min}-{TARGETS.kcal.max} kcal · 30/30/40 ·
-            all in grams
+            One day, breakfast and lunch (a third meal if you like) · {TARGETS.kcal.min}-
+            {TARGETS.kcal.max} kcal · 30/30/40 · all in grams
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -157,12 +173,15 @@ export function App() {
 
       {fixes && <FixPanel gap={fixes.gap} suggestions={fixes.suggestions} onApply={applyFix} />}
 
-      <main className="grid items-start gap-4 md:grid-cols-2">
+      <main className={`grid items-start gap-4 md:grid-cols-2 ${hasExtra ? "lg:grid-cols-3" : ""}`}>
         {slots.map((slot) => (
           <MealCard
             key={slot}
             slot={slot}
             meal={mealIn(day, slot) ?? null}
+            link={meals.find((p) => p.slot === slot)?.link}
+            together={together(slot)}
+            sameAs={sameAs(slot)}
             report={report.meals[slot] ?? null}
             dayKcal={report.totals.kcal}
             locked={mealIn(day, slot)?.locked ?? false}
@@ -170,6 +189,17 @@ export function App() {
               const template = MEALS.find((t) => t.id === id);
               if (template) planned(chooseMeal(slot, template, day, MEALS, TABLE));
             }}
+            onLink={(to) => planned(balanceDay(linkMeal(day, slot, to), MEALS, TABLE))}
+            onUnlink={() => commit({ day: unlinkMeal(day, slot) })}
+            onRemove={
+              slot === "extra"
+                ? () =>
+                    commit(
+                      { day: balanceDay(removeMeal(day, slot), MEALS, TABLE), fitted: true },
+                      "Took out the third meal; the day was re-fitted.",
+                    )
+                : undefined
+            }
             onSwap={() => planned(swapMeal(slot, day, MEALS, TABLE))}
             onLock={(locked) => commit({ day: setLocked(day, slot, locked) })}
             onItems={(items) => editItems(slot, items)}
@@ -178,13 +208,26 @@ export function App() {
         ))}
       </main>
 
+      {!hasExtra && (
+        <button
+          type="button"
+          className="cursor-pointer justify-self-start rounded-full border border-dashed border-line px-4 py-2 font-medium text-muted hover:border-accent hover:text-accent"
+          onClick={() => planned(addMeal("extra", day, MEALS, TABLE))}
+          title="Add a third meal and re-fit the day around it"
+        >
+          + Add a third meal
+        </button>
+      )}
+
       <footer className="text-[12.5px] text-muted">
         Pick or swap a meal and the rest of the day is fitted around it; lock a meal to keep it as
-        it is. Swap an ingredient with ⇄: suggestions do the row's job (a liquid for a liquid at the
-        same grams, else the same main macro) within the row's limits, and the day is re-fitted only
-        if the meal is unlocked and you have not edited grams by hand. After hand edits, use Balance
-        the day. Nutrition per 100 g from USDA FoodData Central (Statitrak's catalog) unless noted;
-        hover an ingredient for its source.
+        it is. To eat a meal twice, pick "Same as …": the copies share one set of amounts (and the
+        day's walnuts split between them); Unlink to change one on its own. Swap an ingredient with
+        ⇄: suggestions do the row's job (a liquid for a liquid at the same grams, else the same main
+        macro) within the row's limits, and the day is re-fitted only if the meal is unlocked and
+        you have not edited grams by hand. After hand edits, use Balance the day. Nutrition per 100
+        g from USDA FoodData Central (Statitrak's catalog) unless noted; hover an ingredient for its
+        source.
       </footer>
       <div
         aria-live="polite"
