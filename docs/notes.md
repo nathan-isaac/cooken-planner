@@ -197,6 +197,31 @@ Built in stages 4-5 (2026-11-30):
   twice as a third meal: 225 of 231 on target, 157 snap (each step counts twice; two shakes
   never do); with lunch eaten twice: 182 on target. Walnuts total 29 g on every one.
 
+Built in stage 6 (2026-11-30), per-meal copy/paste AI:
+
+- Each meal card has "Ask an AI": Copy prompt copies a self-contained prompt for that meal
+  (its kcal band and protein floor, what it should bring given the rest of the day, the day's
+  rules, each role's gram range and the meal size caps, every food it may use with per-100 g
+  values, roles and household units, the user's usual meals for the slot, a hash of the day and
+  slot, and "Answer with JSON only" with the exact schema `{v: 1, dayHash, name, items:
+  [{ingredient, role, grams}]}`). No dislikes are recorded yet, so the prompt has none.
+- Paste answer reads the reply strictly (a code fence or words around the JSON are tolerated):
+  version 1, the hash of the day as it is now (any change since copying makes it stale), a name
+  of 1-80 characters, 1-20 items, known foods only (never recipe-only parts), a role the food
+  has (its usual one or one the meal list gives it), grams a number over 0 and up to 900,
+  seasonings at most 60 g, at most 3 eggs, each food once. Every problem is listed.
+- The AI's grams only shape the meal: each row's bounds come from its role's range (data/
+  realism.json), seasonings keep their grams, eggs round to whole eggs, walnuts are placed by
+  the planner. The meal is a shake when liquid is at least half its grams, else a plate. The
+  planner balances and snaps the day, and the pasted meal must pass the realism gate.
+- A preview shows the meal before and after, the day's kcal, split and checks, and the rows of
+  other meals the refit moved; Accept is one undoable change. The meal is stored in the day as
+  a meal made up for it (`adhoc:<hash>`), listed under "Pasted for today", and survives reload;
+  pasting drops pasted meals no slot eats any more.
+- Rules: pasting into a linked copy gives that slot a meal of its own (like picking a meal
+  there); the meal it copied stays. Pasting into a meal with copies changes them too. A locked
+  meal (or a copy of one) cannot be pasted into; its buttons say to unlock it.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).
@@ -217,6 +242,9 @@ Built in stages 4-5 (2026-11-30):
 - Household portions (2026-11-30, data/portions.json): steps 1/4 cup, 1/2 serving, 1/2 can,
   whole eggs and cloves, 1/2 banana or apple, tsp, 1/2 tbsp, else 10 g; one continuous closing
   row; amounts stay in fitted grams when no mix keeps every check.
+- Pasted meals (2026-11-30): rows take their role's range from data/realism.json, which is
+  narrower than some recipe rows (fat 3-30 g, so 150 g avocado becomes 30 g); seasonings and
+  other roles without a range are kept as given, up to 60 g.
 
 ## Tech
 
@@ -229,4 +257,5 @@ Built in stages 4-5 (2026-11-30):
 - 2026-11-29, "The LLM feature should be a V2. something we on right now." Idea: when the numbers
   are off, send the current day's meals, ingredients and targets to an LLM to propose a better
   plan. Its edits come back structured, are re-checked with the planner's own math, and are shown
-  as a preview to accept. Not to be built now.
+  as a preview to accept. Not to be built now. Built per meal on 2026-11-30 as copy/paste (see
+  Realistic meals, stage 6): no API call, the user pastes the prompt into an AI of their choice.
