@@ -18,8 +18,8 @@ import {
 } from "./index.ts";
 
 const failing = (plan: DayPlan) =>
-  evaluateDay(plan, TABLE)
-    .checks.filter((c) => !c.pass)
+  evaluateDay(plan, MEALS, TABLE)
+    .checks.filter((c) => !c.pass && c.id !== "realistic")
     .map((c) => `${c.id}: ${c.detail}`);
 
 const meal = (id: string): MealTemplate => MEALS.find((t) => t.id === id)!;

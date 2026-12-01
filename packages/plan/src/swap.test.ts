@@ -4,69 +4,137 @@ import {
   chooseMeal,
   EMPTY_DAY,
   evaluateDay,
-  macroGroup,
   matchSwap,
+  mealFromTemplate,
   MEALS,
   NO_LOCKS,
+  plausible,
+  roleOf,
+  rowSpec,
   swapInDay,
   swapSuggestions,
   TABLE,
   type DayPlan,
-  type Portion,
+  type Meal,
 } from "./index.ts";
 
 const per = (id: string) => TABLE.get(id)!.per100g;
-const match = (from: Portion, to: string) => matchSwap(from, TABLE.get(to)!, TABLE);
+const template = (id: string) => MEALS.find((t) => t.id === id)!;
+/** A meal from the list with one row at the given grams, and that row's index. */
+function row(meal: string, ingredient: string, grams?: number): [Meal, number] {
+  const m = mealFromTemplate(template(meal));
+  const index = m.items.findIndex((p) => p.ingredient === ingredient);
+  if (grams !== undefined) m.items[index] = { ...m.items[index]!, grams };
+  return [m, index];
+}
+const match = ([meal, index]: [Meal, number], to: string) =>
+  matchSwap(meal, index, TABLE.get(to)!, MEALS, TABLE);
 
 describe("matching a swapped ingredient", () => {
   it("keeps the carbs of a carb row (quinoa for brown rice)", () => {
-    const from = { ingredient: "quinoa-cooked", grams: 180 };
-    const m = match(from, "brown-rice-cooked");
+    const m = match(row("halibut-garlic-dill", "quinoa-cooked", 100), "brown-rice-cooked");
     const carbs = (id: string, g: number) => (per(id).carbs * g) / 100;
-    expect(carbs("brown-rice-cooked", m.grams)).toBeCloseTo(carbs("quinoa-cooked", 180), 0);
+    expect(carbs("brown-rice-cooked", m.grams)).toBeCloseTo(carbs("quinoa-cooked", 100), 0);
     expect(m.kcalChange).toBeCloseTo(
-      (per("brown-rice-cooked").kcal * m.grams) / 100 - (per("quinoa-cooked").kcal * 180) / 100,
+      (per("brown-rice-cooked").kcal * m.grams) / 100 - (per("quinoa-cooked").kcal * 100) / 100,
     );
   });
 
   it("keeps the protein of a protein row and the fat of a fat row", () => {
-    const chicken = match({ ingredient: "chicken-breast-roasted", grams: 150 }, "seitan-homemade");
+    const chicken = match(row("baked-chicken-breast", "chicken-breast-roasted"), "seitan-homemade");
     expect((per("seitan-homemade").protein * chicken.grams) / 100).toBeCloseTo(
       (per("chicken-breast-roasted").protein * 150) / 100,
       0,
     );
-    const nuts = match({ ingredient: "walnuts", grams: 29 }, "almonds");
+    const nuts = match(row("protein-shake", "walnuts"), "almonds");
     expect((per("almonds").fat * nuts.grams) / 100).toBeCloseTo((per("walnuts").fat * 29) / 100, 0);
   });
 
-  it("keeps the grams of a seasoning", () => {
-    expect(match({ ingredient: "cinnamon", grams: 2 }, "basil").grams).toBe(2);
+  it("keeps the grams of a liquid (liquid for liquid at the same volume) and of a seasoning", () => {
+    expect(match(row("protein-shake", "soy-milk-unsweetened"), "whey-liquid").grams).toBe(300);
+    expect(match(row("protein-shake", "cinnamon"), "basil").grams).toBe(1);
   });
 
   it("matches kcal when the row's macro is only a trace in the new ingredient", () => {
-    const broth = match({ ingredient: "quinoa-cooked", grams: 56 }, "bone-broth-beef");
+    const broth = match(row("halibut-garlic-dill", "quinoa-cooked", 56), "bone-broth-beef");
     expect(Math.abs(broth.kcalChange)).toBeLessThan(per("bone-broth-beef").kcal / 100);
   });
 
   it("matches kcal when the new ingredient has none of the row's macro", () => {
     expect(per("honey").fat).toBe(0);
-    const m = match({ ingredient: "olive-oil-ev", grams: 10 }, "honey");
+    const m = match(row("halibut-garlic-dill", "olive-oil-ev", 10), "honey");
     expect(Math.abs(m.kcalChange)).toBeLessThan(per("honey").kcal / 100);
+  });
+
+  it("stays within the bounds the row would have, and is never 0 g", () => {
+    for (const t of MEALS) {
+      const meal = mealFromTemplate(t);
+      meal.items.forEach((p, index) => {
+        for (const to of TABLE.values()) {
+          const { grams } = matchSwap(meal, index, to, MEALS, TABLE);
+          const { bounds } = rowSpec({ ...p, ingredient: to.id }, t, TABLE);
+          const where = `${t.id} row ${index} -> ${to.id}`;
+          expect(grams, where).toBeGreaterThanOrEqual(Math.max(1, bounds?.min ?? 1));
+          expect(grams, where).toBeLessThanOrEqual(bounds?.max ?? Infinity);
+        }
+      });
+    }
+  });
+
+  it("gives an ingredient that cannot do the row's job its own role's bounds", () => {
+    const shake = row("protein-shake", "soy-milk-unsweetened");
+    const oil = match(shake, "olive-oil-ev");
+    const { role, bounds } = rowSpec({ ingredient: "olive-oil-ev", grams: 0 }, undefined, TABLE);
+    expect(role).toBe("fat");
+    expect(oil.grams).toBeGreaterThanOrEqual(bounds!.min);
+    expect(oil.grams).toBeLessThanOrEqual(bounds!.max);
   });
 });
 
 describe("swap suggestions", () => {
-  it("offers the same macro group: same kind of food first, then closest in amount", () => {
-    const from = { ingredient: "quinoa-cooked", grams: 180 };
-    const list = swapSuggestions(from, TABLE);
+  it("offer what can do the row's job: same kind of food first, then closest in amount", () => {
+    const [meal, index] = row("halibut-garlic-dill", "quinoa-cooked", 100);
+    const list = swapSuggestions(meal, index, MEALS, TABLE);
     expect(list.length).toBeGreaterThan(0);
-    expect(list.some((s) => s.ingredient.id === "quinoa-cooked")).toBe(false);
-    expect(list.every((s) => macroGroup(s.ingredient) === "carbs")).toBe(true);
+    expect(list.every((s) => roleOf(s.ingredient) === "grain")).toBe(true);
+    expect(list.some((s) => meal.items.some((p) => p.ingredient === s.ingredient.id))).toBe(false);
     const grains = list.filter((s) => s.ingredient.group === "grain");
     expect(list.slice(0, grains.length)).toEqual(grains);
-    const gaps = grains.map((s) => Math.abs(Math.log(s.grams / 180)));
+    const gaps = grains.map((s) => Math.abs(Math.log(s.grams / 100)));
     expect(gaps).toEqual([...gaps].sort((a, b) => a - b));
     expect(list.map((s) => s.ingredient.id)).toContain("brown-rice-cooked");
+  });
+
+  it("offer a shake's liquid only liquids, at the same grams", () => {
+    const [meal, index] = row("protein-shake", "soy-milk-unsweetened");
+    const list = swapSuggestions(meal, index, MEALS, TABLE);
+    expect(list.map((s) => s.ingredient.id)).toContain("whey-liquid");
+    for (const s of list) {
+      expect(roleOf(s.ingredient)).toBe("liquid");
+      expect(s.grams).toBe(300);
+    }
+  });
+
+  it("leave out what would break a realism rule the meal passes now", () => {
+    const [meal, index] = row("protein-shake", "vegan-protein-vanilla");
+    expect(plausible(meal, MEALS, TABLE).pass).toBe(true);
+    const list = swapSuggestions(meal, index, MEALS, TABLE, Infinity);
+    expect(list.length).toBeGreaterThan(0);
+    for (const s of list) {
+      const items = meal.items.map((p, i) =>
+        i === index ? { ...p, ingredient: s.ingredient.id, grams: s.grams } : p,
+      );
+      expect(plausible({ ...meal, items }, MEALS, TABLE).pass, s.ingredient.id).toBe(true);
+    }
+    // Yogurt can do the protein's job, but at the most the row allows the shake falls under the protein floor.
+    const yogurt = match([meal, index], "yogurt-whole-plain");
+    const items = meal.items.map((p, i) =>
+      i === index ? { ...p, ingredient: "yogurt-whole-plain", grams: yogurt.grams } : p,
+    );
+    expect(plausible({ ...meal, items }, MEALS, TABLE).problems.map((p) => p.rule)).toContain(
+      "protein",
+    );
+    expect(list.map((s) => s.ingredient.id)).not.toContain("yogurt-whole-plain");
   });
 });
 
@@ -87,11 +155,11 @@ describe("swapping a row in a planned day", () => {
     const result = swap();
     expect(result.refitted).toBe(true);
     expect(result.plan.lunch!.items[quinoa]!.ingredient).toBe("brown-rice-cooked");
-    expect(evaluateDay(result.plan, TABLE).checks.filter((c) => !c.pass)).toEqual([]);
+    expect(evaluateDay(result.plan, MEALS, TABLE).checks.filter((c) => !c.pass)).toEqual([]);
   });
 
   it("after hand edits or on a locked meal, only that row changes, in place, at the matched amount", () => {
-    const matched = match(day.lunch!.items[quinoa]!, "brown-rice-cooked").grams;
+    const matched = match([day.lunch!, quinoa], "brown-rice-cooked").grams;
     for (const result of [swap(NO_LOCKS, false), swap({ breakfast: false, lunch: true })]) {
       expect(result.refitted).toBe(false);
       const items = result.plan.lunch!.items;
@@ -109,7 +177,6 @@ describe("swapping a row in a planned day", () => {
 });
 
 describe("re-fitting after swaps and adds", () => {
-  const LIQUIDS = ["soy-milk-unsweetened", "milk-whole", "whey-liquid"];
   /** Small seeded generator (mulberry32), so a failing sequence can be replayed. */
   const random = (seed: number) => () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -120,7 +187,7 @@ describe("re-fitting after swaps and adds", () => {
   const pick = <T>(r: () => number, list: readonly T[]) => list[Math.floor(r() * list.length)]!;
   const liquid = (plan: DayPlan) =>
     plan
-      .breakfast!.items.filter((p) => LIQUIDS.includes(p.ingredient))
+      .breakfast!.items.filter((p) => roleOf(TABLE.get(p.ingredient)!) === "liquid")
       .reduce((g, p) => g + p.grams, 0);
   const refit = (plan: DayPlan) => balanceDay(plan, NO_LOCKS, MEALS, TABLE);
   const shake = chooseMeal(
@@ -132,7 +199,7 @@ describe("re-fitting after swaps and adds", () => {
     TABLE,
   );
 
-  /** Swap a random row (a liquid only for another liquid) or add a random ingredient, then re-fit. */
+  /** Swap a random row for one of its suggestions, or add a random ingredient and re-fit. */
   function step(plan: DayPlan, r: () => number): DayPlan {
     const items = plan.breakfast!.items;
     if (r() < 0.3) {
@@ -141,14 +208,9 @@ describe("re-fitting after swaps and adds", () => {
       return refit({ ...plan, breakfast });
     }
     const index = Math.floor(r() * items.length);
-    const row = items[index]!;
-    const to = LIQUIDS.includes(row.ingredient)
-      ? pick(
-          r,
-          LIQUIDS.filter((id) => id !== row.ingredient),
-        )
-      : swapSuggestions(row, TABLE)[0]?.ingredient.id;
-    if (!to) return plan;
+    const options = swapSuggestions(plan.breakfast!, index, MEALS, TABLE);
+    if (options.length === 0) return plan;
+    const to = pick(r, options).ingredient.id;
     return swapInDay(plan, NO_LOCKS, true, "breakfast", index, to, MEALS, TABLE).plan;
   }
 

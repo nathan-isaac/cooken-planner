@@ -1,6 +1,7 @@
 import { balanceDay, type DayPlan, type Locks } from "./day.ts";
 import type { Meal, MealTemplate, Slot } from "./fit.ts";
 import { macroGroup } from "./groups.ts";
+import { neverScaled, plausible, roleOf, rowSpec } from "./realism.ts";
 import {
   ATWATER,
   lookup,
@@ -11,7 +12,7 @@ import {
 
 export interface SwapMatch {
   ingredient: Ingredient;
-  /** Grams of the new ingredient that keep the row's main macro the same. */
+  /** Grams of the new ingredient that do the row's job (see matchSwap), within its bounds. */
   grams: number;
   /** kcal of the new amount minus kcal of the old row. */
   kcalChange: number;
@@ -21,47 +22,86 @@ export interface SwapMatch {
 const MIN_MACRO_SHARE = 0.25;
 
 /**
- * Swap a row for another ingredient at a matched amount: the same grams of the
- * row's main macro (protein, carbs or fat). A seasoning row keeps its grams.
- * When that macro is only a trace in the new ingredient (under a quarter of its
- * kcal), the kcal are matched instead.
+ * Grams of `to` with the same main macro (protein, carbs or fat) as the row; a
+ * seasoning row keeps its grams. When that macro is only a trace in `to` (under
+ * a quarter of its kcal), the kcal are matched instead.
  */
-export function matchSwap(from: Portion, to: Ingredient, table: IngredientTable): SwapMatch {
+function sameMacro(from: Portion, to: Ingredient, table: IngredientTable): number {
   const old = lookup(table, from.ingredient);
   const main = macroGroup(old);
-  const oldKcal = (old.per100g.kcal * from.grams) / 100;
-  let grams = from.grams;
-  if (main !== "seasoning") {
-    const p = to.per100g;
-    const energy = p.protein * 4 + p.carbs * 4 + p.fat * 9;
-    const share = energy > 0 ? (p[main] * ATWATER[main]) / energy : 0;
-    if (share >= MIN_MACRO_SHARE) grams = (from.grams * old.per100g[main]) / p[main];
-    else if (p.kcal > 0) grams = (oldKcal * 100) / p.kcal;
-  }
-  const rounded = Math.round(grams);
-  return {
-    ingredient: to,
-    grams: rounded,
-    kcalChange: (to.per100g.kcal * rounded) / 100 - oldKcal,
-  };
+  if (main === "seasoning") return from.grams;
+  const p = to.per100g;
+  const energy = p.protein * 4 + p.carbs * 4 + p.fat * 9;
+  const share = energy > 0 ? (p[main] * ATWATER[main]) / energy : 0;
+  if (share >= MIN_MACRO_SHARE) return (from.grams * old.per100g[main]) / p[main];
+  return p.kcal > 0 ? (old.per100g.kcal * from.grams) / p.kcal : from.grams;
+}
+
+/**
+ * Swap a meal's row for another ingredient at the amount that does the row's
+ * job. While `to` can fill the row's role, it keeps the row's bounds and its
+ * match: the same grams for a liquid, a vegetable or a seasoning (liquid for
+ * liquid at the same volume), else the same main macro. Otherwise `to` matches
+ * the row's main macro within its own role's bounds. Never 0 g.
+ */
+export function matchSwap(
+  meal: Meal,
+  index: number,
+  to: Ingredient,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): SwapMatch {
+  const from = meal.items[index];
+  if (!from) throw new Error(`no row ${index} in ${meal.name}`);
+  const template = templates.find((t) => t.id === meal.template);
+  const { role, match, bounds } = rowSpec({ ...from, ingredient: to.id }, template, table);
+  const sameJob = role === rowSpec(from, template, table).role;
+  const raw = sameJob && match === "grams" ? from.grams : sameMacro(from, to, table);
+  const lo = Math.max(1, bounds?.min ?? 1);
+  const grams = Math.max(lo, Math.min(bounds?.max ?? Infinity, Math.round(raw)));
+  const oldKcal = (lookup(table, from.ingredient).per100g.kcal * from.grams) / 100;
+  return { ingredient: to, grams, kcalChange: (to.per100g.kcal * grams) / 100 - oldKcal };
 }
 
 /** How far a match's amount is from the row's, as a ratio either way (1 = same grams). */
 const amountGap = (m: SwapMatch, from: Portion) =>
   Math.abs(Math.log(Math.max(m.grams, 1) / Math.max(from.grams, 1)));
 
+/** The meal with one row swapped at its matched amount, in the same place (and template row). */
+function swapped(meal: Meal, index: number, m: SwapMatch): Meal {
+  const items = meal.items.map((p, i) =>
+    i === index ? { ...p, ingredient: m.ingredient.id, grams: m.grams } : p,
+  );
+  return { ...meal, items };
+}
+
 /**
- * Other ingredients from the row's macro group, matched. Same kind of food first
- * (other grains for quinoa), then the rest; within each, the amount closest to
- * the row's first.
+ * Ingredients that can do the row's job (its role), matched. Never one already
+ * in the meal, an egg or the walnuts, or one that would break a realism rule
+ * the meal passes now. Same kind of food first (other grains for quinoa), then
+ * the amount closest to the row's.
  */
-export function swapSuggestions(from: Portion, table: IngredientTable, limit = 8): SwapMatch[] {
+export function swapSuggestions(
+  meal: Meal,
+  index: number,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+  limit = 8,
+): SwapMatch[] {
+  const from = meal.items[index];
+  if (!from) return [];
   const old = lookup(table, from.ingredient);
-  const group = macroGroup(old);
+  const template = templates.find((t) => t.id === meal.template);
+  const { role } = rowSpec(from, template, table);
+  const here = new Set(meal.items.map((p) => p.ingredient));
+  const passing = new Set(plausible(meal, templates, table).problems.map((p) => p.rule));
+  const keeps = (m: SwapMatch) =>
+    plausible(swapped(meal, index, m), templates, table).problems.every((p) => passing.has(p.rule));
   const kind = (m: SwapMatch) => (m.ingredient.group === old.group ? 0 : 1);
   return [...table.values()]
-    .filter((i) => i.id !== from.ingredient && macroGroup(i) === group)
-    .map((i) => matchSwap(from, i, table))
+    .filter((i) => !here.has(i.id) && !neverScaled(i) && roleOf(i) === role)
+    .map((i) => matchSwap(meal, index, i, templates, table))
+    .filter(keeps)
     .sort(
       (a, b) =>
         kind(a) - kind(b) ||
@@ -69,17 +109,6 @@ export function swapSuggestions(from: Portion, table: IngredientTable, limit = 8
         a.ingredient.name.localeCompare(b.ingredient.name),
     )
     .slice(0, limit);
-}
-
-/** The meal with one row swapped for another ingredient at its matched amount, in the same place. */
-function swapIngredient(meal: Meal, index: number, to: string, table: IngredientTable): Meal {
-  const from = meal.items[index];
-  if (!from) return meal;
-  const { grams } = matchSwap(from, lookup(table, to), table);
-  return {
-    ...meal,
-    items: meal.items.map((p, i) => (i === index ? { ...p, ingredient: to, grams } : p)),
-  };
 }
 
 export interface DaySwap {
@@ -105,8 +134,9 @@ export function swapInDay(
   table: IngredientTable,
 ): DaySwap {
   const meal = plan[slot];
-  if (!meal) return { plan, refitted: false };
-  const swapped: DayPlan = { ...plan, [slot]: swapIngredient(meal, index, to, table) };
+  if (!meal?.items[index]) return { plan, refitted: false };
+  const match = matchSwap(meal, index, lookup(table, to), templates, table);
+  const next: DayPlan = { ...plan, [slot]: swapped(meal, index, match) };
   const refit = fitted && !locks[slot];
-  return { plan: refit ? balanceDay(swapped, locks, templates, table) : swapped, refitted: refit };
+  return { plan: refit ? balanceDay(next, locks, templates, table) : next, refitted: refit };
 }

@@ -3,42 +3,61 @@
     "id": "protein-shake",
     "name": "Protein shake",
     "slot": "breakfast",
-    "tags": ["shake"],
+    "kind": "shake",
     "note": "protein shake with soy milk or whole milk, flax seeds, nuts and/or protein powder, spices, and maybe a fruit",
     "items": [
       {
         "ingredient": "soy-milk-unsweetened",
         "grams": 300,
-        "min": 240
+        "role": "liquid",
+        "min": 240,
+        "max": 900
       },
       {
         "ingredient": "vegan-protein-vanilla",
-        "grams": 35
+        "grams": 35,
+        "role": "protein",
+        "min": 14,
+        "max": 105
       },
       {
         "ingredient": "flaxseed",
-        "grams": 15
+        "grams": 15,
+        "role": "seed",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "chia-seeds",
-        "grams": 10
+        "grams": 10,
+        "role": "seed",
+        "min": 4,
+        "max": 30
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       },
       {
         "ingredient": "blueberries-frozen",
-        "grams": 80
+        "grams": 80,
+        "role": "fruit",
+        "min": 30,
+        "max": 240
       },
       {
         "ingredient": "banana",
-        "grams": 60
+        "grams": 60,
+        "role": "fruit",
+        "min": 20,
+        "max": 180
       },
       {
         "ingredient": "cinnamon",
         "grams": 1,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -51,36 +70,56 @@
     "items": [
       {
         "ingredient": "tofu-firm",
-        "grams": 450
+        "grams": 450,
+        "role": "protein",
+        "min": 180,
+        "max": 1350
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 10
+        "grams": 10,
+        "role": "fat",
+        "min": 4,
+        "max": 30
       },
       {
         "ingredient": "onion-yellow",
-        "grams": 50
+        "grams": 50,
+        "role": "veg",
+        "min": 50,
+        "max": 150
       },
       {
         "ingredient": "tomato",
-        "grams": 100
+        "grams": 100,
+        "role": "veg",
+        "min": 100,
+        "max": 300
       },
       {
         "ingredient": "zucchini",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "yukon-potato-boiled",
-        "grams": 40
+        "grams": 40,
+        "role": "grain",
+        "min": 16,
+        "max": 120
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       }
     ]
@@ -94,27 +133,41 @@
       {
         "ingredient": "egg",
         "grams": 150,
+        "role": "protein",
         "fixed": true
       },
       {
         "ingredient": "butter",
-        "grams": 2
+        "grams": 2,
+        "role": "fat",
+        "min": 1,
+        "max": 6
       },
       {
         "ingredient": "cottage-cheese",
-        "grams": 200
+        "grams": 200,
+        "role": "protein",
+        "min": 80,
+        "max": 600
       },
       {
         "ingredient": "tomato",
-        "grams": 120
+        "grams": 120,
+        "role": "veg",
+        "min": 120,
+        "max": 360
       },
       {
         "ingredient": "apple",
-        "grams": 300
+        "grams": 300,
+        "role": "fruit",
+        "min": 120,
+        "max": 900
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       }
     ]
@@ -128,31 +181,48 @@
       {
         "ingredient": "egg",
         "grams": 150,
+        "role": "protein",
         "fixed": true
       },
       {
         "ingredient": "cottage-cheese",
-        "grams": 120
+        "grams": 120,
+        "role": "protein",
+        "min": 45,
+        "max": 360
       },
       {
         "ingredient": "tomato-cherry",
-        "grams": 120
+        "grams": 120,
+        "role": "veg",
+        "min": 120,
+        "max": 360
       },
       {
         "ingredient": "cucumber",
-        "grams": 150
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 2
+        "grams": 2,
+        "role": "fat",
+        "min": 1,
+        "max": 6
       },
       {
         "ingredient": "grapes",
-        "grams": 40
+        "grams": 40,
+        "role": "fruit",
+        "min": 16,
+        "max": 120
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       }
     ]
@@ -166,31 +236,48 @@
       {
         "ingredient": "egg",
         "grams": 150,
+        "role": "protein",
         "fixed": true
       },
       {
         "ingredient": "avocado-oil",
-        "grams": 3
+        "grams": 3,
+        "role": "fat",
+        "min": 1,
+        "max": 9
       },
       {
         "ingredient": "russet-potato-baked",
-        "grams": 120
+        "grams": 120,
+        "role": "grain",
+        "min": 45,
+        "max": 360
       },
       {
         "ingredient": "onion-yellow",
-        "grams": 60
+        "grams": 60,
+        "role": "veg",
+        "min": 60,
+        "max": 180
       },
       {
         "ingredient": "tomato",
-        "grams": 160
+        "grams": 160,
+        "role": "veg",
+        "min": 160,
+        "max": 480
       },
       {
         "ingredient": "cottage-cheese",
-        "grams": 100
+        "grams": 100,
+        "role": "protein",
+        "min": 40,
+        "max": 300
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       }
     ]
@@ -204,44 +291,69 @@
       {
         "ingredient": "egg",
         "grams": 150,
+        "role": "protein",
         "fixed": true
       },
       {
         "ingredient": "mozzarella-whole",
         "grams": 15,
+        "role": "fat",
+        "min": 6,
         "max": 20
       },
       {
         "ingredient": "onion-red",
-        "grams": 40
+        "grams": 40,
+        "role": "veg",
+        "min": 40,
+        "max": 120
       },
       {
         "ingredient": "zucchini",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "mushroom-white",
-        "grams": 60
+        "grams": 60,
+        "role": "veg",
+        "min": 60,
+        "max": 180
       },
       {
         "ingredient": "tomato",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "butter",
-        "grams": 2
+        "grams": 2,
+        "role": "fat",
+        "min": 1,
+        "max": 6
       },
       {
         "ingredient": "yukon-potato-boiled",
-        "grams": 60
+        "grams": 60,
+        "role": "grain",
+        "min": 20,
+        "max": 180
       },
       {
         "ingredient": "cottage-cheese",
-        "grams": 100
+        "grams": 100,
+        "role": "protein",
+        "min": 40,
+        "max": 300
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       }
     ]
@@ -255,31 +367,48 @@
       {
         "ingredient": "egg",
         "grams": 150,
+        "role": "protein",
         "fixed": true
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 2
+        "grams": 2,
+        "role": "fat",
+        "min": 1,
+        "max": 6
       },
       {
         "ingredient": "quinoa-cooked",
-        "grams": 60
+        "grams": 60,
+        "role": "grain",
+        "min": 20,
+        "max": 180
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 100
+        "grams": 100,
+        "role": "veg",
+        "min": 100,
+        "max": 300
       },
       {
         "ingredient": "tomato-cherry",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "cottage-cheese",
-        "grams": 100
+        "grams": 100,
+        "role": "protein",
+        "min": 40,
+        "max": 300
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       }
     ]
@@ -292,32 +421,49 @@
     "items": [
       {
         "ingredient": "rolled-oats",
-        "grams": 15
+        "grams": 15,
+        "role": "grain",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "chia-seeds",
-        "grams": 15
+        "grams": 15,
+        "role": "seed",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "soy-milk-unsweetened",
-        "grams": 500
+        "grams": 500,
+        "role": "liquid",
+        "min": 200,
+        "max": 1500
       },
       {
         "ingredient": "vegan-protein-vanilla",
-        "grams": 25
+        "grams": 25,
+        "role": "protein",
+        "min": 10,
+        "max": 75
       },
       {
         "ingredient": "blueberries-frozen",
-        "grams": 80
+        "grams": 80,
+        "role": "fruit",
+        "min": 30,
+        "max": 240
       },
       {
         "ingredient": "cinnamon",
         "grams": 1,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       }
     ]
@@ -330,27 +476,43 @@
     "items": [
       {
         "ingredient": "apple",
-        "grams": 60
+        "grams": 60,
+        "role": "fruit",
+        "min": 20,
+        "max": 180
       },
       {
         "ingredient": "blackberries-frozen",
-        "grams": 100
+        "grams": 100,
+        "role": "fruit",
+        "min": 40,
+        "max": 300
       },
       {
         "ingredient": "almond-butter",
-        "grams": 8
+        "grams": 8,
+        "role": "seed",
+        "min": 3,
+        "max": 25
       },
       {
         "ingredient": "chia-seeds",
-        "grams": 10
+        "grams": 10,
+        "role": "seed",
+        "min": 4,
+        "max": 30
       },
       {
         "ingredient": "cottage-cheese",
-        "grams": 200
+        "grams": 200,
+        "role": "protein",
+        "min": 80,
+        "max": 600
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       }
     ]
@@ -363,31 +525,50 @@
     "items": [
       {
         "ingredient": "yogurt-whole-plain",
-        "grams": 250
+        "grams": 250,
+        "role": "protein",
+        "min": 100,
+        "max": 750
       },
       {
         "ingredient": "strawberries-frozen",
-        "grams": 100
+        "grams": 100,
+        "role": "fruit",
+        "min": 40,
+        "max": 300
       },
       {
         "ingredient": "almond-butter",
-        "grams": 16
+        "grams": 16,
+        "role": "seed",
+        "min": 6,
+        "max": 50
       },
       {
         "ingredient": "flaxseed",
-        "grams": 10
+        "grams": 10,
+        "role": "seed",
+        "min": 4,
+        "max": 30
       },
       {
         "ingredient": "chia-seeds",
-        "grams": 10
+        "grams": 10,
+        "role": "seed",
+        "min": 4,
+        "max": 30
       },
       {
         "ingredient": "vegan-protein-vanilla",
-        "grams": 55
+        "grams": 55,
+        "role": "protein",
+        "min": 20,
+        "max": 165
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       }
     ]
@@ -400,45 +581,71 @@
     "items": [
       {
         "ingredient": "whole-wheat-flour",
-        "grams": 50
+        "grams": 50,
+        "role": "grain",
+        "min": 20,
+        "max": 150
       },
       {
         "ingredient": "sugar",
-        "grams": 2
+        "grams": 2,
+        "role": "flavour",
+        "min": 1,
+        "max": 6
       },
       {
         "ingredient": "baking-powder",
         "grams": 2,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "avocado-oil",
-        "grams": 2
+        "grams": 2,
+        "role": "fat",
+        "min": 1,
+        "max": 6
       },
       {
         "ingredient": "vegan-protein-vanilla",
-        "grams": 55
+        "grams": 55,
+        "role": "protein",
+        "min": 20,
+        "max": 165
       },
       {
         "ingredient": "almond-butter",
-        "grams": 20
+        "grams": 20,
+        "role": "seed",
+        "min": 8,
+        "max": 60
       },
       {
         "ingredient": "flaxseed",
-        "grams": 10
+        "grams": 10,
+        "role": "seed",
+        "min": 4,
+        "max": 30
       },
       {
         "ingredient": "applesauce-unsweetened",
-        "grams": 20
+        "grams": 20,
+        "role": "fruit",
+        "min": 8,
+        "max": 60
       },
       {
         "ingredient": "walnuts",
         "grams": 29,
+        "role": "seed",
         "fixed": true
       },
       {
         "ingredient": "blueberries-frozen",
-        "grams": 100
+        "grams": 100,
+        "role": "fruit",
+        "min": 40,
+        "max": 300
       }
     ]
   },
@@ -450,31 +657,50 @@
     "items": [
       {
         "ingredient": "black-beans-cooked",
-        "grams": 180
+        "grams": 180,
+        "role": "legume",
+        "min": 70,
+        "max": 540
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 130
+        "grams": 130,
+        "role": "grain",
+        "min": 50,
+        "max": 390
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250
+        "grams": 250,
+        "role": "veg",
+        "min": 250,
+        "max": 750
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 32
+        "grams": 32,
+        "role": "fat",
+        "min": 12,
+        "max": 100
       },
       {
         "ingredient": "salsa",
-        "grams": 50
+        "grams": 50,
+        "role": "flavour",
+        "min": 20,
+        "max": 150
       },
       {
         "ingredient": "lime-juice",
         "grams": 10,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -487,27 +713,45 @@
     "items": [
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 180
+        "grams": 180,
+        "role": "legume",
+        "min": 70,
+        "max": 540
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 130
+        "grams": 90,
+        "role": "grain",
+        "min": 35,
+        "max": 270
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 170
+        "grams": 140,
+        "role": "protein",
+        "min": 55,
+        "max": 420
       },
       {
         "ingredient": "zucchini",
-        "grams": 400
+        "grams": 400,
+        "role": "veg",
+        "min": 400,
+        "max": 1200
       },
       {
         "ingredient": "onion-yellow",
-        "grams": 60
+        "grams": 60,
+        "role": "veg",
+        "min": 60,
+        "max": 180
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 30
+        "grams": 30,
+        "role": "fat",
+        "min": 12,
+        "max": 90
       }
     ]
   },
@@ -519,35 +763,57 @@
     "items": [
       {
         "ingredient": "chickpeas-cooked",
-        "grams": 160
+        "grams": 160,
+        "role": "legume",
+        "min": 60,
+        "max": 480
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 80
+        "grams": 80,
+        "role": "grain",
+        "min": 30,
+        "max": 240
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 180
+        "grams": 180,
+        "role": "protein",
+        "min": 70,
+        "max": 540
       },
       {
         "ingredient": "peas-frozen-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
       },
       {
         "ingredient": "carrot",
-        "grams": 150
+        "grams": 130,
+        "role": "veg",
+        "min": 130,
+        "max": 390
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 150
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 32
+        "grams": 32,
+        "role": "fat",
+        "min": 12,
+        "max": 100
       },
       {
         "ingredient": "lemon-juice",
         "grams": 10,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -560,27 +826,43 @@
     "items": [
       {
         "ingredient": "seitan-homemade",
-        "grams": 220
+        "grams": 220,
+        "role": "protein",
+        "min": 85,
+        "max": 660
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "grain",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "black-beans-cooked",
-        "grams": 100
+        "grams": 100,
+        "role": "legume",
+        "min": 40,
+        "max": 300
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250
+        "grams": 250,
+        "role": "veg",
+        "min": 250,
+        "max": 750
       },
       {
         "ingredient": "avocado-oil",
-        "grams": 32
+        "grams": 32,
+        "role": "fat",
+        "min": 12,
+        "max": 100
       },
       {
         "ingredient": "soy-sauce",
         "grams": 10,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -593,48 +875,77 @@
     "items": [
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 120
+        "grams": 90,
+        "role": "grain",
+        "min": 35,
+        "max": 270
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "olives-black",
-        "grams": 30
+        "grams": 25,
+        "role": "fat",
+        "min": 10,
+        "max": 75
       },
       {
         "ingredient": "onion-red",
-        "grams": 40
+        "grams": 40,
+        "role": "veg",
+        "min": 40,
+        "max": 120
       },
       {
         "ingredient": "tomato",
-        "grams": 150
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
       },
       {
         "ingredient": "lettuce-red-leaf",
-        "grams": 100
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "salsa",
-        "grams": 60
+        "grams": 50,
+        "role": "flavour",
+        "min": 20,
+        "max": 150
       },
       {
         "ingredient": "avocado",
-        "grams": 150
+        "grams": 150,
+        "role": "fat",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "lime-juice",
         "grams": 10,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "cilantro",
         "grams": 5,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -647,37 +958,55 @@
     "items": [
       {
         "ingredient": "salmon-atlantic-cooked",
-        "grams": 180
+        "grams": 180,
+        "role": "protein",
+        "min": 70,
+        "max": 540
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "dill",
         "grams": 3,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 5
+        "grams": 5,
+        "role": "fat",
+        "min": 2,
+        "max": 15
       },
       {
         "ingredient": "black-beans-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 120
+        "grams": 120,
+        "role": "grain",
+        "min": 45,
+        "max": 360
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250
+        "grams": 250,
+        "role": "veg",
+        "min": 250,
+        "max": 750
       },
       {
         "ingredient": "lemon-juice",
         "grams": 10,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -690,37 +1019,55 @@
     "items": [
       {
         "ingredient": "halibut-cooked",
-        "grams": 200
+        "grams": 200,
+        "role": "protein",
+        "min": 80,
+        "max": 600
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "dill",
         "grams": 3,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 15,
+        "role": "fat",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "chickpeas-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "quinoa-cooked",
-        "grams": 60
+        "grams": 60,
+        "role": "grain",
+        "min": 20,
+        "max": 180
       },
       {
         "ingredient": "zucchini",
-        "grams": 250
+        "grams": 250,
+        "role": "veg",
+        "min": 250,
+        "max": 750
       },
       {
         "ingredient": "lemon-juice",
         "grams": 10,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -733,46 +1080,70 @@
     "items": [
       {
         "ingredient": "white-rice-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "grain",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "sardines-oil-drained",
-        "grams": 92
+        "grams": 92,
+        "role": "protein",
+        "min": 35,
+        "max": 280
       },
       {
         "ingredient": "edamame-shelled-cooked",
-        "grams": 300
+        "grams": 300,
+        "role": "veg",
+        "min": 300,
+        "max": 900
       },
       {
         "ingredient": "nori",
         "grams": 3,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "ginger",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "onion-red",
-        "grams": 40
+        "grams": 40,
+        "role": "veg",
+        "min": 40,
+        "max": 120
       },
       {
         "ingredient": "cucumber",
-        "grams": 150
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
       },
       {
         "ingredient": "sesame-seeds-toasted",
-        "grams": 8
+        "grams": 8,
+        "role": "seed",
+        "min": 3,
+        "max": 25
       },
       {
         "ingredient": "sesame-oil",
-        "grams": 5
+        "grams": 5,
+        "role": "fat",
+        "min": 2,
+        "max": 15
       }
     ]
   },
@@ -784,49 +1155,78 @@
     "items": [
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "tomatoes-canned-diced",
-        "grams": 200
+        "grams": 200,
+        "role": "veg",
+        "min": 200,
+        "max": 600
       },
       {
         "ingredient": "onion-yellow",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "carrot",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "jalapeno",
         "grams": 14,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "tomato-paste",
-        "grams": 16
+        "grams": 16,
+        "role": "flavour",
+        "min": 6,
+        "max": 50
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 15,
+        "role": "fat",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 100
+        "grams": 100,
+        "role": "grain",
+        "min": 40,
+        "max": 300
       },
       {
         "ingredient": "avocado",
-        "grams": 50
+        "grams": 50,
+        "role": "fat",
+        "min": 20,
+        "max": 150
       }
     ]
   },
@@ -838,45 +1238,71 @@
     "items": [
       {
         "ingredient": "ground-chicken-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "tomatoes-canned-diced",
-        "grams": 200
+        "grams": 200,
+        "role": "veg",
+        "min": 200,
+        "max": 600
       },
       {
         "ingredient": "onion-yellow",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "carrot",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "jalapeno",
         "grams": 14,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "tomato-paste",
-        "grams": 16
+        "grams": 16,
+        "role": "flavour",
+        "min": 6,
+        "max": 50
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 10
+        "grams": 10,
+        "role": "fat",
+        "min": 4,
+        "max": 30
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 100
+        "grams": 100,
+        "role": "grain",
+        "min": 40,
+        "max": 300
       }
     ]
   },
@@ -888,27 +1314,43 @@
     "items": [
       {
         "ingredient": "chicken-breast-roasted",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 15,
+        "role": "fat",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "black-beans-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 120
+        "grams": 120,
+        "role": "grain",
+        "min": 45,
+        "max": 360
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250
+        "grams": 250,
+        "role": "veg",
+        "min": 250,
+        "max": 750
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -921,27 +1363,43 @@
     "items": [
       {
         "ingredient": "chicken-thigh-roasted",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 8
+        "grams": 8,
+        "role": "fat",
+        "min": 3,
+        "max": 25
       },
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 120
+        "grams": 120,
+        "role": "grain",
+        "min": 45,
+        "max": 360
       },
       {
         "ingredient": "zucchini",
-        "grams": 300
+        "grams": 300,
+        "role": "veg",
+        "min": 300,
+        "max": 900
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -954,52 +1412,86 @@
     "items": [
       {
         "ingredient": "lettuce-red-leaf",
-        "grams": 200
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
       },
       {
         "ingredient": "olives-black",
-        "grams": 30
+        "grams": 30,
+        "role": "fat",
+        "min": 12,
+        "max": 90
       },
       {
         "ingredient": "onion-red",
-        "grams": 40
+        "grams": 40,
+        "role": "veg",
+        "min": 40,
+        "max": 120
       },
       {
         "ingredient": "tomato-cherry",
-        "grams": 150
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
       },
       {
         "ingredient": "cucumber",
-        "grams": 150
+        "grams": 130,
+        "role": "veg",
+        "min": 130,
+        "max": 390
       },
       {
         "ingredient": "sunflower-seeds",
-        "grams": 15
+        "grams": 15,
+        "role": "seed",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "tahini",
-        "grams": 15
+        "grams": 15,
+        "role": "seed",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "lemon-juice",
         "grams": 15,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 8
+        "grams": 8,
+        "role": "fat",
+        "min": 3,
+        "max": 25
       },
       {
         "ingredient": "chickpeas-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "quinoa-cooked",
-        "grams": 40
+        "grams": 40,
+        "role": "grain",
+        "min": 16,
+        "max": 120
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       }
     ]
   },
@@ -1011,40 +1503,65 @@
     "items": [
       {
         "ingredient": "cabbage-red",
-        "grams": 200
+        "grams": 200,
+        "role": "veg",
+        "min": 200,
+        "max": 600
       },
       {
         "ingredient": "sauerkraut",
-        "grams": 60
+        "grams": 60,
+        "role": "veg",
+        "min": 60,
+        "max": 180
       },
       {
         "ingredient": "tahini",
-        "grams": 15
+        "grams": 15,
+        "role": "seed",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "lemon-juice",
         "grams": 15,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 15,
+        "role": "fat",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "sunflower-seeds",
-        "grams": 10
+        "grams": 10,
+        "role": "seed",
+        "min": 4,
+        "max": 30
       },
       {
         "ingredient": "lentils-brown-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 50
+        "grams": 50,
+        "role": "grain",
+        "min": 20,
+        "max": 150
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       }
     ]
   },
@@ -1056,32 +1573,51 @@
     "items": [
       {
         "ingredient": "lentils-brown-cooked",
-        "grams": 200
+        "grams": 200,
+        "role": "legume",
+        "min": 80,
+        "max": 600
       },
       {
         "ingredient": "rolled-oats",
-        "grams": 25
+        "grams": 25,
+        "role": "grain",
+        "min": 10,
+        "max": 75
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 120
+        "grams": 120,
+        "role": "protein",
+        "min": 45,
+        "max": 360
       },
       {
         "ingredient": "onion-yellow",
-        "grams": 50
+        "grams": 50,
+        "role": "veg",
+        "min": 50,
+        "max": 150
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 32
+        "grams": 32,
+        "role": "fat",
+        "min": 12,
+        "max": 100
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250
+        "grams": 250,
+        "role": "veg",
+        "min": 250,
+        "max": 750
       }
     ]
   },
@@ -1093,48 +1629,77 @@
     "items": [
       {
         "ingredient": "spaghetti-squash-cooked",
-        "grams": 300
+        "grams": 220,
+        "role": "veg",
+        "min": 220,
+        "max": 660
       },
       {
         "ingredient": "tomato-sauce",
-        "grams": 120
+        "grams": 120,
+        "role": "veg",
+        "min": 120,
+        "max": 360
       },
       {
         "ingredient": "onion-yellow",
-        "grams": 50
+        "grams": 50,
+        "role": "veg",
+        "min": 50,
+        "max": 150
       },
       {
         "ingredient": "mushroom-white",
-        "grams": 80
+        "grams": 70,
+        "role": "veg",
+        "min": 70,
+        "max": 210
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "olives-black",
-        "grams": 20
+        "grams": 20,
+        "role": "fat",
+        "min": 8,
+        "max": 60
       },
       {
         "ingredient": "olives-kalamata",
-        "grams": 40
+        "grams": 40,
+        "role": "fat",
+        "min": 16,
+        "max": 120
       },
       {
         "ingredient": "capers",
         "grams": 8,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "mozzarella-whole",
-        "grams": 60
+        "grams": 60,
+        "role": "fat",
+        "min": 20,
+        "max": 180
       },
       {
         "ingredient": "chickpeas-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "basil",
         "grams": 3,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -1147,31 +1712,52 @@
     "items": [
       {
         "ingredient": "russet-potato-baked",
-        "grams": 200
+        "grams": 200,
+        "role": "grain",
+        "min": 80,
+        "max": 600
       },
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 120
+        "grams": 120,
+        "role": "legume",
+        "min": 45,
+        "max": 360
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "tomatoes-canned-diced",
-        "grams": 120
+        "grams": 120,
+        "role": "veg",
+        "min": 120,
+        "max": 360
       },
       {
         "ingredient": "cheddar",
-        "grams": 20
+        "grams": 20,
+        "role": "fat",
+        "min": 8,
+        "max": 60
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 22
+        "grams": 22,
+        "role": "fat",
+        "min": 8,
+        "max": 70
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 200
+        "grams": 200,
+        "role": "veg",
+        "min": 200,
+        "max": 600
       }
     ]
   },
@@ -1183,50 +1769,75 @@
     "items": [
       {
         "ingredient": "white-rice-cooked",
-        "grams": 180
+        "grams": 180,
+        "role": "grain",
+        "min": 70,
+        "max": 540
       },
       {
         "ingredient": "rice-vinegar",
         "grams": 15,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "sugar",
         "grams": 4,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "nori",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "carrot",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "mushroom-portobello",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "cucumber",
-        "grams": 100
+        "grams": 100,
+        "role": "veg",
+        "min": 100,
+        "max": 300
       },
       {
         "ingredient": "avocado",
-        "grams": 160
+        "grams": 160,
+        "role": "fat",
+        "min": 60,
+        "max": 480
       },
       {
         "ingredient": "edamame-shelled-cooked",
-        "grams": 100
+        "grams": 100,
+        "role": "veg",
+        "min": 100,
+        "max": 300
       },
       {
         "ingredient": "soy-sauce",
         "grams": 15,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -1239,45 +1850,69 @@
     "items": [
       {
         "ingredient": "egg-noodles-cooked",
-        "grams": 160
+        "grams": 160,
+        "role": "grain",
+        "min": 60,
+        "max": 480
       },
       {
         "ingredient": "tofu-firm",
-        "grams": 300
+        "grams": 300,
+        "role": "protein",
+        "min": 120,
+        "max": 900
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 120
+        "grams": 120,
+        "role": "protein",
+        "min": 45,
+        "max": 360
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 150
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
       },
       {
         "ingredient": "carrot",
-        "grams": 80
+        "grams": 80,
+        "role": "veg",
+        "min": 80,
+        "max": 240
       },
       {
         "ingredient": "cabbage-green",
-        "grams": 100
+        "grams": 50,
+        "role": "veg",
+        "min": 50,
+        "max": 150
       },
       {
         "ingredient": "sesame-oil",
-        "grams": 10
+        "grams": 10,
+        "role": "fat",
+        "min": 4,
+        "max": 30
       },
       {
         "ingredient": "soy-sauce",
         "grams": 15,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "ginger",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -1290,40 +1925,63 @@
     "items": [
       {
         "ingredient": "bone-broth-chicken",
-        "grams": 500
+        "grams": 300,
+        "role": "liquid",
+        "min": 120,
+        "max": 900
       },
       {
         "ingredient": "egg-noodles-cooked",
-        "grams": 60
+        "grams": 60,
+        "role": "grain",
+        "min": 20,
+        "max": 180
       },
       {
         "ingredient": "peas-frozen-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
       },
       {
         "ingredient": "carrot",
-        "grams": 100
+        "grams": 90,
+        "role": "veg",
+        "min": 90,
+        "max": 270
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 150
+        "grams": 100,
+        "role": "veg",
+        "min": 100,
+        "max": 300
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 30
+        "grams": 30,
+        "role": "fat",
+        "min": 12,
+        "max": 90
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "ginger",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       }
     ]
@@ -1336,36 +1994,56 @@
     "items": [
       {
         "ingredient": "tomatoes-canned-diced",
-        "grams": 400
+        "grams": 350,
+        "role": "veg",
+        "min": 350,
+        "max": 1050
       },
       {
         "ingredient": "onion-yellow",
-        "grams": 60
+        "grams": 60,
+        "role": "veg",
+        "min": 60,
+        "max": 180
       },
       {
         "ingredient": "garlic",
         "grams": 6,
+        "role": "flavour",
         "fixed": true
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 15
+        "grams": 15,
+        "role": "fat",
+        "min": 6,
+        "max": 45
       },
       {
         "ingredient": "bone-broth-beef",
-        "grams": 200
+        "grams": 150,
+        "role": "liquid",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "chickpeas-cooked",
-        "grams": 150
+        "grams": 150,
+        "role": "legume",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 150
+        "grams": 150,
+        "role": "protein",
+        "min": 60,
+        "max": 450
       },
       {
         "ingredient": "basil",
         "grams": 3,
+        "role": "flavour",
         "fixed": true
       }
     ]

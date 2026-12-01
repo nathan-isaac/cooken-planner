@@ -5,16 +5,17 @@ import {
   type Nutrients,
   type Portion,
 } from "./nutrition.ts";
-import { addedBounds, neverScaled } from "./realism.ts";
+import { rowSpec, type MealKind, type Role } from "./realism.ts";
 
 export const SLOTS = ["breakfast", "lunch"] as const;
 export type Slot = (typeof SLOTS)[number];
 
-/** One ingredient of a meal from the user's list, with recipe grams and how far it may move. */
+/** One ingredient of a meal from the user's list, with recipe grams, its job and how far it may move. */
 export interface TemplateItem {
   ingredient: string;
   grams: number;
-  /** Bounds for fitting; default MIN_SHARE .. 3x grams (vegetables: grams .. 3x). */
+  role: Role;
+  /** Absolute bounds in grams for fitting, swaps and the realism gate (every row but fixed ones). */
   min?: number;
   max?: number;
   /** Never scaled (e.g. a whole number of eggs, the daily walnuts). */
@@ -25,7 +26,8 @@ export interface MealTemplate {
   id: string;
   name: string;
   slot: Slot;
-  tags?: string[];
+  /** Caps by kind (data/realism.json); a plate when absent. */
+  kind?: MealKind;
   /** The user's own wording from the raw meal list. */
   note?: string;
   items: TemplateItem[];
@@ -66,8 +68,6 @@ export interface FitItem {
 /** Pull toward the recipe's grams, so fitting keeps the dish recognisable. */
 const SHAPE = 0.02;
 const SWEEPS = 600;
-/** No ingredient drops below this share of its recipe grams, so a dish keeps its parts. */
-const MIN_SHARE = 0.4;
 
 export function mealFromTemplate(template: MealTemplate): Meal {
   return {
@@ -81,36 +81,16 @@ export function mealFromTemplate(template: MealTemplate): Meal {
   };
 }
 
-/**
- * Bounds for a meal's items. A row takes them from the template row it fills
- * (by position, whatever ingredient is there now); a row the user added takes
- * them from its role. Never from a row's current grams, so re-fitting cannot
- * drift: only fixed rows keep the grams they have.
- */
+/** Bounds for a meal's items, from each row's spec (see rowSpec); a row without bounds keeps its grams. */
 export function fitItems(
   meal: Meal,
   template: MealTemplate | undefined,
   table: IngredientTable,
 ): FitItem[] {
   return meal.items.map((p) => {
-    const ing = lookup(table, p.ingredient);
-    const t = p.templateRow === undefined ? undefined : template?.items[p.templateRow];
-    const kept = { ingredient: p.ingredient, shape: p.grams, min: p.grams, max: p.grams };
-    if (neverScaled(ing) || t?.fixed) return kept;
-    if (!t) {
-      const added = addedBounds(ing);
-      return added
-        ? { ingredient: p.ingredient, shape: added.grams, min: added.min, max: added.max }
-        : kept;
-    }
-    const veg = lookup(table, t.ingredient).group === "vegetable";
-    const min = t.min ?? (veg ? t.grams : t.grams * MIN_SHARE);
-    return {
-      ingredient: p.ingredient,
-      shape: t.grams,
-      min,
-      max: Math.max(min, t.max ?? t.grams * 3),
-    };
+    const { bounds } = rowSpec(p, template, table);
+    if (!bounds) return { ingredient: p.ingredient, shape: p.grams, min: p.grams, max: p.grams };
+    return { ingredient: p.ingredient, shape: bounds.grams, min: bounds.min, max: bounds.max };
   });
 }
 

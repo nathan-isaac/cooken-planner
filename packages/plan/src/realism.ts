@@ -1,6 +1,13 @@
 import realismJson from "../data/realism.json";
+import type { Meal, MealRow, MealTemplate } from "./fit.ts";
 import { macroGroup } from "./groups.ts";
-import type { Ingredient, IngredientGroup } from "./nutrition.ts";
+import {
+  lookup,
+  nutrientsOf,
+  type Ingredient,
+  type IngredientGroup,
+  type IngredientTable,
+} from "./nutrition.ts";
 
 /** The job an ingredient does in a meal: a shake's liquid, a plate's grain, a pinch of flavour. */
 export type Role =
@@ -14,7 +21,10 @@ export type Role =
   | "fat"
   | "flavour";
 
-/** Grams a row may take, and the grams it is drawn toward. */
+/** What kind of meal a template is; each kind has its own caps (data/realism.json). */
+export type MealKind = "shake" | "plate";
+
+/** Grams a row may take, and the grams it is drawn toward (its recipe amount). */
 export interface Bounds {
   min: number;
   max: number;
@@ -22,15 +32,25 @@ export interface Bounds {
 }
 
 interface RoleRule {
-  /** Never scaled: the row keeps the grams it has (seasonings). */
-  fixed?: boolean;
-  /** Bounds for a row of this role the user added, with no recipe amount behind it. */
+  /** How a swap matches amounts: same grams (a liquid for a liquid) or same main macro. */
+  match: "grams" | "macro";
+  /** Bounds for a row of this role the user added; none means it keeps its grams. */
   added?: Bounds;
+}
+
+interface KindRule {
+  maxGrams: number;
+  /** A shake's liquid: at least this many grams and this share of the meal's weight. */
+  liquid?: { min: number; share: number };
+  proteinMin: number;
+  /** Share of the day's kcal one meal may have. */
+  kcalShare: { min: number; max: number };
 }
 
 const DATA = realismJson as {
   roles: Record<Role, RoleRule>;
   byGroup: Record<IngredientGroup, Role>;
+  kinds: Record<MealKind, KindRule>;
 };
 
 /** An ingredient's usual role: its own, a seasoning's, else its food group's. */
@@ -43,8 +63,121 @@ export function roleOf(ingredient: Ingredient): Role {
 export const neverScaled = (ingredient: Ingredient) =>
   ingredient.tags?.some((t) => t === "egg" || t === "walnut") ?? false;
 
-/** Bounds for an added row, from its role; undefined when the role keeps its grams. */
-export function addedBounds(ingredient: Ingredient): Bounds | undefined {
-  const rule = DATA.roles[roleOf(ingredient)];
-  return rule.fixed ? undefined : rule.added;
+/** What a meal row is: its role, how a swap matches it, and its bounds (none: it keeps its grams). */
+export interface RowSpec {
+  role: Role;
+  match: RoleRule["match"];
+  bounds?: Bounds;
+}
+
+/**
+ * A meal row's role and bounds. A row fills its template row by position: it
+ * takes that row's role and absolute bounds while its ingredient can do that
+ * job (soy milk swapped for whey stays the shake's liquid). Otherwise, and for
+ * rows the user added, the ingredient's own role and that role's bounds. Never
+ * from the row's current grams, so re-fitting cannot drift.
+ */
+export function rowSpec(
+  row: MealRow,
+  template: MealTemplate | undefined,
+  table: IngredientTable,
+): RowSpec {
+  const ing = lookup(table, row.ingredient);
+  const t = row.templateRow === undefined ? undefined : template?.items[row.templateRow];
+  const role =
+    t && (t.ingredient === row.ingredient || roleOf(ing) === t.role) ? t.role : roleOf(ing);
+  const { match, added } = DATA.roles[role];
+  if (neverScaled(ing)) return { role, match };
+  if (role !== t?.role) return { role, match, bounds: added };
+  if (t.fixed || t.min === undefined || t.max === undefined) return { role, match };
+  return { role, match, bounds: { min: t.min, max: t.max, grams: t.grams } };
+}
+
+/** One way a meal is not one a person would make. */
+export interface Problem {
+  rule: "row" | "size" | "liquid" | "protein" | "kcal";
+  detail: string;
+}
+
+/** The result of the realism gate, reported like a daily check. */
+export interface Plausibility {
+  pass: boolean;
+  problems: Problem[];
+}
+
+const EPS = 1e-6;
+const g = (n: number) => `${Math.round(n)} g`;
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+function rowProblems(meal: Meal, template: MealTemplate | undefined, table: IngredientTable) {
+  return meal.items.flatMap((row): Problem[] => {
+    const { bounds } = rowSpec(row, template, table);
+    if (!bounds || (row.grams >= bounds.min - EPS && row.grams <= bounds.max + EPS)) return [];
+    const { name } = lookup(table, row.ingredient);
+    const detail = `${name} ${g(row.grams)}, not ${bounds.min}-${bounds.max} g`;
+    return [{ rule: "row", detail }];
+  });
+}
+
+function sizeProblems(meal: Meal, kind: MealKind, table: IngredientTable): Problem[] {
+  const { maxGrams, liquid } = DATA.kinds[kind];
+  const total = meal.items.reduce((s, p) => s + p.grams, 0);
+  const problems: Problem[] = [];
+  if (total > maxGrams + EPS)
+    problems.push({ rule: "size", detail: `${g(total)} in all, over ${maxGrams} g for a ${kind}` });
+  if (!liquid) return problems;
+  const wet = meal.items
+    .filter((p) => roleOf(lookup(table, p.ingredient)) === "liquid")
+    .reduce((s, p) => s + p.grams, 0);
+  if (wet < liquid.min - EPS || wet < liquid.share * total - EPS)
+    problems.push({
+      rule: "liquid",
+      detail: `${g(wet)} liquid (${pct(total ? wet / total : 0)}), needs ${liquid.min} g and ${pct(liquid.share)}`,
+    });
+  return problems;
+}
+
+function energyProblems(
+  meal: Meal,
+  kind: MealKind,
+  table: IngredientTable,
+  dayKcal: number | undefined,
+): Problem[] {
+  const { proteinMin, kcalShare } = DATA.kinds[kind];
+  const totals = nutrientsOf(meal.items, table);
+  const problems: Problem[] = [];
+  if (totals.protein < proteinMin - EPS)
+    problems.push({
+      rule: "protein",
+      detail: `${g(totals.protein)} protein, under ${proteinMin} g`,
+    });
+  const share = dayKcal ? totals.kcal / dayKcal : undefined;
+  if (share !== undefined && (share < kcalShare.min - EPS || share > kcalShare.max + EPS))
+    problems.push({
+      rule: "kcal",
+      detail: `${pct(share)} of the day's kcal, not ${pct(kcalShare.min)}-${pct(kcalShare.max)}`,
+    });
+  return problems;
+}
+
+/**
+ * The realism gate: is this a meal a person would make? Every row within its
+ * bounds, the meal within its kind's size cap (a shake: enough liquid, by
+ * grams and by share), enough protein, and, given the day's kcal, its share of
+ * the day within its kind's band. Pure; caps are data (data/realism.json).
+ */
+export function plausible(
+  meal: Meal,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+  dayKcal?: number,
+): Plausibility {
+  const template = templates.find((t) => t.id === meal.template);
+  const kind = template?.kind ?? "plate";
+  const problems = [
+    ...rowProblems(meal, template, table),
+    ...sizeProblems(meal, kind, table),
+    ...energyProblems(meal, kind, table, dayKcal),
+  ];
+  return { pass: problems.length === 0, problems };
 }

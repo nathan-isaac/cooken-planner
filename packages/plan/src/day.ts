@@ -24,6 +24,7 @@ import {
   type MacroSplit,
   type Nutrients,
 } from "./nutrition.ts";
+import { plausible, type Plausibility } from "./realism.ts";
 import { TARGETS } from "./targets.ts";
 
 /** One day: breakfast and lunch, no snacks. */
@@ -35,7 +36,7 @@ export const NO_LOCKS: Locks = { breakfast: false, lunch: false };
 export const EMPTY_DAY: DayPlan = { breakfast: null, lunch: null };
 
 export interface Check {
-  id: "meals" | "kcal" | "macros" | "fiber-veg" | "walnuts" | "eggs";
+  id: "meals" | "kcal" | "macros" | "fiber-veg" | "walnuts" | "eggs" | "realistic";
   label: string;
   pass: boolean;
   detail: string;
@@ -47,8 +48,13 @@ export interface MealReport {
   eggs: number;
 }
 
+/** A planned meal's report within its day: the realism gate includes its share of the day's kcal. */
+export interface DayMealReport extends MealReport {
+  realism: Plausibility;
+}
+
 export interface DayReport {
-  meals: Record<Slot, MealReport | null>;
+  meals: Record<Slot, DayMealReport | null>;
   totals: Nutrients;
   split: MacroSplit;
   vegetables: number;
@@ -77,14 +83,51 @@ export function evaluateMeal(meal: Meal, table: IngredientTable): MealReport {
   return { totals, split: macroSplit(totals), eggs: eggCount(meal.items, table) };
 }
 
-export function evaluateDay(plan: DayPlan, table: IngredientTable): DayReport {
-  const meals = {} as Record<Slot, MealReport | null>;
+/** Every planned meal through the realism gate; a meal's kcal share only once the day is complete. */
+function realismCheck(
+  plan: DayPlan,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+  dayKcal: number,
+): { realism: Record<Slot, Plausibility | null>; check: Check } {
+  const complete = SLOTS.every((s) => plan[s]);
+  const realism = {} as Record<Slot, Plausibility | null>;
+  for (const slot of SLOTS) {
+    const meal = plan[slot];
+    realism[slot] = meal && plausible(meal, templates, table, complete ? dayKcal : undefined);
+  }
+  const off = SLOTS.flatMap((slot) =>
+    (realism[slot]?.problems ?? []).map((p) => `${slot}: ${p.detail}`),
+  );
+  const check: Check = {
+    id: "realistic",
+    label: "Realistic meals",
+    pass: off.length === 0,
+    detail: off.length === 0 ? "ok" : off.join("; "),
+  };
+  return { realism, check };
+}
+
+/** The day's totals and its daily checks, each meal's report and the realism gate for each. */
+export function evaluateDay(
+  plan: DayPlan,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): DayReport {
+  const own = {} as Record<Slot, MealReport | null>;
   let totals = ZERO;
   for (const slot of SLOTS) {
     const meal = plan[slot];
     const report = meal ? evaluateMeal(meal, table) : null;
-    meals[slot] = report;
+    own[slot] = report;
     if (report) totals = add(totals, report.totals);
+  }
+  const { realism, check: realistic } = realismCheck(plan, templates, table, totals.kcal);
+  const meals = {} as Record<Slot, DayMealReport | null>;
+  for (const slot of SLOTS) {
+    const report = own[slot];
+    const r = realism[slot];
+    meals[slot] = report && r ? { ...report, realism: r } : null;
   }
   const items = SLOTS.flatMap((slot) => plan[slot]?.items ?? []);
   const split = macroSplit(totals);
@@ -92,9 +135,7 @@ export function evaluateDay(plan: DayPlan, table: IngredientTable): DayReport {
   const walnuts = gramsTagged(items, table, "walnut");
   const walnutMin = walnutTarget(table);
   const missing = SLOTS.filter((slot) => !plan[slot]);
-  const overEgged = SLOTS.filter(
-    (slot) => (meals[slot]?.eggs ?? 0) > TARGETS.maxEggsPerMeal + 1e-9,
-  );
+  const overEgged = SLOTS.filter((slot) => (own[slot]?.eggs ?? 0) > TARGETS.maxEggsPerMeal + 1e-9);
   const { kcal } = TARGETS;
 
   const checks: Check[] = [
@@ -134,6 +175,7 @@ export function evaluateDay(plan: DayPlan, table: IngredientTable): DayReport {
       pass: overEgged.length === 0,
       detail: overEgged.length === 0 ? "ok" : `too many at ${overEgged.join(" and ")}`,
     },
+    realistic,
   ];
   return { meals, totals, split, vegetables, walnuts, checks };
 }
@@ -204,8 +246,8 @@ export function balanceDay(
 }
 
 /** Lower is better: failed checks first, then how far the day is from the targets. */
-function score(plan: DayPlan, table: IngredientTable): number {
-  const report = evaluateDay(plan, table);
+function score(plan: DayPlan, templates: readonly MealTemplate[], table: IngredientTable): number {
+  const report = evaluateDay(plan, templates, table);
   const failed = report.checks.filter((c) => !c.pass).length;
   const off =
     Math.abs(report.totals.kcal - DAY_TARGET.kcal) / DAY_TARGET.kcal +
@@ -240,7 +282,7 @@ export function options(
         templates,
         table,
       );
-      return { template, plan: day, score: score(day, table) };
+      return { template, plan: day, score: score(day, templates, table) };
     })
     .sort((a, b) => a.score - b.score)
     .map(({ template, plan }) => ({ template, plan }));

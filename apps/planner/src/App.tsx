@@ -48,7 +48,7 @@ export function App() {
   const [past, setPast] = useState<SavedDay[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const { plan, locks, fitted } = day;
-  const report = useMemo(() => evaluateDay(plan, TABLE), [plan]);
+  const report = useMemo(() => evaluateDay(plan, MEALS, TABLE), [plan]);
   const fixes = useMemo(() => fixDay(plan, locks, MEALS, TABLE), [plan, locks]);
   useEffect(() => saveDay(day), [day]);
 
@@ -178,10 +178,11 @@ export function App() {
 
       <footer className="text-[12.5px] text-muted">
         Pick or swap a meal and the rest of the day is fitted around it; lock a meal to keep it as
-        it is. Swap an ingredient with ⇄: it keeps the row's main macro, and the day is re-fitted
-        only if the meal is unlocked and you have not edited grams by hand. After hand edits, use
-        Balance the day. Nutrition per 100 g from USDA FoodData Central (Statitrak's catalog) unless
-        noted; hover an ingredient for its source.
+        it is. Swap an ingredient with ⇄: suggestions do the row's job (a liquid for a liquid at the
+        same grams, else the same main macro) within the row's limits, and the day is re-fitted only
+        if the meal is unlocked and you have not edited grams by hand. After hand edits, use Balance
+        the day. Nutrition per 100 g from USDA FoodData Central (Statitrak's catalog) unless noted;
+        hover an ingredient for its source.
       </footer>
       <div
         aria-live="polite"

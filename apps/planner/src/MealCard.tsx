@@ -1,16 +1,15 @@
 import {
   groupByMacro,
   INGREDIENTS,
-  macroGroup,
   matchSwap,
   MEALS,
+  rowSpec,
   swapSuggestions,
   TABLE,
   nutrientsOf,
+  type DayMealReport,
   type Ingredient,
   type Meal,
-  type MealReport,
-  type Portion,
   type Slot,
 } from "@cooken/plan";
 import { Fragment, useState } from "react";
@@ -29,20 +28,17 @@ const BY_MACRO: PickerSection[] = groupByMacro(INGREDIENTS).map((g) => ({
 }));
 const kcalPer100 = (ing: Ingredient) => `${Math.round(ing.per100g.kcal)} kcal/100 g`;
 
-/** Suggestions from the row's macro group first, then everything, still grouped. */
-function swapSections(row: Portion): PickerSection[] {
-  const group = macroGroup(TABLE.get(row.ingredient)!);
-  const kept = group === "seasoning" ? "grams" : group;
-  const suggested = swapSuggestions(row, TABLE).map((m) => m.ingredient);
-  return [
-    { key: "suggested", label: `Suggested · same ${kept}`, ingredients: suggested },
-    ...BY_MACRO,
-  ];
+/** Suggestions that do the row's job (its role) first, then everything, still grouped. */
+function swapSections(meal: Meal, index: number): PickerSection[] {
+  const template = MEALS.find((t) => t.id === meal.template);
+  const { role } = rowSpec(meal.items[index]!, template, TABLE);
+  const suggested = swapSuggestions(meal, index, MEALS, TABLE).map((m) => m.ingredient);
+  return [{ key: "suggested", label: `Suggested · ${role}`, ingredients: suggested }, ...BY_MACRO];
 }
 
-function swapDetail(row: Portion) {
+function swapDetail(meal: Meal, index: number) {
   return (ing: Ingredient) => {
-    const m = matchSwap(row, ing, TABLE);
+    const m = matchSwap(meal, index, ing, MEALS, TABLE);
     const change = Math.round(m.kcalChange);
     return `→ ${m.grams} g · ${change > 0 ? "+" : change < 0 ? "−" : "±"}${Math.abs(change)} kcal`;
   };
@@ -89,7 +85,7 @@ function LockIcon({ locked }: { locked: boolean }) {
 interface Props {
   slot: Slot;
   meal: Meal | null;
-  report: MealReport | null;
+  report: DayMealReport | null;
   dayKcal: number;
   locked: boolean;
   onPick: (templateId: string) => void;
@@ -211,6 +207,16 @@ export function MealCard({
             </p>
           </div>
         )}
+        {report && !report.realism.pass && (
+          <div className="rounded-lg bg-fail-bg px-3 py-2 text-[12.5px] text-fail">
+            <p className="font-semibold">Not a realistic meal as it is</p>
+            <ul className="list-disc pl-4">
+              {report.realism.problems.map((p) => (
+                <li key={p.detail}>{p.detail}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </header>
 
       {meal && (
@@ -316,8 +322,8 @@ export function MealCard({
                             mode="swap"
                             label={`Swap ${name} for`}
                             placeholder={`Swap ${name} for…`}
-                            sections={swapSections(p)}
-                            detail={swapDetail(p)}
+                            sections={swapSections(meal, i)}
+                            detail={swapDetail(meal, i)}
                             onPick={(to) => onSwapItem(i, to)}
                             onClose={() => endSwap(i)}
                           />

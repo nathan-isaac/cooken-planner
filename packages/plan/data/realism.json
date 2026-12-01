@@ -1,14 +1,14 @@
 {
   "roles": {
-    "liquid": { "added": { "min": 120, "max": 500, "grams": 240 } },
-    "protein": { "added": { "min": 20, "max": 250, "grams": 100 } },
-    "legume": { "added": { "min": 50, "max": 250, "grams": 150 } },
-    "grain": { "added": { "min": 30, "max": 250, "grams": 100 } },
-    "veg": { "added": { "min": 50, "max": 400, "grams": 100 } },
-    "fruit": { "added": { "min": 30, "max": 250, "grams": 100 } },
-    "seed": { "added": { "min": 5, "max": 40, "grams": 15 } },
-    "fat": { "added": { "min": 3, "max": 30, "grams": 10 } },
-    "flavour": { "fixed": true }
+    "liquid": { "match": "grams", "added": { "min": 120, "max": 500, "grams": 240 } },
+    "protein": { "match": "macro", "added": { "min": 20, "max": 250, "grams": 100 } },
+    "legume": { "match": "macro", "added": { "min": 50, "max": 250, "grams": 150 } },
+    "grain": { "match": "macro", "added": { "min": 30, "max": 250, "grams": 100 } },
+    "veg": { "match": "grams", "added": { "min": 50, "max": 400, "grams": 100 } },
+    "fruit": { "match": "macro", "added": { "min": 30, "max": 250, "grams": 100 } },
+    "seed": { "match": "macro", "added": { "min": 5, "max": 40, "grams": 15 } },
+    "fat": { "match": "macro", "added": { "min": 3, "max": 30, "grams": 10 } },
+    "flavour": { "match": "grams" }
   },
   "byGroup": {
     "protein": "protein",
@@ -23,5 +23,18 @@
     "sweetener": "flavour",
     "condiment": "flavour",
     "other": "flavour"
+  },
+  "kinds": {
+    "shake": {
+      "maxGrams": 700,
+      "liquid": { "min": 240, "share": 0.5 },
+      "proteinMin": 25,
+      "kcalShare": { "min": 0.4, "max": 0.6 }
+    },
+    "plate": {
+      "maxGrams": 900,
+      "proteinMin": 25,
+      "kcalShare": { "min": 0.4, "max": 0.6 }
+    }
   }
 }

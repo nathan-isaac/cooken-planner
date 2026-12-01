@@ -35,7 +35,7 @@ const edit = (
 const grams = (plan: DayPlan, slot: Slot, id: string) =>
   plan[slot]!.items.find((p) => p.ingredient === id)?.grams;
 const onTarget = (plan: DayPlan) =>
-  evaluateDay(plan, TABLE)
+  evaluateDay(plan, MEALS, TABLE)
     .checks.filter((c) => c.id === "kcal" || c.id === "macros")
     .every((c) => c.pass);
 const suggest = (plan: DayPlan, locks: Locks = NO_LOCKS) =>
@@ -43,7 +43,7 @@ const suggest = (plan: DayPlan, locks: Locks = NO_LOCKS) =>
 
 describe("the gap to the day's targets", () => {
   it("is nothing on a fitted day", () => {
-    const gap = dayGap(evaluateDay(planned, TABLE).totals);
+    const gap = dayGap(evaluateDay(planned, MEALS, TABLE).totals);
     expect(gap.off).toBe(false);
     expect(gap.kcal.delta).toBe(0);
   });
@@ -102,13 +102,11 @@ describe("what to change", () => {
     );
     const adds = suggest(noBeans).filter((s) => s.fix.kind === "add");
     expect(adds.length).toBeGreaterThan(0);
-    const lunchFoods = new Set(
-      MEALS.filter((t) => t.slot === "lunch").flatMap((t) => t.items.map((i) => i.ingredient)),
-    );
-    for (const s of adds) {
-      expect(s.fix.slot).toBe("lunch");
-      expect(lunchFoods.has(s.fix.ingredient)).toBe(true);
-    }
+    const foods = (slot: Slot) =>
+      new Set(
+        MEALS.filter((t) => t.slot === slot).flatMap((t) => t.items.map((i) => i.ingredient)),
+      );
+    for (const s of adds) expect(foods(s.fix.slot).has(s.fix.ingredient)).toBe(true);
   });
 
   it("swaps a row in place for a food the user eats, at the matched amount", () => {
@@ -154,11 +152,11 @@ describe("what to change", () => {
     const oily = edit(planned, "lunch", (items) =>
       items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 15 } : p)),
     );
-    const passing = evaluateDay(oily, TABLE).checks.filter(
+    const passing = evaluateDay(oily, MEALS, TABLE).checks.filter(
       (c) => c.pass && c.id !== "kcal" && c.id !== "macros",
     );
     for (const s of suggest(oily)) {
-      const after = evaluateDay(s.plan, TABLE).checks;
+      const after = evaluateDay(s.plan, MEALS, TABLE).checks;
       for (const c of passing)
         expect(after.find((a) => a.id === c.id)!.pass, `${c.id} after ${s.fix.kind}`).toBe(true);
     }
