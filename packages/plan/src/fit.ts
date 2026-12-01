@@ -238,7 +238,8 @@ const active = (row: Row, r: number) =>
  * whole first and only then do its flex rows give. The caps are soft rows that
  * yield to the day's targets. A meal eaten twice has one set of grams that
  * counts twice toward the day; its caps hold per copy. Bounded least squares
- * by coordinate descent on a small convex problem; returns whole grams per meal.
+ * by coordinate descent on a small convex problem; returns whole grams per meal
+ * for the rows that move.
  */
 export function solve(
   meals: readonly FitMeal[],
@@ -309,5 +310,11 @@ export function solve(
     meals.forEach(rescale);
   }
   let at = 0;
-  return meals.map((m) => m.items.map(() => Math.round(x[at++] ?? 0)));
+  // Rows that cannot move keep their grams as they are (the walnuts split over copies: 14.5 g).
+  return meals.map((m) =>
+    m.items.map((item) => {
+      const grams = x[at++] ?? 0;
+      return item.min === item.max ? item.min : Math.round(grams);
+    }),
+  );
 }
