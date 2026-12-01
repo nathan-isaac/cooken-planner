@@ -1,5 +1,6 @@
 import {
   DAY_TARGET,
+  distance,
   evaluateDay,
   isLinked,
   mealCount,
@@ -24,7 +25,7 @@ import {
   type MealTemplate,
   type Slot,
 } from "./fit.ts";
-import { gramsTagged, lookup, MACROS, type IngredientTable } from "./nutrition.ts";
+import { gramsTagged, lookup, type IngredientTable } from "./nutrition.ts";
 import { capsOf } from "./realism.ts";
 import { TARGETS } from "./targets.ts";
 
@@ -161,10 +162,7 @@ const meetsDay = (day: Day, templates: readonly MealTemplate[], table: Ingredien
 function score(day: Day, templates: readonly MealTemplate[], table: IngredientTable): number {
   const report = evaluateDay(day, templates, table);
   const failed = report.checks.filter((c) => !c.pass).length;
-  const off =
-    Math.abs(report.totals.kcal - DAY_TARGET.kcal) / DAY_TARGET.kcal +
-    MACROS.reduce((s, m) => s + Math.abs(report.split[m] - DAY_TARGET.split[m]), 0);
-  return failed * 1000 + off;
+  return failed * 1000 + distance(report.totals);
 }
 
 export interface Option {

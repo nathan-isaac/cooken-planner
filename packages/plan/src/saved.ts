@@ -17,12 +17,15 @@ export interface SavedDay {
   day: Day;
   /** The day was last set by the planner (generated, chosen, swapped or balanced), not by hand. */
   fitted: boolean;
+  /** The planner's last fit landed on household portions (see snapDay). */
+  snapped: boolean;
 }
 
 /** How a day is stored (version 2): the day as it is. */
 interface SavedV2 {
   v: 2;
   fitted: boolean;
+  snapped: boolean;
   day: Day;
 }
 
@@ -40,7 +43,8 @@ const isGrams = (v: unknown): v is number => typeof v === "number" && Number.isF
 
 /** A value ready for JSON.stringify. */
 export function encodeSaved(saved: SavedDay): unknown {
-  const value: SavedV2 = { v: 2, fitted: saved.fitted, day: saved.day };
+  const { day, fitted, snapped } = saved;
+  const value: SavedV2 = { v: 2, fitted, snapped, day };
   return value;
 }
 
@@ -65,6 +69,8 @@ function decodeV2(
   table: IngredientTable,
 ): SavedDay | null {
   const { day, fitted } = value;
+  // Saves from before portions were snapped have no flag: their grams are as fitted.
+  const snapped = value.snapped === true;
   if (typeof fitted !== "boolean" || !isObject(day)) return null;
   if (!Array.isArray(day.adhoc) || !Array.isArray(day.meals)) return null;
   const adhoc = day.adhoc.map((t) => restoreTemplate(t, table));
@@ -73,7 +79,7 @@ function decodeV2(
   const meals = day.meals.map((m) => restoreDayMeal(m, known, table));
   if (meals.some((m) => !m)) return null;
   const restored = checkedDay(meals as DayMeal[], adhoc as MealTemplate[]);
-  return restored && { day: restored, fitted };
+  return restored && { day: restored, fitted, snapped };
 }
 
 function decodeV1(
@@ -93,7 +99,7 @@ function decodeV1(
     meals.push({ ...meal, slot, locked });
   }
   // Older saves have no flag: treat them as hand-edited, so nothing is re-fitted unasked.
-  return { day: { meals, adhoc: [] }, fitted: value.fitted === true };
+  return { day: { meals, adhoc: [] }, fitted: value.fitted === true, snapped: false };
 }
 
 /** Meals in slot order, one per slot, every copy of a meal of its own. */

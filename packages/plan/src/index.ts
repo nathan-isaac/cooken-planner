@@ -5,6 +5,7 @@ export * from "./fit.ts";
 export * from "./generate.ts";
 export * from "./groups.ts";
 export * from "./nutrition.ts";
+export * from "./portions.ts";
 export * from "./realism.ts";
 export * from "./saved.ts";
 export * from "./swap.ts";

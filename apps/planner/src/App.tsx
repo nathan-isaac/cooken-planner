@@ -18,6 +18,7 @@ import {
   setLocked,
   SLOTS,
   swapInDay,
+  snapDay,
   swapMeal,
   TABLE,
   unlinkMeal,
@@ -34,13 +35,11 @@ import { describeFix, FixPanel } from "./FixPanel.tsx";
 import { MealCard } from "./MealCard.tsx";
 import { loadDay, saveDay } from "./storage.ts";
 
+/** A day the planner fitted, on household portions where they keep every check. */
+const fittedDay = (day: Day): SavedDay => ({ ...snapDay(day, MEALS, TABLE), fitted: true });
+
 function initial(): SavedDay {
-  return (
-    loadDay() ?? {
-      day: generateDay(EMPTY_DAY, MEALS, TABLE),
-      fitted: true,
-    }
-  );
+  return loadDay() ?? fittedDay(generateDay(EMPTY_DAY, MEALS, TABLE));
 }
 
 /** How many steps Undo can go back. */
@@ -66,7 +65,7 @@ export function App() {
     setSaved({ ...saved, ...next });
     setNotice(message);
   };
-  const planned = (next: Day) => commit({ day: next, fitted: true });
+  const planned = (next: Day, message: string | null = null) => commit(fittedDay(next), message);
   const undo = useCallback(() => {
     const previous = past.at(-1);
     if (!previous) return;
@@ -98,10 +97,11 @@ export function App() {
   const swapItem = (slot: Slot, index: number, to: string) => {
     const from = mealIn(day, slot)?.items[index];
     const result = swapInDay(day, fitted, slot, index, to, MEALS, TABLE);
+    const next = result.refitted ? fittedDay(result.day) : { day: result.day, fitted: false };
     const name = (id: string | undefined) => (id ? (TABLE.get(id)?.name ?? id) : "");
-    const grams = mealIn(result.day, slot)?.items[index]?.grams;
+    const grams = mealIn(next.day, slot)?.items[index]?.grams;
     commit(
-      { day: result.day, fitted: result.refitted },
+      next,
       `Swapped ${name(from?.ingredient)} for ${name(to)} (${grams} g)` +
         (result.refitted ? "; the day was re-fitted around it." : "; nothing else changed."),
     );
@@ -169,7 +169,7 @@ export function App() {
         </div>
       </header>
 
-      <DaySummary report={report} />
+      <DaySummary report={report} exactGrams={fitted && !saved.snapped} />
 
       {fixes && <FixPanel gap={fixes.gap} suggestions={fixes.suggestions} onApply={applyFix} />}
 
@@ -194,8 +194,8 @@ export function App() {
             onRemove={
               slot === "extra"
                 ? () =>
-                    commit(
-                      { day: balanceDay(removeMeal(day, slot), MEALS, TABLE), fitted: true },
+                    planned(
+                      balanceDay(removeMeal(day, slot), MEALS, TABLE),
                       "Took out the third meal; the day was re-fitted.",
                     )
                 : undefined

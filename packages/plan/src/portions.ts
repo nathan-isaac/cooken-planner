@@ -1,0 +1,261 @@
+import portionsJson from "../data/portions.json";
+import {
+  DAY_TARGET,
+  distance,
+  evaluateDay,
+  mealCount,
+  owners,
+  setItems,
+  templatesOf,
+  type Day,
+  type Planned,
+} from "./day.ts";
+import { fitItems, type MealTemplate, type Slot } from "./fit.ts";
+import {
+  add,
+  lookup,
+  MACROS,
+  macroSplit,
+  nutrientsOf,
+  scale,
+  ZERO,
+  type Ingredient,
+  type IngredientTable,
+  type Nutrients,
+  type Portion,
+} from "./nutrition.ts";
+import { capsOf, rowSpec, type Role } from "./realism.ts";
+import { TARGETS } from "./targets.ts";
+
+const DATA = portionsJson as {
+  /** Household units in order of preference, each with the step it is used in (1/4 cup). */
+  steps: [string, number][];
+  /** The step for a food with none of those units. */
+  gramsStep: number;
+  /** At most this many rows try both their floor and ceiling portion (2^n combinations). */
+  snapRows: number;
+  /** Roles a closing row may have: what a plate bends first. */
+  flexRoles: Role[];
+  /** Roles that keep their fitted grams (a pinch of seasoning). */
+  unsnapped: Role[];
+};
+
+interface Step {
+  unit: string;
+  /** Grams of one unit, and the share of it one step is. */
+  per: number;
+  share: number;
+  grams: number;
+}
+
+function stepOf(ing: Ingredient): Step | undefined {
+  for (const [unit, share] of DATA.steps) {
+    const per = ing.units?.[unit];
+    if (per) return { unit, per, share, grams: per * share };
+  }
+  return undefined;
+}
+
+/** An amount in a household unit, e.g. 1.25 cup or 3 egg. */
+export interface Household {
+  amount: number;
+  unit: string;
+}
+
+/** A row's grams as a household amount when they sit on one of its unit's steps (to the gram). */
+export function household(row: Portion, table: IngredientTable): Household | null {
+  const step = stepOf(lookup(table, row.ingredient));
+  if (!step) return null;
+  const k = Math.round(row.grams / step.grams);
+  if (k < 1 || Math.abs(row.grams - k * step.grams) > 0.5 + 1e-9) return null;
+  return { amount: k * step.share, unit: step.unit };
+}
+
+/** A row of an unlocked meal whose grams may move: where it is and what a gram of it adds to the day. */
+interface Movable {
+  slot: Slot;
+  index: number;
+  grams: number;
+  min: number;
+  max: number;
+  step: number;
+  role: Role;
+  flexible: boolean;
+  /** Per gram, every copy of the meal counted. */
+  per: Nutrients;
+}
+
+function movable(
+  { meal, count }: Planned,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+  meals: number,
+): Movable[] {
+  const template = templates.find((t) => t.id === meal.template);
+  const { flexible } = capsOf(template, meals);
+  return fitItems(meal, template, table).flatMap((item, index) => {
+    const row = meal.items[index]!;
+    const { role } = rowSpec(row, template, table);
+    if (item.min >= item.max || DATA.unsnapped.includes(role)) return [];
+    const ing = lookup(table, row.ingredient);
+    const step = stepOf(ing)?.grams ?? DATA.gramsStep;
+    const per = scale(ing.per100g, count / 100);
+    return [{ slot: meal.slot, index, grams: row.grams, ...item, step, role, flexible, per }];
+  });
+}
+
+const kcalOf = (r: Movable) => r.per.kcal * r.grams;
+
+/**
+ * Rows that may stay continuous to close the gap, in the order they are
+ * tried: flex rows, those of the flexible meal first, biggest first. With
+ * none, every row snaps (`undefined`).
+ */
+function closingRows(rows: readonly Movable[]): (Movable | undefined)[] {
+  const rank = (r: Movable) => (r.flexible ? 1e6 : 0) + kcalOf(r);
+  const flex = rows.filter((r) => DATA.flexRoles.includes(r.role));
+  return flex.length ? flex.sort((a, b) => rank(b) - rank(a)) : [undefined];
+}
+
+const clamp = (r: Movable, g: number) => Math.round(Math.min(r.max, Math.max(r.min, g)));
+
+/**
+ * The portions a row may take: the steps below and above its grams (only the
+ * nearest past the first `snapRows` rows), those within its bounds; when no
+ * step fits its bounds, the nearest bound.
+ */
+function choices(r: Movable, both: boolean): number[] {
+  const at = r.grams / r.step;
+  const steps = both ? [Math.floor(at), Math.ceil(at)] : [Math.round(at)];
+  const fit = steps
+    .map((k) => Math.round(k * r.step))
+    .filter((g) => g >= r.min - 1e-9 && g <= r.max + 1e-9);
+  return fit.length ? [...new Set(fit)] : [clamp(r, Math.round(at) * r.step)];
+}
+
+/**
+ * The closing row's grams that best put the day on its kcal and macro split
+ * (least squares on the fit's day rows, in closed form), within its bounds.
+ */
+function closeGrams(totals: Nutrients, r: Movable): number {
+  const k = DAY_TARGET.kcal;
+  const { split } = DAY_TARGET;
+  const energy = (n: Nutrients) => 4 * n.protein + 4 * n.carbs + 9 * n.fat;
+  const share = (m: "protein" | "carbs", n: Nutrients) => (4 * n[m] - split[m] * energy(n)) / k;
+  const rows = [
+    [r.per.kcal / k, totals.kcal / k - 1],
+    [share("protein", r.per), share("protein", totals)],
+    [share("carbs", r.per), share("carbs", totals)],
+  ] as const;
+  const den = rows.reduce((s, [a]) => s + a * a, 0);
+  const num = rows.reduce((s, [a, rest]) => s - a * rest, 0);
+  return clamp(r, den > 0 ? num / den : r.grams);
+}
+
+interface Leaf {
+  grams: number[];
+  close: number;
+  off: number;
+  /** Within the kcal range and every macro share's tolerance. */
+  onTarget: boolean;
+}
+
+function onTarget(totals: Nutrients): boolean {
+  const split = macroSplit(totals);
+  const { kcal, macros, macroTolerance } = TARGETS;
+  if (totals.kcal < kcal.min || totals.kcal > kcal.max) return false;
+  return MACROS.every((m) => Math.abs(split[m] - macros[m]) <= macroTolerance);
+}
+
+/** Every combination of the rows' portions, the closing row solved for each, by distance to target. */
+function combinations(
+  rows: readonly Movable[],
+  options: number[][],
+  base: Nutrients,
+  close?: Movable,
+) {
+  const leaves: Leaf[] = [];
+  const pick: number[] = [];
+  const walk = (i: number, totals: Nutrients) => {
+    if (i === rows.length) {
+      const grams = close ? closeGrams(totals, close) : 0;
+      const all = close ? add(totals, scale(close.per, grams)) : totals;
+      leaves.push({ grams: [...pick], close: grams, off: distance(all), onTarget: onTarget(all) });
+      return;
+    }
+    for (const g of options[i]!) {
+      pick[i] = g;
+      walk(i + 1, add(totals, scale(rows[i]!.per, g)));
+    }
+  };
+  walk(0, base);
+  return leaves.sort((a, b) => a.off - b.off);
+}
+
+/** The day with the rows at the given grams. */
+function withGrams(day: Day, rows: readonly Movable[], grams: readonly number[]): Day {
+  let next = day;
+  for (const slot of new Set(rows.map((r) => r.slot))) {
+    const items = owners(next)
+      .find((p) => p.slot === slot)!
+      .meal.items.map((p, i) => {
+        const at = rows.findIndex((r) => r.slot === slot && r.index === i);
+        return at < 0 ? p : { ...p, grams: grams[at]! };
+      });
+    next = setItems(next, slot, items);
+  }
+  return next;
+}
+
+/** How many of the closest combinations are checked in full before giving up. */
+const TRIES = 100;
+
+export interface Snapped {
+  day: Day;
+  /** False when no combination of portions kept every check the day passes: the day as it was. */
+  snapped: boolean;
+}
+
+/**
+ * Household portions for a fitted day: each movable row of an unlocked meal
+ * goes to its step below or above (1/4 cup, 1/2 serving, a whole egg, else
+ * 10 g; data/portions.json), and one flex row stays continuous to close the
+ * gap (the biggest of the flexible meal first, then the next if no combination
+ * works). The combination closest to the targets that keeps every daily check
+ * the day passes wins; when none does, the day stays as it is (snapped: false). Locked meals, eggs, walnuts
+ * and seasonings keep their grams.
+ */
+export function snapDay(
+  day: Day,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): Snapped {
+  const known = templatesOf(day, templates);
+  const rows = owners(day)
+    .filter((p) => !p.meal.locked)
+    .flatMap((p) => movable(p, known, table, mealCount(day)));
+  if (rows.length === 0) return { day, snapped: true };
+  const eaten = owners(day).reduce(
+    (t, p) => add(t, scale(nutrientsOf(p.meal.items, table), p.count)),
+    ZERO,
+  );
+  const base = rows.reduce((t, r) => add(t, scale(r.per, -r.grams)), eaten);
+  const passing = evaluateDay(day, templates, table).checks.filter((c) => c.pass);
+  // Most combinations miss the kcal or the split; skip those cheaply when the day hits both.
+  const hits = ["kcal", "macros"].every((id) => passing.some((c) => c.id === id));
+  const keeps = (next: Day) => {
+    const checks = evaluateDay(next, templates, table).checks;
+    return passing.every((p) => checks.find((c) => c.id === p.id)?.pass);
+  };
+  for (const close of closingRows(rows)) {
+    const free = rows.filter((r) => r !== close).sort((a, b) => kcalOf(b) - kcalOf(a));
+    const options = free.map((r, i) => choices(r, i < DATA.snapRows));
+    const order = close ? [...free, close] : free;
+    const leaves = combinations(free, options, base, close).filter((l) => !hits || l.onTarget);
+    for (const leaf of leaves.slice(0, TRIES)) {
+      const next = withGrams(day, order, close ? [...leaf.grams, leaf.close] : leaf.grams);
+      if (keeps(next)) return { day: next, snapped: true };
+    }
+  }
+  return { day, snapped: false };
+}

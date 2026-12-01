@@ -1,5 +1,6 @@
 import {
   groupByMacro,
+  household,
   INGREDIENTS,
   MAIN_SLOTS,
   matchSwap,
@@ -19,7 +20,7 @@ import { MACRO_COLUMNS, MacroCell } from "./MacroCell.tsx";
 import { EstimateBadge } from "./EstimateBadge.tsx";
 import { IngredientPicker, type PickerSection } from "./IngredientPicker.tsx";
 import { MacroBar } from "./MacroBar.tsx";
-import { grams, kcal, num, pct, ratio, SLOT_LABEL } from "./format.ts";
+import { grams, householdAmount, kcal, num, pct, ratio, SLOT_LABEL } from "./format.ts";
 
 /** Ingredient, grams, kcal, the macro columns and the row buttons. */
 const COLUMNS = 4 + MACRO_COLUMNS.length;
@@ -349,6 +350,7 @@ export function MealCard({
                 const ing = TABLE.get(p.ingredient);
                 const name = ing?.name ?? p.ingredient;
                 const row = nutrientsOf([p], TABLE);
+                const portion = household(p, TABLE);
                 return (
                   <Fragment key={`${p.ingredient}-${i}`}>
                     <tr className="border-t border-line">
@@ -359,6 +361,11 @@ export function MealCard({
                         <div className="flex min-w-0 items-center">
                           <span className="truncate">{name}</span>
                           {ing?.estimate && <EstimateBadge why={ing.estimate} />}
+                          {portion && (
+                            <span className="ml-1.5 hidden flex-none text-[11.5px] whitespace-nowrap text-muted @md:inline">
+                              {householdAmount(portion)}
+                            </span>
+                          )}
                         </div>
                         <p className="text-[11.5px] leading-4 text-muted @md:hidden">
                           P {num(row.protein)} · C {num(row.carbs)} · F {num(row.fat)} g
@@ -380,6 +387,11 @@ export function MealCard({
                           className="w-[68px] rounded-md border border-transparent bg-surface-2 px-2 py-0.5 text-right hover:border-line focus:border-line disabled:bg-transparent"
                         />
                         <span className="ml-1 text-muted">g</span>
+                        {portion && (
+                          <p className="pr-[18px] text-[11.5px] leading-4 text-muted @md:hidden">
+                            {householdAmount(portion)}
+                          </p>
+                        )}
                       </td>
                       <td className="min-w-12 py-1 pl-3 text-right text-muted">{kcal(row.kcal)}</td>
                       {MACRO_COLUMNS.map((c) => (

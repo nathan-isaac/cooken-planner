@@ -201,6 +201,13 @@ export const DAY_TARGET: FitTarget = {
   split: { ...TARGETS.macros },
 };
 
+/** How far a day's totals are from DAY_TARGET: kcal as a share of it, plus each macro share's gap. */
+export function distance(totals: Nutrients): number {
+  const split = macroSplit(totals);
+  const kcal = Math.abs(totals.kcal - DAY_TARGET.kcal) / DAY_TARGET.kcal;
+  return kcal + MACROS.reduce((s, m) => s + Math.abs(split[m] - DAY_TARGET.split[m]), 0);
+}
+
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export function walnutTarget(table: IngredientTable): number {

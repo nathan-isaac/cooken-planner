@@ -29,7 +29,14 @@ function KcalGauge({ value }: { value: number }) {
   );
 }
 
-export function DaySummary({ report }: { report: DayReport }) {
+export function DaySummary({
+  report,
+  exactGrams,
+}: {
+  report: DayReport;
+  /** The planner's fit could not land on household portions, so amounts are exact grams. */
+  exactGrams: boolean;
+}) {
   const passed = report.checks.filter((c) => c.pass).length;
   const all = passed === report.checks.length;
   const { totals, split } = report;
@@ -61,6 +68,14 @@ export function DaySummary({ report }: { report: DayReport }) {
         <p className="text-[12.5px] text-muted">
           Target {TARGETS.kcal.min}-{TARGETS.kcal.max} kcal
         </p>
+        {exactGrams && (
+          <p
+            className="text-[12.5px] text-muted italic"
+            title="No mix of household portions (cups, servings, 10 g steps) kept every check, so the amounts are the fitted grams."
+          >
+            Amounts not rounded to household portions
+          </p>
+        )}
       </div>
 
       <div className="grid min-w-0 content-start gap-3">

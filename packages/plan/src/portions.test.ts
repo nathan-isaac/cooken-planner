@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vite-plus/test";
+import {
+  balanceDay,
+  EMPTY_DAY,
+  evaluateDay,
+  fitItems,
+  household,
+  linkMeal,
+  mealIn,
+  MEALS,
+  owners,
+  rowSpec,
+  setLocked,
+  snapDay,
+  TABLE,
+  withTemplate,
+  type Day,
+} from "./index.ts";
+
+const breakfasts = MEALS.filter((t) => t.slot === "breakfast");
+const lunches = MEALS.filter((t) => t.slot === "lunch");
+const template = (id: string) => MEALS.find((t) => t.id === id)!;
+const pair = (b: string, l: string) =>
+  balanceDay(
+    withTemplate(withTemplate(EMPTY_DAY, "breakfast", template(b)), "lunch", template(l)),
+    MEALS,
+    TABLE,
+  );
+const passing = (day: Day) =>
+  evaluateDay(day, MEALS, TABLE)
+    .checks.filter((c) => c.pass)
+    .map((c) => c.id);
+const snap = (day: Day) => snapDay(day, MEALS, TABLE);
+
+/** Rows of the day's unlocked meals that may move (not seasonings) and sit off any portion step. */
+function offStep(day: Day): string[] {
+  return owners(day)
+    .filter((p) => !p.meal.locked)
+    .flatMap(({ meal }) => {
+      const t = template(meal.template);
+      return fitItems(meal, t, TABLE).flatMap((item, i) => {
+        const row = meal.items[i]!;
+        if (item.min === item.max || rowSpec(row, t, TABLE).role === "flavour") return [];
+        const onStep = household(row, TABLE) !== null || row.grams % 10 === 0;
+        const atBound = row.grams === Math.round(item.min) || row.grams === Math.round(item.max);
+        return onStep || atBound ? [] : [`${meal.slot}: ${row.ingredient} ${row.grams} g`];
+      });
+    });
+}
+
+describe("household amounts", () => {
+  it("names grams on a unit's step, else nothing", () => {
+    const at = (ingredient: string, grams: number) => household({ ingredient, grams }, TABLE);
+    expect(at("soy-milk-unsweetened", 304)).toEqual({ amount: 1.25, unit: "cup" });
+    expect(at("vegan-protein-vanilla", 53)).toEqual({ amount: 1.5, unit: "serving" });
+    expect(at("egg", 150)).toEqual({ amount: 3, unit: "egg" });
+    expect(at("walnuts", 29)).toEqual({ amount: 0.25, unit: "cup" });
+    expect(at("olive-oil-ev", 9)).toEqual({ amount: 2, unit: "tsp" });
+    expect(at("brown-rice-cooked", 75)).toBeNull();
+    expect(at("broccoli-boiled", 300)).toBeNull();
+  });
+});
+
+describe("snapping a day to household portions", () => {
+  /** Snaps each day, checks what must hold, and counts the days that snapped. */
+  function sweep(days: { day: Day; where: string }[]): number {
+    let snapped = 0;
+    for (const { day, where } of days) {
+      const result = snap(day);
+      expect(passing(result.day), where).toEqual(expect.arrayContaining(passing(day)));
+      if (!result.snapped) {
+        expect(result.day, where).toBe(day);
+        continue;
+      }
+      snapped++;
+      // Every movable row on a portion step, but the one that closes the gap.
+      expect(offStep(result.day).length, where).toBeLessThanOrEqual(1);
+      expect(mealIn(result.day, "extra"), where).toBe(
+        mealIn(day, "extra") && mealIn(result.day, "breakfast"),
+      );
+    }
+    return snapped;
+  }
+  const pairs = breakfasts.flatMap((b) => lunches.map((l) => ({ b: b.id, l: l.id })));
+
+  it("keeps every check the fitted day passes, for every pair, and snaps nearly all of them", () => {
+    const snapped = sweep(pairs.map(({ b, l }) => ({ day: pair(b, l), where: `${b} + ${l}` })));
+    // 2026-11-30: 224 of 231 pairs snap; the other 7 keep their fitted grams.
+    expect(snapped).toBeGreaterThanOrEqual(224);
+  });
+
+  it("snaps a meal eaten twice once, for both copies, when one closing row can make up for it", () => {
+    const days = pairs.map(({ b, l }) => ({
+      day: balanceDay(linkMeal(pair(b, l), "extra", "breakfast"), MEALS, TABLE),
+      where: `${b} twice + ${l}`,
+    }));
+    // 2026-11-30: 157 of 231; each step of a meal eaten twice counts twice (two shakes: never).
+    expect(sweep(days)).toBeGreaterThanOrEqual(157);
+  });
+
+  it("leaves locked meals, eggs and walnuts as they are", () => {
+    const day = setLocked(pair("scrambled-eggs", "haystacks"), "lunch", true);
+    const result = snap(day);
+    expect(mealIn(result.day, "lunch")).toEqual(mealIn(day, "lunch"));
+    const grams = (d: Day, id: string) =>
+      mealIn(d, "breakfast")!.items.find((p) => p.ingredient === id)?.grams;
+    for (const id of ["egg", "walnuts"]) expect(grams(result.day, id)).toBe(grams(day, id));
+    expect(snap(setLocked(day, "breakfast", true))).toEqual({
+      day: setLocked(day, "breakfast", true),
+      snapped: true,
+    });
+  });
+});

@@ -1,0 +1,24 @@
+{
+  "steps": [
+    ["cup", 0.25],
+    ["serving", 0.5],
+    ["can", 0.5],
+    ["egg", 1],
+    ["clove", 1],
+    ["banana", 0.5],
+    ["apple", 0.5],
+    ["avocado", 0.5],
+    ["pepper", 0.5],
+    ["date", 1],
+    ["olive", 1],
+    ["slice", 1],
+    ["sheet", 1],
+    ["tsp", 1],
+    ["tbsp", 0.5],
+    ["oz", 0.5]
+  ],
+  "gramsStep": 10,
+  "snapRows": 14,
+  "flexRoles": ["grain", "legume", "fat", "protein"],
+  "unsnapped": ["flavour"]
+}

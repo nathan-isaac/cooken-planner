@@ -1,4 +1,4 @@
-import type { MacroSplit, Slot } from "@cooken/plan";
+import type { Household, MacroSplit, Slot } from "@cooken/plan";
 
 export const SLOT_LABEL: Record<Slot, string> = {
   breakfast: "Breakfast",
@@ -12,3 +12,15 @@ export const kcal = num;
 export const grams = (n: number) => `${Math.round(n)} g`;
 export const pct = (n: number) => `${Math.round(n * 100)}%`;
 export const ratio = (s: MacroSplit) => `${pct(s.protein)} / ${pct(s.carbs)} / ${pct(s.fat)}`;
+
+const FRACTION: Record<number, string> = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
+/** Units said the same for one or more. */
+const SAME_PLURAL = new Set(["tbsp", "tsp", "oz"]);
+
+/** A household amount in words, e.g. "1¼ cups", "½ banana", "3 eggs". */
+export function householdAmount({ amount, unit }: Household): string {
+  const whole = Math.floor(amount + 1e-9);
+  const part = FRACTION[Math.round((amount - whole) * 4) / 4] ?? "";
+  const plural = amount > 1 && !SAME_PLURAL.has(unit);
+  return `${whole || ""}${part} ${unit}${plural ? "s" : ""}`;
+}

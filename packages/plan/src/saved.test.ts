@@ -32,7 +32,11 @@ const v1 = () =>
 describe("reading a save from before a day was a list of meals", () => {
   it("brings back breakfast and lunch with their locks", () => {
     const saved = decode(v1());
-    expect(saved).toEqual({ day: setLocked(generated, "breakfast", true), fitted: true });
+    expect(saved).toEqual({
+      day: setLocked(generated, "breakfast", true),
+      fitted: true,
+      snapped: false,
+    });
   });
 
   it("leaves out a meal that was not planned yet", () => {
@@ -94,15 +98,21 @@ describe("saving a day", () => {
 
   it("brings back every kind of day as it was", () => {
     for (const day of [EMPTY_DAY, generated, linked, withBowl, setLocked(linked, "extra", true)])
-      for (const fitted of [true, false])
-        expect(decode(encodeSaved({ day, fitted }))).toEqual({ day, fitted });
+      for (const [fitted, snapped] of [
+        [true, true],
+        [true, false],
+        [false, false],
+      ] as const)
+        expect(decode(encodeSaved({ day, fitted, snapped }))).toEqual({ day, fitted, snapped });
   });
 
   it("drops a day whose copies have no meal to copy, or with a slot twice", () => {
-    const encoded = json(encodeSaved({ day: linked, fitted: true }));
+    const encoded = json(encodeSaved({ day: linked, fitted: true, snapped: true }));
     const orphan = json(encoded);
     orphan.day.meals = orphan.day.meals.filter((m: { slot: string }) => m.slot !== "breakfast");
-    const chained = json(encodeSaved({ day: linkMeal(linked, "lunch", "extra"), fitted: true }));
+    const chained = json(
+      encodeSaved({ day: linkMeal(linked, "lunch", "extra"), fitted: true, snapped: true }),
+    );
     chained.day.meals[1] = { slot: "lunch", link: "extra" };
     const twice = json(encoded);
     twice.day.meals.push(twice.day.meals[0]);
@@ -113,7 +123,7 @@ describe("saving a day", () => {
   });
 
   it("drops a day with a made-up meal that does not check out", () => {
-    const encoded = json(encodeSaved({ day: withBowl, fitted: true }));
+    const encoded = json(encodeSaved({ day: withBowl, fitted: true, snapped: true }));
     const unprefixed = json(encoded);
     unprefixed.day.adhoc[0].id = "bowl";
     const unknownFood = json(encoded);
@@ -129,6 +139,8 @@ describe("saving a day", () => {
   });
 
   it("drops a save from a version it does not know", () => {
-    expect(decode({ ...json(encodeSaved({ day: generated, fitted: true })), v: 3 })).toBeNull();
+    expect(
+      decode({ ...json(encodeSaved({ day: generated, fitted: true, snapped: true })), v: 3 }),
+    ).toBeNull();
   });
 });
