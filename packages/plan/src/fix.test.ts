@@ -162,6 +162,25 @@ describe("what to change", () => {
     }
   });
 
+  it("leaves every meal it changes realistic", () => {
+    const shake = chooseMeal("breakfast", meal("protein-shake"), planned, NO_LOCKS, MEALS, TABLE);
+    const days = [
+      edit(planned, "lunch", (items) =>
+        items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 15 } : p)),
+      ),
+      edit(shake, "lunch", (items) => items.filter((p) => p.ingredient !== "seitan-homemade")),
+      edit(shake, "breakfast", (items) =>
+        items.map((p) => (p.ingredient === "banana" ? { ...p, grams: 120 } : p)),
+      ),
+    ];
+    for (const day of days) {
+      const all = suggest(day);
+      expect(all.length).toBeGreaterThan(0);
+      for (const s of all)
+        expect(evaluateDay(s.plan, MEALS, TABLE).meals[s.fix.slot]!.realism.problems).toEqual([]);
+    }
+  });
+
   it("never suggests eggs, even for a meal without them", () => {
     const tofu = chooseMeal("breakfast", meal("tofu-scramble"), planned, NO_LOCKS, MEALS, TABLE);
     const off = edit(tofu, "lunch", (items) =>

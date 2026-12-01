@@ -5,7 +5,15 @@ import {
   type Nutrients,
   type Portion,
 } from "./nutrition.ts";
-import { rowSpec, type MealKind, type Role } from "./realism.ts";
+import {
+  capsOf,
+  roleOf,
+  rowSpec,
+  stiffnessOf,
+  type MealCaps,
+  type MealKind,
+  type Role,
+} from "./realism.ts";
 
 export const SLOTS = ["breakfast", "lunch"] as const;
 export type Slot = (typeof SLOTS)[number];
@@ -54,20 +62,40 @@ export interface FitTarget {
   split: MacroSplit;
   /** Soft floor on fiber grams. */
   fiber?: number;
+  /** Soft floor on grams of vegetables. */
+  vegetables?: number;
+  /** How hard the meals' caps pull, as a share of their usual weight (default 1). */
+  caps?: number;
 }
 
-/** A gram amount to solve for: where it starts, its recipe shape, and its bounds. */
+/** A gram amount to solve for: its recipe shape, its bounds, and how hard it holds to its dish. */
 export interface FitItem {
   ingredient: string;
-  /** Recipe grams the fit stays close to. */
+  /** Recipe grams the fit stays close to, scaled with the whole dish. */
   shape: number;
   min: number;
   max: number;
+  /** Weight of staying at the dish's scale times the shape (see stiffnessOf); 0 when fixed. */
+  stiffness: number;
 }
 
-/** Pull toward the recipe's grams, so fitting keeps the dish recognisable. */
+/** One meal's items for a fit, with its caps when its grams can move. */
+export interface FitMeal {
+  items: FitItem[];
+  caps?: MealCaps;
+}
+
+/** Pull toward the recipe's grams, so fitting keeps the dish recognisable; times each row's stiffness. */
 const SHAPE = 0.02;
-const SWEEPS = 600;
+/** Pull of each meal's scale toward 1: weak, so a dish scales as a whole before any row distorts. */
+const SCALE = 0.005;
+/** How far one meal's scale may go. */
+const SCALES = { min: 0.4, max: 3 };
+/** Day targets win; a meal's caps (kcal band, protein floor, size, liquid) bend first. */
+const WEIGHT = { day: 3000, fiber: 150, band: 150, protein: 150, size: 400, liquid: 150 };
+/** Soft caps aim this far inside (a share of the day, or of the cap), so their small give lands inside. */
+const MARGIN = 0.02;
+const SWEEPS = 300;
 
 export function mealFromTemplate(template: MealTemplate): Meal {
   return {
@@ -81,26 +109,35 @@ export function mealFromTemplate(template: MealTemplate): Meal {
   };
 }
 
-/** Bounds for a meal's items, from each row's spec (see rowSpec); a row without bounds keeps its grams. */
+/**
+ * Bounds for a meal's items, from each row's spec (see rowSpec), and how hard
+ * each holds to the dish (by role and the meal's kind); a row without bounds
+ * keeps its grams.
+ */
 export function fitItems(
   meal: Meal,
   template: MealTemplate | undefined,
   table: IngredientTable,
 ): FitItem[] {
+  const caps = capsOf(template);
   return meal.items.map((p) => {
-    const { bounds } = rowSpec(p, template, table);
-    if (!bounds) return { ingredient: p.ingredient, shape: p.grams, min: p.grams, max: p.grams };
-    return { ingredient: p.ingredient, shape: bounds.grams, min: bounds.min, max: bounds.max };
+    const { role, bounds } = rowSpec(p, template, table);
+    if (!bounds) return kept(p);
+    const { grams: shape, min, max } = bounds;
+    return { ingredient: p.ingredient, shape, min, max, stiffness: stiffnessOf(role, caps) };
   });
 }
 
+const kept = (p: Portion): FitItem => ({
+  ingredient: p.ingredient,
+  shape: p.grams,
+  min: p.grams,
+  max: p.grams,
+  stiffness: 0,
+});
+
 export function fixedItems(meal: Meal): FitItem[] {
-  return meal.items.map((p) => ({
-    ingredient: p.ingredient,
-    shape: p.grams,
-    min: p.grams,
-    max: p.grams,
-  }));
+  return meal.items.map(kept);
 }
 
 interface Row {
@@ -108,65 +145,152 @@ interface Row {
   a: number[];
   target: number;
   weight: number;
-  /** Only penalise being below target. */
-  floor?: boolean;
+  /** Only penalise being below (floor) or above (ceiling) the target. */
+  side?: "floor" | "ceiling";
 }
 
-function rows(per: Nutrients[], target: FitTarget): Row[] {
+/** The day's kcal and macro shares, and the fiber or vegetable floor when one is aimed for. */
+function dayRows(per: Nutrients[], veg: boolean[], target: FitTarget): Row[] {
   const k = target.kcal;
   // Macro shares are linear once written as 4P - share * (4P + 4C + 9F) = 0.
   const energy = (p: Nutrients) => 4 * p.protein + 4 * p.carbs + 9 * p.fat;
   const share = (m: "protein" | "carbs", p: Nutrients) =>
     (4 * p[m] - target.split[m] * energy(p)) / 100 / k;
   const out: Row[] = [
-    { a: per.map((p) => p.kcal / 100 / k), target: 1, weight: 400 },
-    { a: per.map((p) => share("protein", p)), target: 0, weight: 400 },
-    { a: per.map((p) => share("carbs", p)), target: 0, weight: 400 },
+    { a: per.map((p) => p.kcal / 100 / k), target: 1, weight: WEIGHT.day },
+    { a: per.map((p) => share("protein", p)), target: 0, weight: WEIGHT.day },
+    { a: per.map((p) => share("carbs", p)), target: 0, weight: WEIGHT.day },
   ];
   if (target.fiber) {
     const f = target.fiber;
-    out.push({ a: per.map((p) => p.fiber / 100 / f), target: 1, weight: 20, floor: true });
+    const a = per.map((p) => p.fiber / 100 / f);
+    out.push({ a, target: 1, weight: WEIGHT.fiber, side: "floor" });
+  }
+  if (target.vegetables) {
+    const v = target.vegetables;
+    out.push({
+      a: veg.map((y) => (y ? 1 / v : 0)),
+      target: 1,
+      weight: WEIGHT.fiber,
+      side: "floor",
+    });
   }
   return out;
 }
 
 /**
- * Grams for each item so their sum hits the target kcal and macro split (and the
- * fiber floor where it can), staying near each item's recipe shape within its
- * bounds. Bounded least squares by coordinate descent on a small convex problem;
- * returns whole grams.
+ * One meal's caps as soft rows: its share of the day's kcal within the band,
+ * its protein floor, its size cap and a shake's liquid share. `mine` keeps a
+ * coefficient for the meal's own items and zeroes the rest.
+ */
+function capRows(
+  caps: MealCaps,
+  mine: (f: (p: Nutrients, i: number) => number) => number[],
+  liquid: boolean[],
+  target: FitTarget,
+): Row[] {
+  const k = target.kcal;
+  const weight = target.caps ?? 1;
+  const kcal = mine((p) => p.kcal / 100 / k);
+  const out: Row[] = [
+    { a: kcal, target: caps.kcalShare.min + MARGIN, weight: weight * WEIGHT.band, side: "floor" },
+    { a: kcal, target: caps.kcalShare.max - MARGIN, weight: weight * WEIGHT.band, side: "ceiling" },
+    {
+      a: mine((p) => p.protein / 100 / caps.proteinMin),
+      target: 1,
+      weight: weight * WEIGHT.protein,
+      side: "floor",
+    },
+    {
+      a: mine(() => 1 / caps.maxGrams),
+      target: 1 - MARGIN,
+      weight: weight * WEIGHT.size,
+      side: "ceiling",
+    },
+  ];
+  const wet = caps.liquid;
+  if (wet) {
+    const a = mine((_, i) => ((liquid[i] ? 1 : 0) - wet.share) / caps.maxGrams);
+    out.push({ a, target: MARGIN, weight: weight * WEIGHT.liquid, side: "floor" });
+  }
+  return out;
+}
+
+/** Whether a row's residual counts: always, or only on its side of the target. */
+const active = (row: Row, r: number) =>
+  row.side === "floor" ? r < 0 : row.side === "ceiling" ? r > 0 : true;
+
+/**
+ * Grams for each meal's items so the day hits the target kcal and macro split
+ * (and the fiber floor where it can). Each meal with caps gets a free scale:
+ * every row is pulled toward its recipe grams times that scale, stiff rows
+ * (liquid, vegetables, flavour, every row of a set meal) harder than flex rows
+ * (grain, legume, fat, protein of a flexible meal), so a dish scales as a
+ * whole first and only then do its flex rows give. The caps are soft rows that
+ * yield to the day's targets. Bounded least squares by coordinate descent on a
+ * small convex problem; returns whole grams per meal.
  */
 export function solve(
-  items: readonly FitItem[],
+  meals: readonly FitMeal[],
   target: FitTarget,
   table: IngredientTable,
-): number[] {
-  const R = rows(
-    items.map((i) => lookup(table, i.ingredient).per100g),
-    target,
-  );
+): number[][] {
+  const items = meals.flatMap((m) => m.items);
+  const owner = meals.flatMap((m, j) => m.items.map(() => j));
+  const starts = meals.map((_, j) => owner.indexOf(j));
+  const per = items.map((i) => lookup(table, i.ingredient).per100g);
+  const liquid = items.map((i) => roleOf(lookup(table, i.ingredient)) === "liquid");
+  const veg = items.map((i) => lookup(table, i.ingredient).group === "vegetable");
+  const R = [
+    ...dayRows(per, veg, target),
+    ...meals.flatMap((m, j) =>
+      m.caps
+        ? capRows(m.caps, (f) => per.map((p, i) => (owner[i] === j ? f(p, i) : 0)), liquid, target)
+        : [],
+    ),
+  ];
   const x = items.map((i) => Math.min(i.max, Math.max(i.min, i.shape)));
-  const r = R.map((row) => row.a.reduce((s, ai, i) => s + ai * (x[i] ?? 0), 0) - row.target);
+  const s = meals.map(() => 1);
+  const r = R.map((row) => row.a.reduce((sum, ai, i) => sum + ai * (x[i] ?? 0), 0) - row.target);
+
+  // Each item's rows with a non-zero coefficient, so a step only touches those.
+  const touches = items.map((_, i) => R.flatMap((row, k) => (row.a[i] ? [k] : [])));
+
+  const step = (item: FitItem, i: number) => {
+    if (item.min === item.max) return;
+    const xi = x[i] ?? 0;
+    const g = item.shape || 1;
+    const w = (SHAPE * item.stiffness) / (g * g);
+    let num = w * g * (s[owner[i]!] ?? 1);
+    let den = w;
+    for (const k of touches[i]!) {
+      const row = R[k]!;
+      const rk = r[k]!;
+      if (!active(row, rk)) continue;
+      const ai = row.a[i]!;
+      num -= row.weight * ai * (rk - ai * xi);
+      den += row.weight * ai * ai;
+    }
+    const next = Math.min(item.max, Math.max(item.min, den > 0 ? num / den : xi));
+    for (const k of touches[i]!) r[k] = r[k]! + R[k]!.a[i]! * (next - xi);
+    x[i] = next;
+  };
+  /** The scale that best fits the meal's rows, pulled weakly toward 1. */
+  const rescale = (m: FitMeal, j: number) => {
+    let num = SCALE;
+    let den = SCALE;
+    m.items.forEach((item, at) => {
+      if (item.min === item.max || !item.shape) return;
+      num += SHAPE * item.stiffness * ((x[(starts[j] ?? 0) + at] ?? 0) / item.shape);
+      den += SHAPE * item.stiffness;
+    });
+    s[j] = Math.min(SCALES.max, Math.max(SCALES.min, num / den));
+  };
 
   for (let sweep = 0; sweep < SWEEPS; sweep++) {
-    items.forEach((item, i) => {
-      if (item.min === item.max) return;
-      const xi = x[i] ?? 0;
-      const g = item.shape || 1;
-      const lambda = SHAPE / (g * g);
-      let num = lambda * g;
-      let den = lambda;
-      R.forEach((row, k) => {
-        const rk = r[k] ?? 0;
-        if (row.floor && rk >= 0) return;
-        const ai = row.a[i] ?? 0;
-        num -= row.weight * ai * (rk - ai * xi);
-        den += row.weight * ai * ai;
-      });
-      const next = Math.min(item.max, Math.max(item.min, num / den));
-      R.forEach((row, k) => (r[k] = (r[k] ?? 0) + (row.a[i] ?? 0) * (next - xi)));
-      x[i] = next;
-    });
+    items.forEach(step);
+    meals.forEach(rescale);
   }
-  return x.map((g) => Math.round(g));
+  let at = 0;
+  return meals.map((m) => m.items.map(() => Math.round(x[at++] ?? 0)));
 }

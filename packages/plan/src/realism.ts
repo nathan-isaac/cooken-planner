@@ -34,11 +34,19 @@ export interface Bounds {
 interface RoleRule {
   /** How a swap matches amounts: same grams (a liquid for a liquid) or same main macro. */
   match: "grams" | "macro";
+  /**
+   * How hard a re-fit holds the row to the whole dish scaled (1 = a flex row
+   * that absorbs slack; liquid, vegetables and flavour are stiff).
+   */
+  stiffness: number;
   /** Bounds for a row of this role the user added; none means it keeps its grams. */
   added?: Bounds;
 }
 
-interface KindRule {
+/** A meal kind's caps (data/realism.json), used by the realism gate and as soft rows in the fit. */
+export interface MealCaps {
+  /** The meal that absorbs the day's slack in its flex rows; a set meal (a shake) scales as a whole. */
+  flexible: boolean;
   maxGrams: number;
   /** A shake's liquid: at least this many grams and this share of the meal's weight. */
   liquid?: { min: number; share: number };
@@ -50,8 +58,20 @@ interface KindRule {
 const DATA = realismJson as {
   roles: Record<Role, RoleRule>;
   byGroup: Record<IngredientGroup, Role>;
-  kinds: Record<MealKind, KindRule>;
+  kinds: Record<MealKind, MealCaps>;
+  /** The least stiffness of any row in a set meal. */
+  setMealStiffness: number;
 };
+
+/** A template's caps, by its kind (a plate when it has none). */
+export const capsOf = (template: MealTemplate | undefined): MealCaps =>
+  DATA.kinds[template?.kind ?? "plate"];
+
+/** How hard a re-fit holds a row of this role to its dish: flex rows only flex in a flexible meal. */
+export const stiffnessOf = (role: Role, caps: MealCaps): number =>
+  caps.flexible
+    ? DATA.roles[role].stiffness
+    : Math.max(DATA.roles[role].stiffness, DATA.setMealStiffness);
 
 /** An ingredient's usual role: its own, a seasoning's, else its food group's. */
 export function roleOf(ingredient: Ingredient): Role {

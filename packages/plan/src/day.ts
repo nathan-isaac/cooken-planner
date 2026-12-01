@@ -5,6 +5,7 @@ import {
   SLOTS,
   solve,
   type FitItem,
+  type FitMeal,
   type FitTarget,
   type Meal,
   type MealRow,
@@ -24,7 +25,7 @@ import {
   type MacroSplit,
   type Nutrients,
 } from "./nutrition.ts";
-import { plausible, type Plausibility } from "./realism.ts";
+import { capsOf, plausible, type Plausibility } from "./realism.ts";
 import { TARGETS } from "./targets.ts";
 
 /** One day: breakfast and lunch, no snacks. */
@@ -202,10 +203,56 @@ function withWalnuts(plan: DayPlan, locks: Locks, table: IngredientTable): DayPl
   };
 }
 
+interface Part {
+  slot: Slot;
+  meal: Meal;
+  fit: FitMeal;
+}
+
+/** Each planned meal as a fit: locked ones fixed, the rest with their bounds and caps. */
+function fitParts(
+  day: DayPlan,
+  locks: Locks,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): Part[] {
+  return SLOTS.flatMap((slot): Part[] => {
+    const meal = day[slot];
+    if (!meal) return [];
+    const template = templateOf(meal, templates);
+    const fit: FitMeal = locks[slot]
+      ? { items: fixedItems(meal) }
+      : { items: fitItems(meal, template, table), caps: capsOf(template) };
+    return [{ slot, meal, fit }];
+  });
+}
+
+/**
+ * What to aim for, in order: 40 g fiber, else 1 lb of vegetables (a little over
+ * either, as the floors are soft and grams get rounded) unless the vegetables
+ * already carry the day; each with the meals' caps, then with them softened, as
+ * the day's targets come first.
+ */
+function aims(items: readonly FitItem[], table: IngredientTable): FitTarget[] {
+  const vegFloor = items.reduce(
+    (s, i) => s + (table.get(i.ingredient)?.group === "vegetable" ? i.min : 0),
+    0,
+  );
+  const day: FitTarget[] =
+    vegFloor >= TARGETS.vegetablesMin
+      ? [DAY_TARGET]
+      : [
+          { ...DAY_TARGET, fiber: TARGETS.fiberMin + 2 },
+          { ...DAY_TARGET, vegetables: TARGETS.vegetablesMin + 10 },
+        ];
+  return [...day, ...day.map((aim) => ({ ...aim, caps: SOFT_CAPS }))];
+}
+
 /**
  * Re-fit the grams of the unlocked meals together so the whole day hits the
  * targets; locked meals keep their grams and count toward the day as they are.
- * Each unlocked meal stays close to its recipe from the meal list.
+ * Each unlocked meal stays close to its recipe from the meal list and within its
+ * caps where the day allows; the realism check reports any cap it misses.
  */
 export function balanceDay(
   plan: DayPlan,
@@ -214,36 +261,38 @@ export function balanceDay(
   table: IngredientTable,
 ): DayPlan {
   const day = withWalnuts(plan, locks, table);
-  const parts: { slot: Slot; meal: Meal; items: FitItem[] }[] = [];
-  for (const slot of SLOTS) {
-    const meal = day[slot];
-    if (!meal) continue;
-    const items = locks[slot]
-      ? fixedItems(meal)
-      : fitItems(meal, templateOf(meal, templates), table);
-    parts.push({ slot, meal, items });
-  }
-  const all = parts.flatMap((p) => p.items);
+  const parts = fitParts(day, locks, templates, table);
+  const all = parts.flatMap((p) => p.fit.items);
   if (all.every((i) => i.min === i.max)) return day;
 
-  // Aim for fiber only when the vegetables can't carry the day; 2 g over, as the floor is soft and grams get rounded.
-  const vegFloor = all.reduce(
-    (s, i) => s + (table.get(i.ingredient)?.group === "vegetable" ? i.min : 0),
-    0,
-  );
-  const target: FitTarget =
-    vegFloor >= TARGETS.vegetablesMin ? DAY_TARGET : { ...DAY_TARGET, fiber: TARGETS.fiberMin + 2 };
-  const grams = solve(all, target, table);
-
-  const next: DayPlan = { ...day };
-  let at = 0;
-  for (const { slot, meal, items } of parts) {
-    const own = grams.slice(at, at + items.length);
-    at += items.length;
-    next[slot] = { ...meal, items: meal.items.map((p, i) => ({ ...p, grams: own[i] ?? p.grams })) };
+  const fitted = (target: FitTarget): DayPlan => {
+    const fits = parts.map((p) => p.fit);
+    const grams = solve(fits, target, table);
+    const next: DayPlan = { ...day };
+    parts.forEach(({ slot, meal }, j) => {
+      const own = grams[j] ?? [];
+      next[slot] = {
+        ...meal,
+        items: meal.items.map((p, i) => ({ ...p, grams: own[i] ?? p.grams })),
+      };
+    });
+    return next;
+  };
+  let first: DayPlan | undefined;
+  for (const aim of aims(all, table)) {
+    const next = fitted(aim);
+    if (meetsDay(next, templates, table)) return next;
+    first ??= next;
   }
-  return next;
+  return first ?? day;
 }
+
+/** How hard the caps pull when the day cannot be hit with them at full weight. */
+const SOFT_CAPS = 0.1;
+const DAY_CHECKS: readonly Check["id"][] = ["kcal", "macros", "fiber-veg"];
+
+const meetsDay = (plan: DayPlan, templates: readonly MealTemplate[], table: IngredientTable) =>
+  evaluateDay(plan, templates, table).checks.every((c) => c.pass || !DAY_CHECKS.includes(c.id));
 
 /** Lower is better: failed checks first, then how far the day is from the targets. */
 function score(plan: DayPlan, templates: readonly MealTemplate[], table: IngredientTable): number {

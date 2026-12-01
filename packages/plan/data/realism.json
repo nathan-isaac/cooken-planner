@@ -1,15 +1,28 @@
 {
   "roles": {
-    "liquid": { "match": "grams", "added": { "min": 120, "max": 500, "grams": 240 } },
-    "protein": { "match": "macro", "added": { "min": 20, "max": 250, "grams": 100 } },
-    "legume": { "match": "macro", "added": { "min": 50, "max": 250, "grams": 150 } },
-    "grain": { "match": "macro", "added": { "min": 30, "max": 250, "grams": 100 } },
-    "veg": { "match": "grams", "added": { "min": 50, "max": 400, "grams": 100 } },
-    "fruit": { "match": "macro", "added": { "min": 30, "max": 250, "grams": 100 } },
-    "seed": { "match": "macro", "added": { "min": 5, "max": 40, "grams": 15 } },
-    "fat": { "match": "macro", "added": { "min": 3, "max": 30, "grams": 10 } },
-    "flavour": { "match": "grams" }
+    "liquid": {
+      "match": "grams",
+      "stiffness": 20,
+      "added": { "min": 120, "max": 500, "grams": 240 }
+    },
+    "protein": {
+      "match": "macro",
+      "stiffness": 1,
+      "added": { "min": 20, "max": 250, "grams": 100 }
+    },
+    "legume": {
+      "match": "macro",
+      "stiffness": 1,
+      "added": { "min": 50, "max": 250, "grams": 150 }
+    },
+    "grain": { "match": "macro", "stiffness": 1, "added": { "min": 30, "max": 250, "grams": 100 } },
+    "veg": { "match": "grams", "stiffness": 5, "added": { "min": 50, "max": 400, "grams": 100 } },
+    "fruit": { "match": "macro", "stiffness": 5, "added": { "min": 30, "max": 250, "grams": 100 } },
+    "seed": { "match": "macro", "stiffness": 5, "added": { "min": 5, "max": 40, "grams": 15 } },
+    "fat": { "match": "macro", "stiffness": 1, "added": { "min": 3, "max": 30, "grams": 10 } },
+    "flavour": { "match": "grams", "stiffness": 20 }
   },
+  "setMealStiffness": 10,
   "byGroup": {
     "protein": "protein",
     "dairy": "protein",
@@ -26,12 +39,14 @@
   },
   "kinds": {
     "shake": {
+      "flexible": false,
       "maxGrams": 700,
       "liquid": { "min": 240, "share": 0.5 },
       "proteinMin": 25,
       "kcalShare": { "min": 0.4, "max": 0.6 }
     },
     "plate": {
+      "flexible": true,
       "maxGrams": 900,
       "proteinMin": 25,
       "kcalShare": { "min": 0.4, "max": 0.6 }

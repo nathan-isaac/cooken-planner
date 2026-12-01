@@ -333,7 +333,8 @@ export function fixDay(
   const suggestions = candidates(ctx, locks).flatMap((c): Suggestion[] => {
     const after = evaluateDay(c.plan, templates, table);
     const remaining = badness(after.totals);
-    if (remaining >= now || !keepsPassing(after.checks)) return [];
+    const realistic = after.meals[c.fix.slot]?.realism.pass ?? false;
+    if (remaining >= now || !keepsPassing(after.checks) || !realistic) return [];
     const { totals, split } = after;
     const size = c.moved + KIND_COST[c.fix.kind];
     return [{ fix: c.fix, plan: c.plan, totals, split, fixes: remaining === 0, remaining, size }];

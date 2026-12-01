@@ -17,10 +17,13 @@ import {
   type MealTemplate,
 } from "./index.ts";
 
+/** Failed daily checks; the realism gate is asked for separately (`realistic`). */
 const failing = (plan: DayPlan) =>
   evaluateDay(plan, MEALS, TABLE)
     .checks.filter((c) => !c.pass && c.id !== "realistic")
     .map((c) => `${c.id}: ${c.detail}`);
+const realistic = (plan: DayPlan) =>
+  evaluateDay(plan, MEALS, TABLE).checks.find((c) => c.id === "realistic")!;
 
 const meal = (id: string): MealTemplate => MEALS.find((t) => t.id === id)!;
 const choose = (slot: "breakfast" | "lunch", id: string, plan: DayPlan, locks: Locks = NO_LOCKS) =>
@@ -34,14 +37,28 @@ describe("generating a day", () => {
     expect(day.breakfast).not.toBeNull();
     expect(day.lunch).not.toBeNull();
     expect(failing(day)).toEqual([]);
+    expect(realistic(day).detail).toBe("ok");
   });
 
-  it("balances any breakfast with any lunch from the list", () => {
+  it("plans a realistic day around any meal from the list", () => {
+    for (const t of MEALS) {
+      const day = choose(t.slot, t.id, EMPTY_DAY);
+      expect(failing(day), t.id).toEqual([]);
+      expect(realistic(day).detail, t.id).toBe("ok");
+    }
+  });
+
+  it("balances any breakfast with any lunch from the list, nearly all of them realistic", () => {
+    let real = 0;
     for (const b of breakfasts)
       for (const l of lunches) {
         const day = choose("lunch", l.id, choose("breakfast", b.id, EMPTY_DAY));
         expect(failing(day), `${b.id} + ${l.id}`).toEqual([]);
+        if (realistic(day).pass) real++;
       }
+    // Sweep of all 231 pairs (2026-11-30): every one on target before and after the fit
+    // learned per-meal scales and caps; realistic went from 57 to 226. Never fewer.
+    expect(real).toBeGreaterThanOrEqual(226);
   });
 
   it("picking a meal fills the other slot when it is empty", () => {

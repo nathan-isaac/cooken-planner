@@ -138,6 +138,34 @@ describe("swap suggestions", () => {
   });
 });
 
+describe("every suggested swap", () => {
+  it("keeps each meal of a planned day realistic", () => {
+    for (const t of MEALS) {
+      const day = chooseMeal(t.slot, t, EMPTY_DAY, NO_LOCKS, MEALS, TABLE);
+      for (const slot of ["breakfast", "lunch"] as const) {
+        const meal = day[slot]!;
+        expect(plausible(meal, MEALS, TABLE).pass, `${t.id}: ${slot}`).toBe(true);
+        meal.items.forEach((p, index) => {
+          for (const s of swapSuggestions(meal, index, MEALS, TABLE)) {
+            const swapped = swapInDay(
+              day,
+              NO_LOCKS,
+              false,
+              slot,
+              index,
+              s.ingredient.id,
+              MEALS,
+              TABLE,
+            );
+            const where = `${t.id}: ${slot} ${p.ingredient} -> ${s.ingredient.id}`;
+            expect(plausible(swapped.plan[slot]!, MEALS, TABLE).problems, where).toEqual([]);
+          }
+        });
+      }
+    }
+  });
+});
+
 describe("swapping a row in a planned day", () => {
   const day = chooseMeal(
     "lunch",
@@ -213,6 +241,22 @@ describe("re-fitting after swaps and adds", () => {
     const to = pick(r, options).ingredient.id;
     return swapInDay(plan, NO_LOCKS, true, "breakfast", index, to, MEALS, TABLE).plan;
   }
+
+  it("keeps a swapped and re-fitted shake realistic", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const r = random(seed);
+      let plan = shake;
+      for (let i = 0; i < 6; i++) {
+        const index = Math.floor(r() * plan.breakfast!.items.length);
+        const options = swapSuggestions(plan.breakfast!, index, MEALS, TABLE);
+        if (options.length === 0) continue;
+        const to = pick(r, options).ingredient.id;
+        plan = swapInDay(plan, NO_LOCKS, true, "breakfast", index, to, MEALS, TABLE).plan;
+        const { problems } = plausible(plan.breakfast!, MEALS, TABLE);
+        expect(problems, `seed ${seed}, step ${i}`).toEqual([]);
+      }
+    }
+  });
 
   it("keeps the shake's liquid at 240 g or more through random swaps, adds and 10 re-fits", () => {
     for (let seed = 1; seed <= 40; seed++) {
