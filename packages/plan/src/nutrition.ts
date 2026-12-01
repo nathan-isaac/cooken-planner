@@ -33,6 +33,8 @@ export interface Ingredient {
   tags?: IngredientTag[];
   /** Its usual job in a meal when its food group says otherwise (soy milk is a liquid). */
   role?: Role;
+  /** A part of the user's batch recipes that is not eaten as it is (gluten flour): never suggested. */
+  recipeOnly?: boolean;
   /** Other names the user may search by, e.g. "way" for whey. */
   aliases?: string[];
   per100g: Nutrients;

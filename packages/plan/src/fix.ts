@@ -44,12 +44,17 @@ export interface DayGap {
   off: boolean;
 }
 
-/** How far the day's totals are from the kcal range and the macro split. */
-export function dayGap(totals: Nutrients): DayGap {
+/** kcal to add (positive) or take off (negative) to reach the day's range; 0 inside it. */
+function kcalToRange(kcal: number): number {
   const { min, max } = TARGETS.kcal;
+  return kcal < min ? min - kcal : kcal > max ? max - kcal : 0;
+}
+
+/** How far the day's totals are from the kcal range and the macro split. */
+function dayGap(totals: Nutrients): DayGap {
   const k = totals.kcal;
-  const kcalDelta = k < min ? min - k : k > max ? max - k : 0;
-  const basis = Math.min(max, Math.max(min, k));
+  const kcalDelta = kcalToRange(k);
+  const basis = k + kcalDelta;
   const split = macroSplit(totals);
   const macros = MACROS.map((macro) => {
     const target = (TARGETS.macros[macro] * basis) / ATWATER[macro];
@@ -78,8 +83,7 @@ export function dayGap(totals: Nutrients): DayGap {
  */
 function badness(totals: Nutrients): number {
   const { min, max } = TARGETS.kcal;
-  const k = totals.kcal;
-  const kcalOut = (k < min ? min - k : k > max ? k - max : 0) / ((max - min) / 2);
+  const kcalOut = kcalToRange(totals.kcal) / ((max - min) / 2);
   const split = macroSplit(totals);
   const tol = TARGETS.macroTolerance;
   const macroOut = MACROS.map(

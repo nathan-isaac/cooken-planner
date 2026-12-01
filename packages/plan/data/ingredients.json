@@ -838,7 +838,7 @@
     "id": "bone-broth-beef",
     "name": "Bone broth, beef",
     "group": "other",
-    "role": "liquid",
+    "role": "broth",
     "aliases": ["stock"],
     "per100g": {
       "kcal": 19,
@@ -860,7 +860,7 @@
     "id": "bone-broth-chicken",
     "name": "Bone broth, chicken",
     "group": "other",
-    "role": "liquid",
+    "role": "broth",
     "aliases": ["stock"],
     "per100g": {
       "kcal": 20,
@@ -949,6 +949,7 @@
     "id": "vital-wheat-gluten",
     "name": "Gluten flour, organic (Azure Market Organics)",
     "group": "protein",
+    "recipeOnly": true,
     "aliases": ["vital wheat gluten", "wheat gluten"],
     "per100g": {
       "kcal": 346.7,
@@ -970,6 +971,7 @@
     "id": "chicken-style-seasoning",
     "name": "Chicken-style seasoning, vegan (McKay's)",
     "group": "condiment",
+    "recipeOnly": true,
     "aliases": ["broth powder", "bouillon", "chicken seasoning"],
     "per100g": {
       "kcal": 285.7,
@@ -1016,6 +1018,7 @@
     "id": "water",
     "name": "Water",
     "group": "other",
+    "recipeOnly": true,
     "role": "liquid",
     "per100g": {
       "kcal": 0,

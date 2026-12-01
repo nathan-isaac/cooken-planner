@@ -99,7 +99,7 @@ export function swapSuggestions(
     plausible(swapped(meal, index, m), templates, table).problems.every((p) => passing.has(p.rule));
   const kind = (m: SwapMatch) => (m.ingredient.group === old.group ? 0 : 1);
   return [...table.values()]
-    .filter((i) => !here.has(i.id) && !neverScaled(i) && roleOf(i) === role)
+    .filter((i) => !here.has(i.id) && !i.recipeOnly && !neverScaled(i) && roleOf(i) === role)
     .map((i) => matchSwap(meal, index, i, templates, table))
     .filter(keeps)
     .sort(

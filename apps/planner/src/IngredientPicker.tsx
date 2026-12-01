@@ -181,8 +181,8 @@ export function IngredientPicker({
                         isActive ? "bg-surface-2 text-accent" : ""
                       }`}
                     >
-                      <span className="truncate">
-                        {ingredient.name}
+                      <span className="flex min-w-0 items-center">
+                        <span className="truncate">{ingredient.name}</span>
                         {ingredient.estimate && <EstimateBadge why={ingredient.estimate} />}
                       </span>
                       <span className="shrink-0 text-[12px] text-muted">{detail(ingredient)}</span>

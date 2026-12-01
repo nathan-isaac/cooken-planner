@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   chooseMeal,
-  dayGap,
   EMPTY_DAY,
   evaluateDay,
   macroGroup,
@@ -42,21 +41,25 @@ const suggest = (plan: DayPlan, locks: Locks = NO_LOCKS) =>
   fixDay(plan, locks, MEALS, TABLE)?.suggestions ?? [];
 
 describe("the gap to the day's targets", () => {
-  it("is nothing on a fitted day", () => {
-    const gap = dayGap(evaluateDay(planned, MEALS, TABLE).totals);
-    expect(gap.off).toBe(false);
-    expect(gap.kcal.delta).toBe(0);
-  });
-
-  it("gives the kcal to the range and the grams of each macro to its share", () => {
-    const totals = { kcal: 1600, protein: 100, carbs: 160, fat: 70, fiber: 30 };
-    const gap = dayGap(totals);
-    expect(gap.kcal).toEqual({ value: 1600, delta: TARGETS.kcal.min - 1600, off: true });
-    const protein = gap.macros.find((m) => m.macro === "protein")!;
-    // 30% of 1750 kcal at 4 kcal/g.
-    expect(protein.target).toBeCloseTo((0.3 * 1750) / 4);
-    expect(protein.delta).toBeCloseTo((0.3 * 1750) / 4 - 100);
-    expect(gap.macros.find((m) => m.macro === "carbs")!.delta).toBeLessThan(0);
+  it("gives the kcal to the range and the grams of each macro to its share at the nearest edge", () => {
+    const short = edit(planned, "lunch", (items) =>
+      items.filter((p) => p.ingredient !== "seitan-homemade"),
+    );
+    const long = edit(planned, "lunch", (items) =>
+      items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 40 } : p)),
+    );
+    for (const [day, edge] of [
+      [short, TARGETS.kcal.min],
+      [long, TARGETS.kcal.max],
+    ] as const) {
+      const { totals } = evaluateDay(day, MEALS, TABLE);
+      const { gap } = fixDay(day, NO_LOCKS, MEALS, TABLE)!;
+      expect(gap.kcal).toEqual({ value: totals.kcal, delta: edge - totals.kcal, off: true });
+      const protein = gap.macros.find((m) => m.macro === "protein")!;
+      // 30% of the edge's kcal at 4 kcal/g.
+      expect(protein.target).toBeCloseTo((0.3 * edge) / 4);
+      expect(protein.delta).toBeCloseTo(protein.target - totals.protein);
+    }
   });
 });
 

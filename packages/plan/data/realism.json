@@ -5,6 +5,11 @@
       "stiffness": 20,
       "added": { "min": 120, "max": 500, "grams": 240 }
     },
+    "broth": {
+      "match": "grams",
+      "stiffness": 20,
+      "added": { "min": 120, "max": 500, "grams": 240 }
+    },
     "protein": {
       "match": "macro",
       "stiffness": 1,

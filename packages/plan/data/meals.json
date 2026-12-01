@@ -11,7 +11,7 @@
         "grams": 300,
         "role": "liquid",
         "min": 240,
-        "max": 900
+        "max": 500
       },
       {
         "ingredient": "vegan-protein-vanilla",
@@ -1926,7 +1926,7 @@
       {
         "ingredient": "bone-broth-chicken",
         "grams": 300,
-        "role": "liquid",
+        "role": "broth",
         "min": 120,
         "max": 900
       },
@@ -2022,7 +2022,7 @@
       {
         "ingredient": "bone-broth-beef",
         "grams": 150,
-        "role": "liquid",
+        "role": "broth",
         "min": 60,
         "max": 450
       },

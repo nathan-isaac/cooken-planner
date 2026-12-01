@@ -198,12 +198,12 @@ export function MealCard({
         {report && (
           <div className="grid gap-1.5">
             <MacroBar split={report.split} />
-            <p className="flex justify-between gap-3 text-[12.5px] text-muted">
-              <span>
+            <p className="flex flex-wrap justify-between gap-x-3 text-[12.5px] text-muted">
+              <span className="whitespace-nowrap">
                 P {grams(report.totals.protein)} · C {grams(report.totals.carbs)} · F{" "}
                 {grams(report.totals.fat)} · fiber {grams(report.totals.fiber)}
               </span>
-              <span>{ratio(report.split)}</span>
+              <span className="whitespace-nowrap">{ratio(report.split)}</span>
             </p>
           </div>
         )}

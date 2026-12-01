@@ -115,6 +115,19 @@ describe("swap suggestions", () => {
     }
   });
 
+  it("never offer a part of the user's recipes that is not eaten as it is", () => {
+    const parts = ["vital-wheat-gluten", "chicken-style-seasoning", "water"];
+    for (const t of MEALS) {
+      const meal = mealFromTemplate(t);
+      meal.items.forEach((_, index) => {
+        const ids = swapSuggestions(meal, index, MEALS, TABLE, Infinity).map(
+          (s) => s.ingredient.id,
+        );
+        for (const id of parts) expect(ids, `${t.id} row ${index}`).not.toContain(id);
+      });
+    }
+  });
+
   it("leave out what would break a realism rule the meal passes now", () => {
     const [meal, index] = row("protein-shake", "vegan-protein-vanilla");
     expect(plausible(meal, MEALS, TABLE).pass).toBe(true);

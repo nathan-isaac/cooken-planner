@@ -12,6 +12,7 @@ import {
 /** The job an ingredient does in a meal: a shake's liquid, a plate's grain, a pinch of flavour. */
 export type Role =
   | "liquid"
+  | "broth"
   | "protein"
   | "legume"
   | "grain"
