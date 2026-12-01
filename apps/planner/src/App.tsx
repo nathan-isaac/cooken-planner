@@ -1,6 +1,7 @@
 import {
   addMeal,
   balanceDay,
+  buildPrompt,
   chooseMeal,
   EMPTY_DAY,
   fixDay,
@@ -23,6 +24,7 @@ import {
   TABLE,
   unlinkMeal,
   TARGETS,
+  templatesOf,
   type Day,
   type Meal,
   type SavedDay,
@@ -32,7 +34,9 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DaySummary } from "./DaySummary.tsx";
 import { describeFix, FixPanel } from "./FixPanel.tsx";
+import { SLOT_LABEL } from "./format.ts";
 import { MealCard } from "./MealCard.tsx";
+import { PasteDialog } from "./PasteDialog.tsx";
 import { loadDay, saveDay } from "./storage.ts";
 
 /** A day the planner fitted, on household portions where they keep every check. */
@@ -54,6 +58,8 @@ export function App() {
   const [saved, setSaved] = useState<SavedDay>(initial);
   const [past, setPast] = useState<SavedDay[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The slot an AI answer is being pasted into. */
+  const [pasting, setPasting] = useState<Slot | null>(null);
   const { day, fitted } = saved;
   const report = useMemo(() => evaluateDay(day, MEALS, TABLE), [day]);
   const fixes = useMemo(() => fixDay(day, MEALS, TABLE), [day]);
@@ -123,6 +129,7 @@ export function App() {
       .map((p) => p.slot)
       .filter((s) => s !== slot);
   const met = report.checks.every((c) => c.pass);
+  const known = templatesOf(day, MEALS);
 
   return (
     <div className="mx-auto grid max-w-[1280px] gap-5 pt-7 pb-12 pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))]">
@@ -185,8 +192,10 @@ export function App() {
             report={report.meals[slot] ?? null}
             dayKcal={report.totals.kcal}
             locked={mealIn(day, slot)?.locked ?? false}
+            templates={known}
+            pasted={day.adhoc}
             onPick={(id) => {
-              const template = MEALS.find((t) => t.id === id);
+              const template = known.find((t) => t.id === id);
               if (template) planned(chooseMeal(slot, template, day, MEALS, TABLE));
             }}
             onLink={(to) => planned(balanceDay(linkMeal(day, slot, to), MEALS, TABLE))}
@@ -204,6 +213,8 @@ export function App() {
             onLock={(locked) => commit({ day: setLocked(day, slot, locked) })}
             onItems={(items) => editItems(slot, items)}
             onSwapItem={(index, to) => swapItem(slot, index, to)}
+            onCopyPrompt={() => navigator.clipboard.writeText(buildPrompt(day, slot, MEALS, TABLE))}
+            onPaste={() => setPasting(slot)}
           />
         ))}
       </main>
@@ -219,15 +230,30 @@ export function App() {
         </button>
       )}
 
+      {pasting && (
+        <PasteDialog
+          day={day}
+          slot={pasting}
+          onAccept={(r) =>
+            commit(
+              { day: r.day, fitted: true, snapped: r.snapped },
+              `Pasted ${r.template.name} as ${SLOT_LABEL[pasting].toLowerCase()}; the day was re-fitted.`,
+            )
+          }
+          onClose={() => setPasting(null)}
+        />
+      )}
+
       <footer className="text-[12.5px] text-muted">
         Pick or swap a meal and the rest of the day is fitted around it; lock a meal to keep it as
         it is. To eat a meal twice, pick "Same as …": the copies share one set of amounts (and the
         day's walnuts split between them); Unlink to change one on its own. Swap an ingredient with
         ⇄: suggestions do the row's job (a liquid for a liquid at the same grams, else the same main
         macro) within the row's limits, and the day is re-fitted only if the meal is unlocked and
-        you have not edited grams by hand. After hand edits, use Balance the day. Nutrition per 100
-        g from USDA FoodData Central (Statitrak's catalog) unless noted; hover an ingredient for its
-        source.
+        you have not edited grams by hand. After hand edits, use Balance the day. To ask an AI for a
+        new meal, Copy prompt, then Paste answer: the planner checks the reply, sets every amount
+        itself and shows the day before you accept. Nutrition per 100 g from USDA FoodData Central
+        (Statitrak's catalog) unless noted; hover an ingredient for its source.
       </footer>
       <div
         aria-live="polite"

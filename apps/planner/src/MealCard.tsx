@@ -15,7 +15,7 @@ import {
   type MealTemplate,
   type Slot,
 } from "@cooken/plan";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { MACRO_COLUMNS, MacroCell } from "./MacroCell.tsx";
 import { EstimateBadge } from "./EstimateBadge.tsx";
 import { IngredientPicker, type PickerSection } from "./IngredientPicker.tsx";
@@ -32,16 +32,20 @@ const BY_MACRO: PickerSection[] = groupByMacro(INGREDIENTS).map((g) => ({
 const kcalPer100 = (ing: Ingredient) => `${Math.round(ing.per100g.kcal)} kcal/100 g`;
 
 /** Suggestions that do the row's job (its role) first, then everything, still grouped. */
-function swapSections(meal: Meal, index: number): PickerSection[] {
-  const template = MEALS.find((t) => t.id === meal.template);
+function swapSections(
+  meal: Meal,
+  index: number,
+  templates: readonly MealTemplate[],
+): PickerSection[] {
+  const template = templates.find((t) => t.id === meal.template);
   const { role } = rowSpec(meal.items[index]!, template, TABLE);
-  const suggested = swapSuggestions(meal, index, MEALS, TABLE).map((m) => m.ingredient);
+  const suggested = swapSuggestions(meal, index, templates, TABLE).map((m) => m.ingredient);
   return [{ key: "suggested", label: `Suggested · ${role}`, ingredients: suggested }, ...BY_MACRO];
 }
 
-function swapDetail(meal: Meal, index: number) {
+function swapDetail(meal: Meal, index: number, templates: readonly MealTemplate[]) {
   return (ing: Ingredient) => {
-    const m = matchSwap(meal, index, ing, MEALS, TABLE);
+    const m = matchSwap(meal, index, ing, templates, TABLE);
     const change = Math.round(m.kcalChange);
     return `→ ${m.grams} g · ${change > 0 ? "+" : change < 0 ? "−" : "±"}${Math.abs(change)} kcal`;
   };
@@ -127,6 +131,10 @@ interface Props {
   report: DayMealReport | null;
   dayKcal: number;
   locked: boolean;
+  /** The meal list and the meals pasted for this day. */
+  templates: readonly MealTemplate[];
+  /** Meals pasted for this day, offered beside the meal list. */
+  pasted: readonly MealTemplate[];
   onPick: (templateId: string) => void;
   onLink: (to: Slot) => void;
   onUnlink: () => void;
@@ -137,6 +145,10 @@ interface Props {
   onItems: (items: Meal["items"]) => void;
   /** Swap the row at index for another ingredient. */
   onSwapItem: (index: number, ingredient: string) => void;
+  /** Copy a prompt asking an AI for a new meal here. */
+  onCopyPrompt: () => Promise<void>;
+  /** Open the paste box for the AI's answer. */
+  onPaste: () => void;
 }
 
 export function MealCard({
@@ -148,6 +160,8 @@ export function MealCard({
   report,
   dayKcal,
   locked,
+  templates,
+  pasted,
   onPick,
   onLink,
   onUnlink,
@@ -156,10 +170,13 @@ export function MealCard({
   onLock,
   onItems,
   onSwapItem,
+  onCopyPrompt,
+  onPaste,
 }: Props) {
   const [swapping, setSwapping] = useState<number | null>(null);
   const id = `meal-${slot}`;
-  const template = meal ? MEALS.find((t) => t.id === meal.template) : undefined;
+  const template = meal ? templates.find((t) => t.id === meal.template) : undefined;
+  const isPasted = pasted.some((t) => t.id === meal?.template);
   const items = meal?.items ?? [];
 
   const endSwap = (index: number) => {
@@ -231,6 +248,9 @@ export function MealCard({
                   </optgroup>
                 ))
               : MEALS.filter((t) => t.slot === slot).map(option)}
+            {pasted.length > 0 && (
+              <optgroup label="Pasted for today">{pasted.map(option)}</optgroup>
+            )}
             {sameAs.length > 0 && (
               <optgroup label="The same meal again">
                 {sameAs.map((s) => (
@@ -300,6 +320,11 @@ export function MealCard({
         )}
         {template?.note && (
           <p className="text-[12.5px] text-muted">From your list: {template.note}</p>
+        )}
+        {isPasted && (
+          <p className="text-[12.5px] text-muted">
+            Pasted from an AI answer; the amounts are the planner's.
+          </p>
         )}
         {report && (
           <div className="grid gap-1.5">
@@ -439,8 +464,8 @@ export function MealCard({
                             mode="swap"
                             label={`Swap ${name} for`}
                             placeholder={`Swap ${name} for…`}
-                            sections={swapSections(meal, i)}
-                            detail={swapDetail(meal, i)}
+                            sections={swapSections(meal, i, templates)}
+                            detail={swapDetail(meal, i, templates)}
                             onPick={(to) => onSwapItem(i, to)}
                             onClose={() => endSwap(i)}
                           />
@@ -488,6 +513,60 @@ export function MealCard({
           )}
         </div>
       )}
+      <AskAi slot={slot} locked={locked} onCopyPrompt={onCopyPrompt} onPaste={onPaste} />
     </section>
+  );
+}
+
+/** Ask an AI for a new meal here: copy a prompt, paste its answer back. */
+function AskAi({
+  slot,
+  locked,
+  onCopyPrompt,
+  onPaste,
+}: Pick<Props, "slot" | "locked" | "onCopyPrompt" | "onPaste">) {
+  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(null), 2500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const small =
+    "cursor-pointer rounded-lg border border-line px-2.5 py-1 font-medium text-ink hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:text-ink";
+  const why = locked ? `Unlock this ${slotName(slot)} to ask an AI for a new one` : undefined;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-4 py-3 text-[12.5px] text-muted">
+      <span className="mr-auto">{locked ? "Unlock to ask an AI" : "Ask an AI"}</span>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className={small}
+          disabled={locked}
+          title={
+            why ??
+            `Copy a prompt asking an AI for a new ${slotName(slot)}: its targets, your foods and the answer format`
+          }
+          onClick={() =>
+            onCopyPrompt().then(
+              () => setCopied("yes"),
+              () => setCopied("failed"),
+            )
+          }
+        >
+          <span aria-live="polite">
+            {copied === "yes" ? "Copied" : copied === "failed" ? "Could not copy" : "Copy prompt"}
+          </span>
+        </button>
+        <button
+          type="button"
+          className={small}
+          disabled={locked}
+          title={why ?? "Paste the AI's answer, check it and preview the day"}
+          onClick={onPaste}
+        >
+          Paste answer
+        </button>
+      </div>
+    </div>
   );
 }
