@@ -61,6 +61,11 @@ describe("filtering the grouped ingredients", () => {
     expect(gluten.indexOf("vital-wheat-gluten")).toBeLessThan(gluten.indexOf("seitan-homemade"));
   });
 
+  it("finds the burrito tortilla as tortilla or burrito", () => {
+    expect(ids("tortilla")[0]).toBe("tortilla-flour-vista-hermosa");
+    expect(ids("burrito")).toContain("tortilla-flour-vista-hermosa");
+  });
+
   it("forgives one typo in a longer word, and any word order", () => {
     expect(ids("brocoli")).toEqual(["broccoli-boiled"]);
     expect(ids("chiken")).toContain("chicken-breast-roasted");

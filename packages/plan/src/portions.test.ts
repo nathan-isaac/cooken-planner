@@ -62,6 +62,24 @@ describe("household amounts", () => {
     expect(at("brown-rice-cooked", 126)).toEqual({ amount: 0.625, unit: "cup" });
     expect(at("brown-rice-cooked", 75)).toBeNull();
     expect(at("broccoli-boiled", 300)).toBeNull();
+    expect(at("tortilla-flour-vista-hermosa", 81)).toEqual({ amount: 1, unit: "tortilla" });
+    expect(at("tortilla-flour-vista-hermosa", 162)).toEqual({ amount: 2, unit: "tortilla" });
+  });
+});
+
+describe("a label food", () => {
+  it("is the label per 100 g, a grain added as one to two tortillas", () => {
+    const tortilla = TABLE.get("tortilla-flour-vista-hermosa")!;
+    // Label, 1 tortilla (81 g): 270 kcal, 13 g protein, 34 g carbs, 10 g fat, 2 g fiber.
+    const perTortilla = (n: number) => (n * 81) / 100;
+    expect(perTortilla(tortilla.per100g.kcal)).toBeCloseTo(270, 1);
+    expect(perTortilla(tortilla.per100g.protein)).toBeCloseTo(13, 1);
+    expect(perTortilla(tortilla.per100g.carbs)).toBeCloseTo(34, 1);
+    expect(perTortilla(tortilla.per100g.fat)).toBeCloseTo(10, 1);
+    expect(perTortilla(tortilla.per100g.fiber)).toBeCloseTo(2, 1);
+    const added = rowSpec({ ingredient: tortilla.id, grams: 81 }, undefined, TABLE);
+    expect(added.role).toBe("grain");
+    expect(added.bounds).toEqual({ min: 40, max: 162, grams: 81 });
   });
 });
 

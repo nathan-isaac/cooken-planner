@@ -23,7 +23,7 @@ food catalog file, versioned here at `packages/plan/data/usda/`.
   `packages/plan/data/usda.generated.json` from the catalog. `pnpm validate` runs it with `--check`:
   it fails when the file's checksum or version is wrong, an id is missing from the catalog, the
   generated values differ from the catalog, or an ingredient carries hand-typed USDA values.
-- **Not USDA:** labels (Azure gluten flour, McKay's, the protein powder), estimates (kalamata olives,
+- **Not USDA:** labels (Azure gluten flour, McKay's, the protein powder, Vista Hermosa tortillas), estimates (kalamata olives,
   bone broth), the Japanese nori table and plain water keep their own cited values. Recipes
   (seitan, cashew milk) are computed from their parts, which use catalog values where they are USDA.
 - Household units (cup, tbsp, egg) are still the grams set per ingredient, not the catalog's portions.

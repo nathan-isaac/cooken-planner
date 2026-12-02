@@ -122,6 +122,13 @@ For now: a specific app to plan the user's meals from this data
   no template amount, so each re-fit may take it to 40% of its current grams (soy milk 335 g ->
   whey 215 g, then 86, 56, 44, 37, 32 g over five re-fits). Not sensible for a shake's liquid.
   Fixed 2026-11-30 (see Realistic meals).
+- 2026-12-01, new ingredient (user): Vista Hermosa organic flour tortillas, big burrito size, 10 in,
+  made with avocado oil. Values from the package label (photo 2026-12-01), per 1 tortilla (81 g):
+  270 kcal, 13 g protein, 34 g carbs, 10 g fat, 2 g fiber, 550 mg sodium; 6 per 17 oz (486 g)
+  package. Stored per 100 g (333.3 kcal, 16.05 g protein, 41.98 g carbs, 12.35 g fat, 2.47 g
+  fiber), household unit 1 tortilla = 81 g (snaps to half tortillas), a grain added at 1 tortilla
+  (40-162 g, up to 2). Found as "tortilla" or "burrito". Not in any meal template unless the user
+  asks.
 
 ## Realistic meals (2026-11-30)
 
