@@ -1,10 +1,9 @@
-import type { Household, MacroSplit, Slot } from "@cooken/plan";
+import { SLOT_NAME, SLOTS, type Household, type MacroSplit, type Slot } from "@cooken/plan";
 
-export const SLOT_LABEL: Record<Slot, string> = {
-  breakfast: "Breakfast",
-  lunch: "Lunch",
-  extra: "Third meal",
-};
+/** A slot's name as a heading, e.g. "Third meal". */
+export const SLOT_LABEL = Object.fromEntries(
+  SLOTS.map((s) => [s, SLOT_NAME[s].charAt(0).toUpperCase() + SLOT_NAME[s].slice(1)]),
+) as Record<Slot, string>;
 /** A whole number, without a unit. */
 export const num = (n: number) => `${Math.round(n)}`;
 export const kcal = num;

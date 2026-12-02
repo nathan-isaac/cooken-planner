@@ -6,6 +6,7 @@ import {
   listsFor,
   matchSwap,
   rowSpec,
+  SLOT_NAME,
   swapSuggestions,
   TABLE,
   nutrientsOf,
@@ -94,7 +95,7 @@ function LinkIcon() {
 const SAME = "same:";
 const LIST_LABEL = { breakfast: "Breakfasts", lunch: "Lunches" } as const;
 const times = (n: number) => (n === 2 ? "twice" : `${n} times`);
-const slotName = (slot: Slot) => SLOT_LABEL[slot].toLowerCase();
+const slotName = (slot: Slot) => SLOT_NAME[slot];
 const option = (t: MealTemplate) => (
   <option key={t.id} value={t.id}>
     {t.name}

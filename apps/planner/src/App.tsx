@@ -16,6 +16,7 @@ import {
   removeMeal,
   setItems,
   setLocked,
+  SLOT_NAME,
   slotsOf,
   swapInDay,
   snapDay,
@@ -33,7 +34,6 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DaySummary } from "./DaySummary.tsx";
 import { describeFix, FixPanel } from "./FixPanel.tsx";
-import { SLOT_LABEL } from "./format.ts";
 import { MealCard } from "./MealCard.tsx";
 import { PasteDialog } from "./PasteDialog.tsx";
 import { loadDay, saveDay } from "./storage.ts";
@@ -255,7 +255,7 @@ export function App() {
           onAccept={(r) =>
             commit(
               { day: r.day, fitted: true, snapped: r.snapped },
-              `Pasted ${r.template.name} as ${SLOT_LABEL[pasting].toLowerCase()}; the day was re-fitted.`,
+              `Pasted ${r.template.name} as ${SLOT_NAME[pasting]}; the day was re-fitted.`,
             )
           }
           onClose={() => setPasting(null)}

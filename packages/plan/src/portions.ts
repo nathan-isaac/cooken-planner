@@ -14,6 +14,7 @@ import {
 import { fitItems, type MainSlot, type MealTemplate, type Slot } from "./fit.ts";
 import {
   add,
+  ATWATER,
   lookup,
   MACROS,
   macroSplit,
@@ -150,8 +151,9 @@ function choices(r: Movable, both: boolean): number[] {
 function closeGrams(totals: Nutrients, r: Movable): number {
   const k = DAY_TARGET.kcal;
   const { split } = DAY_TARGET;
-  const energy = (n: Nutrients) => 4 * n.protein + 4 * n.carbs + 9 * n.fat;
-  const share = (m: "protein" | "carbs", n: Nutrients) => (4 * n[m] - split[m] * energy(n)) / k;
+  const energy = (n: Nutrients) => MACROS.reduce((e, m) => e + ATWATER[m] * n[m], 0);
+  const share = (m: "protein" | "carbs", n: Nutrients) =>
+    (ATWATER[m] * n[m] - split[m] * energy(n)) / k;
   const rows = [
     [r.per.kcal / k, totals.kcal / k - 1],
     [share("protein", r.per), share("protein", totals)],

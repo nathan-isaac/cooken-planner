@@ -21,6 +21,12 @@ export type Slot = (typeof SLOTS)[number];
 /** The meals every day has; the meal list has a list for each. */
 export const MAIN_SLOTS = ["breakfast", "lunch"] as const;
 export type MainSlot = (typeof MAIN_SLOTS)[number];
+/** Each slot in words, as the planner and its prompts say it. */
+export const SLOT_NAME: Record<Slot, string> = {
+  breakfast: "breakfast",
+  lunch: "lunch",
+  extra: "third meal",
+};
 /** The lists a slot's meal may come from: its own, or every list for the third meal. */
 export const listsFor = (slot: Slot): readonly MainSlot[] =>
   slot === "extra" ? MAIN_SLOTS : [slot];

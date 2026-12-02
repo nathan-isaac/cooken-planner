@@ -12,7 +12,14 @@ import {
   withTemplate,
   type Day,
 } from "./day.ts";
-import { listsFor, type MainSlot, type MealTemplate, type Slot, type TemplateItem } from "./fit.ts";
+import {
+  listsFor,
+  SLOT_NAME,
+  type MainSlot,
+  type MealTemplate,
+  type Slot,
+  type TemplateItem,
+} from "./fit.ts";
 import { balanceDay } from "./generate.ts";
 import {
   ATWATER,
@@ -150,12 +157,6 @@ function remaining(day: Day, slot: Slot, table: IngredientTable) {
   const each = scale(add(targetTotals(), scale(rest, -1)), 1 / copies);
   return { rest, copies, each: atLeastZero(each) };
 }
-
-const SLOT_NAME: Record<Slot, string> = {
-  breakfast: "breakfast",
-  lunch: "lunch",
-  extra: "third meal",
-};
 
 function mealSection(
   day: Day,
