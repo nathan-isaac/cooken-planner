@@ -324,6 +324,65 @@ What changed:
   oats in a day carry more carbs). Lunch eaten twice: on target 181 -> 168, realistic 212 -> 211,
   snap 198 -> 192 (the oats and the 60 g noodle floor).
 
+Round 4 (2026-12-01), the user's rice rule, steamed broccoli and the round 3 follow-ups:
+
+1. Rice rule (user): in any meal with both rice and beans (black, pinto, garbanzo or other
+   legumes), cooked rice is between 1/4 and 1/3 of the cooked beans by weight. Never 1:1.
+2. Broccoli is steamed (see Ingredients): FNDDS fn:72201211, id `broccoli-boiled` kept.
+3. Round 3 follow-ups, the recommended answers (user agreed): keep the oats floor at 30 g (no
+   change); an unreadable save opens a fresh generated day (no change); template rows also
+   respect each food's own range (avocado 30-200 g etc.).
+
+What changed:
+
+- The rice rule is data (data/realism.json `ratios`: rice, by its `rice` tag on brown and white
+  rice, to beans, any legume, 0.25-1/3). It holds for every meal: templates, swapped, added and
+  pasted rows, beans as a side. The realism gate says so per meal ("rice 130 g is 72% of the
+  beans 180 g, not 25-33%"); the paste prompt states the rule.
+- The fit holds it hard, never as a soft pull: it starts inside the band (rice moved in first,
+  then beans), each step on rice or beans stays inside given the other rows, a joint step scales
+  rice and beans together so the fit can still move along the band's edge, and whole grams are
+  rounded back into it. Portion snapping picks rice after its beans, a step within the band they
+  leave or else the nearest whole gram in it, and never keeps a mix that breaks it. A swapped-in
+  row lands within the band where its bounds allow; What to change only offers changes that keep
+  the meal realistic, so the rule too.
+- Templates start at about 0.3; the rice's calories went back into beans (chicken thighs: into
+  beans and 4 g more olive oil), so kcal stay within 5 of what they were, carbs drop 0-2 points
+  (chicken thighs 4) and protein rises 0-2 points. Rice / beans grams, before -> after: black
+  beans and rice 130/180 -> 70/235; pinto beans and rice 130/180 -> 70/230; garbanzos and rice 80/160 -> 55/180; seitan steaks
+  with rice 150/100 -> 57/190; haystacks 120/150 -> 60/200; salmon with garlic dill 120/150 ->
+  60/205; chili (seitan and chicken) 100/150 -> 57/190; baked chicken breast 120/150 -> 60/205;
+  chicken thighs 120/150 -> 54/180 (olive oil 8 -> 12); cabbage salad 50/150 lentils -> 47/155.
+  Beans keep their lower bound and go up to 3x; rice may go from 1/4 of the fewest beans to 1/3
+  of the most, so the band is reachable over the beans' whole range (a data test checks it).
+- Template rows stay within their food's own range (a data test fails on any row outside it):
+  haystacks avocado 60-200 g (was 60-450) and olives 10-80 (10-90), chili with seitan avocado
+  30-150 (20-150), big salad olives 12-80 (12-90), pizza squash olives 10-60 (8-60), kalamata
+  16-80 (16-120) and mozzarella 20-120 (20-180), baked potato chili cheddar 10-60 (8-60), seitan
+  sushi avocado 60-200 (60-480), the veggie omelet's mozzarella 10-20 (6-20). No template's own
+  grams were outside a range.
+- Steamed broccoli has less fiber per gram (2.5 vs 3.3%), so days reaching 40 g fiber need more
+  of it and some lunches sat at the plate cap. Retunes: the fit now takes, of its aims (40 g fiber,
+  else 1 lb of vegetables, then each with softer caps), the first that meets the day with every
+  meal realistic, else the first that meets the day as before; scrambled eggs' apple may go down
+  to 90 g (was 120), the half-apple step, so the snap no longer has to jump to a whole apple.
+- One known miss, with numbers: overnight oats around the haystacks lunch locked after scrambled
+  eggs. That lunch is now 930 kcal at 41% carbs (its rice tied to its beans; it was 789 kcal at
+  38%), and every overnight oats bowl at its floors and caps (30 g oats, 30 g blueberries, 300 g
+  soy milk, 75 g protein powder, 45 g chia) still brings 25% carbs, so the day lands at 30 / 33 /
+  36 (carbs 1 point over). Lowering the oats floor to 20 g, more protein powder or chia, or
+  fitting that day for 1 lb of vegetables first do not fix it either. The test records this one
+  miss; every other meal fits around either locked meal.
+- Sweep of all 231 breakfast x lunch pairs, round 3 (main) -> with steamed broccoli alone ->
+  round 4: on target 231 -> 231 -> 231; every daily check 231 -> 231 -> 231; realistic 229 ->
+  228 -> 231; household portions snap 229 -> 228 -> 229. Breakfast eaten twice: on target
+  220 -> 219 -> 222, realistic 227 -> 226 -> 231, snap 172 -> 169 -> 178. Lunch eaten twice: on
+  target 168 -> 169 -> 190, realistic 211 -> 212 -> 216, snap 192 -> 194 -> 205. Meals outside
+  the rice band (fitted pairs and both eaten-twice variants): 442 fitted and 330 snapped -> 0
+  and 0 (a property test also covers every suggested swap and swapping in rice or beans,
+  re-fitted or not). Test floors raised to these counts: realistic 229 -> 231, breakfast twice
+  on target 220 -> 222 and snap 172 -> 178, lunch twice snap 192 -> 205; snap stays 229.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).
@@ -331,9 +390,11 @@ What changed:
 - Nutrition values per 100 g from USDA FoodData Central via Statitrak's catalog unless noted per item.
 - Fitting keeps each meal close to its recipe (2026-11-30): every template row has a role and
   absolute gram bounds in `packages/plan/data/meals.json` (for now the old 40%..3x of the recipe
-  grams written out, vegetables 1x..3x, the shake's liquid 240-500 g); a swapped-in row keeps its
-  template row's bounds, an added row takes its food's range or else its role's
-  (`data/ingredients.json`, `data/realism.json`). Eggs, walnuts and
+  grams written out, vegetables 1x..3x, the shake's liquid 240-500 g; within the food's own range
+  when it has one, since 2026-12-01; rice from 1/4 of the fewest beans to 1/3 of the most); a
+  swapped-in row keeps its template row's bounds, an added row takes its food's range or else its
+  role's (`data/ingredients.json`, `data/realism.json`). Rice stays at 1/4 to 1/3 of the beans in
+  every meal with both (2026-12-01, a hard limit of the fit). Eggs, walnuts and
   fixed rows keep their grams. Each meal scales as a whole first; only a plate's flex rows (grain,
   legume, fat, protein) bend on their own. Never from a row's current grams.
 - Meal caps (2026-11-30, data/realism.json, to tune after use): a shake of at most 700 g with at
