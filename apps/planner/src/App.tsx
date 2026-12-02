@@ -1,6 +1,7 @@
 import {
   addMeal,
   balanceDay,
+  batchedSlots,
   buildPrompt,
   chooseMeal,
   EMPTY_DAY,
@@ -130,6 +131,7 @@ export function App() {
       .filter((s) => s !== slot);
   const met = report.checks.every((c) => c.pass);
   const known = templatesOf(day, MEALS);
+  const batch = batchedSlots(day, MEALS);
 
   return (
     <div className="mx-auto grid max-w-[1280px] gap-5 pt-7 pb-12 pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))]">
@@ -210,6 +212,7 @@ export function App() {
             sameAs={sameAs(slot)}
             report={report.meals[slot] ?? null}
             dayKcal={report.totals.kcal}
+            batched={batch.includes(slot)}
             locked={mealIn(day, slot)?.locked ?? false}
             templates={known}
             onPick={(id) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   balanceDay,
+  batchedSlots,
   EMPTY_DAY,
   evaluateDay,
   fitItems,
@@ -129,6 +130,15 @@ describe("snapping a day to household portions", () => {
     const result = snap(unlinked);
     for (const slot of ["lunch", "extra"] as const)
       expect(mealIn(result.day, slot)).toEqual(mealIn(unlinked, slot));
+  });
+
+  it("names the slots eating a lunch cooked as one batch: a lunch eaten twice, linked or not", () => {
+    const day = pair("overnight-oats", "haystacks");
+    const lunchTwice = linkMeal(day, "extra", "lunch");
+    expect(batchedSlots(day, MEALS)).toEqual([]);
+    expect(batchedSlots(lunchTwice, MEALS)).toEqual(["lunch", "extra"]);
+    expect(batchedSlots(unlinkMeal(lunchTwice, "extra"), MEALS)).toEqual(["lunch", "extra"]);
+    expect(batchedSlots(linkMeal(day, "extra", "breakfast"), MEALS)).toEqual([]);
   });
 
   it("leaves locked meals, eggs and walnuts as they are", () => {

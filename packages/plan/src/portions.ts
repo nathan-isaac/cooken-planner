@@ -6,6 +6,7 @@ import {
   evaluateDay,
   mealCount,
   owners,
+  planned,
   setItems,
   templatesOf,
   type Day,
@@ -113,6 +114,14 @@ function batched(p: Planned, day: Day, templates: readonly MealTemplate[]): bool
   return (
     p.count > 1 || owners(day).some((o) => o.slot !== p.slot && o.meal.template === p.meal.template)
   );
+}
+
+/** The slots eating a meal cooked as one batch (a lunch eaten twice): it keeps exact grams. */
+export function batchedSlots(day: Day, templates: readonly MealTemplate[]): Slot[] {
+  const known = templatesOf(day, templates);
+  return planned(day)
+    .filter((p) => batched(p, day, known))
+    .map((p) => p.slot);
 }
 
 const kcalOf = (r: Movable) => r.per.kcal * r.grams;
@@ -244,8 +253,9 @@ export function snapDay(
   table: IngredientTable,
 ): Snapped {
   const known = templatesOf(day, templates);
+  const batch = batchedSlots(day, templates);
   const rows = owners(day)
-    .filter((p) => !p.meal.locked && !batched(p, day, known))
+    .filter((p) => !p.meal.locked && !batch.includes(p.slot))
     .flatMap((p) => movable(p, known, table, mealCount(day)));
   if (rows.length === 0) return { day, snapped: true };
   const base = rows.reduce((t, r) => add(t, scale(r.per, -r.grams)), dayTotals(day, table));

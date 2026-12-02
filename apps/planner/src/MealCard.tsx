@@ -153,6 +153,8 @@ interface Props {
   sameAs: Slot[];
   report: DayMealReport | null;
   dayKcal: number;
+  /** Cooked as one batch for every time the day eats it, so it keeps exact grams. */
+  batched: boolean;
   locked: boolean;
   /** The meal list and the meals pasted for this day. */
   templates: readonly MealTemplate[];
@@ -180,6 +182,7 @@ export function MealCard({
   sameAs,
   report,
   dayKcal,
+  batched,
   locked,
   templates,
   onPick,
@@ -322,12 +325,21 @@ export function MealCard({
             </button>
           </div>
         )}
-        {!link && together.length > 0 && (
-          <p className="flex items-center gap-1.5 text-[12.5px] text-muted">
-            <LinkIcon />
-            Also eaten as {together.map(slotName).join(" and ")}; edits change{" "}
-            {together.length === 1 ? "both" : "all"}
-          </p>
+        {!link && (together.length > 0 || batched) && (
+          <div className="grid gap-1 text-[12.5px] text-muted">
+            {together.length > 0 && (
+              <p className="flex items-center gap-1.5">
+                <LinkIcon />
+                Also eaten as {together.map(slotName).join(" and ")}; edits change{" "}
+                {together.length === 1 ? "both" : "all"}
+              </p>
+            )}
+            {batched && (
+              <p title="A lunch eaten more than once is cooked once, so its amounts stay in exact grams, not household portions">
+                Exact grams: one batch
+              </p>
+            )}
+          </div>
         )}
         {template?.note && (
           <p className="text-[12.5px] text-muted">From your list: {template.note}</p>
