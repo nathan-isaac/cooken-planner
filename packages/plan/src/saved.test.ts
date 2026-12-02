@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  decodeSaved,
   encodeSaved,
   EMPTY_DAY,
   generateDay,
   linkMeal,
   mealIn,
   MEALS,
+  openSaved,
   setLocked,
   TABLE,
   withTemplate,
@@ -15,7 +15,20 @@ import {
 } from "./index.ts";
 
 const json = (v: unknown) => JSON.parse(JSON.stringify(v));
-const decode = (v: unknown) => decodeSaved(json(v), MEALS, TABLE);
+/** The saves as the browser keeps them; `undefined` for one it does not have. */
+const open = (current: unknown, previous?: unknown) =>
+  openSaved(
+    {
+      current: current === undefined ? null : JSON.stringify(current),
+      previous: previous === undefined ? null : JSON.stringify(previous),
+    },
+    MEALS,
+    TABLE,
+  );
+/** This version's save read back. */
+const decode = (v: unknown) => open(v).saved;
+/** A save from before v2, with no v2 save beside it. */
+const decodeOld = (v: unknown) => open(undefined, v).saved;
 const generated = generateDay(EMPTY_DAY, MEALS, TABLE);
 const meal = (day: Day, slot: "breakfast" | "lunch") => {
   const { template, name, items } = mealIn(day, slot)!;
@@ -31,7 +44,7 @@ const v1 = () =>
 
 describe("reading a save from before a day was a list of meals", () => {
   it("brings back breakfast and lunch with their locks", () => {
-    const saved = decode(v1());
+    const saved = decodeOld(v1());
     expect(saved).toEqual({
       day: setLocked(generated, "breakfast", true),
       fitted: true,
@@ -42,12 +55,12 @@ describe("reading a save from before a day was a list of meals", () => {
   it("leaves out a meal that was not planned yet", () => {
     const value = v1();
     value.plan.lunch = null;
-    expect(decode(value)?.day.meals.map((m) => m.slot)).toEqual(["breakfast"]);
+    expect(decodeOld(value)?.day.meals.map((m) => m.slot)).toEqual(["breakfast"]);
   });
 
   it("treats a save without the fitted flag as hand-edited", () => {
     const { fitted: _, ...old } = v1();
-    expect(decode(old)?.fitted).toBe(false);
+    expect(decodeOld(old)?.fitted).toBe(false);
   });
 
   it("gives rows of a save from before template rows their template row by ingredient", () => {
@@ -55,7 +68,7 @@ describe("reading a save from before a day was a list of meals", () => {
     const { breakfast, lunch } = value.plan;
     for (const p of [...breakfast.items, ...lunch.items]) delete p.templateRow;
     lunch.items[0].ingredient = "whey-liquid";
-    const day = decode(value)!.day;
+    const day = decodeOld(value)!.day;
     expect(mealIn(day, "breakfast")!.items).toEqual(mealIn(generated, "breakfast")!.items);
     expect(mealIn(day, "lunch")!.items[0]!.templateRow).toBeUndefined();
     expect(mealIn(day, "lunch")!.items.slice(1)).toEqual(
@@ -73,13 +86,13 @@ describe("reading a save from before a day was a list of meals", () => {
     const negative = v1();
     negative.plan.lunch.items[1].grams = -5;
     for (const value of [unknownIngredient, unknownMeal, badGrams, negative])
-      expect(decode(value)).toBeNull();
+      expect(decodeOld(value)).toBeNull();
   });
 
   it("drops a value of the wrong shape", () => {
     const plan = { breakfast: null, lunch: null };
     for (const value of [null, 3, "day", { plan: null }, { plan }, { plan, locks: {} }])
-      expect(decode(value)).toBeNull();
+      expect(decodeOld(value)).toBeNull();
   });
 });
 
@@ -118,8 +131,7 @@ describe("saving a day", () => {
     twice.day.meals.push(twice.day.meals[0]);
     const self = json(encoded);
     self.day.meals[2] = { slot: "extra", link: "extra" };
-    for (const value of [orphan, chained, twice, self])
-      expect(decodeSaved(value, MEALS, TABLE)).toBeNull();
+    for (const value of [orphan, chained, twice, self]) expect(decode(value)).toBeNull();
   });
 
   it("drops a day with a made-up meal that does not check out", () => {
@@ -135,12 +147,34 @@ describe("saving a day", () => {
     const missing = json(encoded);
     missing.day.adhoc = [];
     for (const value of [unprefixed, unknownFood, noRole, empty, missing])
-      expect(decodeSaved(value, MEALS, TABLE)).toBeNull();
+      expect(decode(value)).toBeNull();
   });
 
   it("drops a save from a version it does not know", () => {
     expect(
       decode({ ...json(encodeSaved({ day: generated, fitted: true, snapped: true })), v: 3 }),
     ).toBeNull();
+  });
+});
+
+describe("opening the planner", () => {
+  const current = json(encodeSaved({ day: generated, fitted: true, snapped: true }));
+  const old = v1();
+  const broken = json(current);
+  broken.day.meals[0].template = "gone";
+
+  it("opens this version's save, else the one from before", () => {
+    expect(open(current, old)).toEqual({
+      saved: { day: generated, fitted: true, snapped: true },
+      unreadable: false,
+    });
+    expect(open(undefined, old)).toEqual({ saved: decodeOld(old), unreadable: false });
+    expect(open(undefined)).toEqual({ saved: null, unreadable: false });
+  });
+
+  it("never falls back to the older save when this version's no longer reads", () => {
+    expect(open(broken, old)).toEqual({ saved: null, unreadable: true });
+    const notJson = openSaved({ current: "{v:2", previous: JSON.stringify(old) }, MEALS, TABLE);
+    expect(notJson).toEqual({ saved: null, unreadable: true });
   });
 });

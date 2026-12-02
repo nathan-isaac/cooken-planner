@@ -56,12 +56,49 @@ export function encodeSaved(saved: SavedDay): unknown {
   return value;
 }
 
+/** What the browser keeps: this version's save and the one from before v2, each null when absent. */
+export interface Stored {
+  current: string | null;
+  previous: string | null;
+}
+
+/**
+ * The day to open with. The save from before v2 is read only when there is no
+ * v2 save at all: a v2 save that no longer fits the data (renamed ingredients
+ * or meals, a different shape, broken JSON) opens nothing (`unreadable`), so a
+ * stale older day never comes back. Never throws.
+ */
+export function openSaved(
+  stored: Stored,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): { saved: SavedDay | null; unreadable: boolean } {
+  if (stored.current === null) {
+    const saved = stored.previous === null ? null : decodeText(stored.previous, templates, table);
+    return { saved, unreadable: false };
+  }
+  const saved = decodeText(stored.current, templates, table);
+  return { saved, unreadable: saved === null };
+}
+
+function decodeText(
+  text: string,
+  templates: readonly MealTemplate[],
+  table: IngredientTable,
+): SavedDay | null {
+  try {
+    return decodeSaved(JSON.parse(text), templates, table);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * A saved day read back (this version's, or a breakfast-and-lunch save from
  * before a day was a list of meals), or null when it no longer fits the
- * current data (renamed ingredients or meals, a different shape). Never throws.
+ * current data.
  */
-export function decodeSaved(
+function decodeSaved(
   value: unknown,
   templates: readonly MealTemplate[],
   table: IngredientTable,

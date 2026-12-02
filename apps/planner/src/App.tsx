@@ -41,9 +41,7 @@ import { loadDay, saveDay } from "./storage.ts";
 /** A day the planner fitted, on household portions where they keep every check. */
 const fittedDay = (day: Day): SavedDay => ({ ...snapDay(day, MEALS, TABLE), fitted: true });
 
-function initial(): SavedDay {
-  return loadDay() ?? fittedDay(generateDay(EMPTY_DAY, MEALS, TABLE));
-}
+const freshDay = () => fittedDay(generateDay(EMPTY_DAY, MEALS, TABLE));
 
 /** How many steps Undo can go back. */
 const HISTORY = 100;
@@ -54,7 +52,10 @@ const isTyping = (el: Element | null) =>
   el instanceof HTMLSelectElement;
 
 export function App() {
-  const [saved, setSaved] = useState<SavedDay>(initial);
+  const [loaded] = useState(loadDay);
+  const [saved, setSaved] = useState<SavedDay>(() => loaded.saved ?? freshDay());
+  /** The saved day no longer read and was set aside: say so until dismissed. */
+  const [setAside, setSetAside] = useState(loaded.unreadable);
   const [past, setPast] = useState<SavedDay[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   /** The slot an AI answer is being pasted into. */
@@ -174,6 +175,25 @@ export function App() {
           </button>
         </div>
       </header>
+
+      {setAside && (
+        <p
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[10px] border border-fail/40 bg-fail-bg px-4 py-2.5 text-[13.5px] text-fail"
+        >
+          <span>
+            Your saved day no longer matches the meals or foods, so this is a new day. The old save
+            is kept as a backup in this browser.
+          </span>
+          <button
+            type="button"
+            className="cursor-pointer font-semibold underline underline-offset-2"
+            onClick={() => setSetAside(false)}
+          >
+            Dismiss
+          </button>
+        </p>
+      )}
 
       <DaySummary report={report} exactGrams={fitted && !saved.snapped} />
 

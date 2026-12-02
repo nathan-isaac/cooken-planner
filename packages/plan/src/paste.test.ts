@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   buildPrompt,
-  decodeSaved,
   EMPTY_DAY,
   encodeSaved,
   evaluateDay,
@@ -10,6 +9,7 @@ import {
   mealCount,
   mealIn,
   MEALS,
+  openSaved,
   plausible,
   readAnswer,
   roleRange,
@@ -130,8 +130,8 @@ describe("reading a pasted answer", () => {
     if (!again.ok) throw new Error(JSON.stringify(again.errors));
     expect(again.day.adhoc.map((t) => t.name)).toEqual(["Tofu bowl"]);
     const saved = { day: again.day, fitted: true, snapped: again.snapped };
-    const reloaded = decodeSaved(JSON.parse(JSON.stringify(encodeSaved(saved))), templates, TABLE);
-    expect(reloaded).toEqual(saved);
+    const stored = { current: JSON.stringify(encodeSaved(saved)), previous: null };
+    expect(openSaved(stored, templates, TABLE).saved).toEqual(saved);
   });
 
   it("knows a broth-based answer for a soup, and keeps it a soup across a save and reload", () => {
@@ -149,8 +149,8 @@ describe("reading a pasted answer", () => {
     expect(result.template.kind).toBe("soup");
     expect(paste(answer())).toMatchObject({ template: { kind: "plate" } });
     const saved = { day: result.day, fitted: true, snapped: result.snapped };
-    const reloaded = decodeSaved(JSON.parse(JSON.stringify(encodeSaved(saved))), templates, TABLE);
-    expect(reloaded).toEqual(saved);
+    const stored = { current: JSON.stringify(encodeSaved(saved)), previous: null };
+    expect(openSaved(stored, templates, TABLE).saved).toEqual(saved);
   });
 
   it("gives a linked copy a meal of its own and leaves the meal it copied as it was", () => {
