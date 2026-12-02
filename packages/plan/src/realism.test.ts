@@ -25,6 +25,16 @@ describe("the meal list", () => {
       }
   });
 
+  it("keeps every row that scales within its food's own range, when the food has one", () => {
+    for (const t of MEALS)
+      for (const item of t.items) {
+        const range = TABLE.get(item.ingredient)!.range;
+        if (item.fixed || !range) continue;
+        const where = `${t.id}: ${item.ingredient} ${item.min}-${item.max} g, not in ${range.min}-${range.max} g`;
+        expect(item.min! >= range.min && item.max! <= range.max, where).toBe(true);
+      }
+  });
+
   it("lets the fit reach every ratio over the whole range of its other side (rice to beans)", () => {
     for (const t of MEALS)
       for (const { rule, part, of } of ratioLimits(t.items, TABLE)) {
