@@ -100,8 +100,9 @@ describe("snapping a day to household portions", () => {
       where: `${b} twice + ${l}`,
     }));
     // 2026-11-30: 157 of 231; each step of a meal eaten twice counts twice (two shakes: never).
-    // 2026-12-01, seitan weighed: 152; with 1/8 cup steps and oil in 1/2 tbsp: 177.
-    expect(sweep(days)).toBeGreaterThanOrEqual(177);
+    // 2026-12-01, seitan weighed: 152; with 1/8 cup steps and oil in 1/2 tbsp: 177;
+    // overnight oats as a normal bowl (the user's call): 172.
+    expect(sweep(days)).toBeGreaterThanOrEqual(172);
   });
 
   it("keeps a lunch eaten twice (one batch) in exact grams and still snaps the rest of the day", () => {
@@ -118,8 +119,9 @@ describe("snapping a day to household portions", () => {
       expect(breakfast.length, where).toBeLessThanOrEqual(1);
     }
     // 2026-12-01: 176 of 231 (107 when the lunch was snapped too); the breakfast closes alone.
-    // With 1/8 cup steps and oil in 1/2 tbsp: 198.
-    expect(snapped).toBeGreaterThanOrEqual(198);
+    // With 1/8 cup steps and oil in 1/2 tbsp: 198; overnight oats as a normal bowl and
+    // noodle soup with at least 60 g noodles (the user's calls): 192.
+    expect(snapped).toBeGreaterThanOrEqual(192);
     const unlinked = unlinkMeal(
       balanceDay(linkMeal(pair("overnight-oats", "haystacks"), "extra", "lunch"), MEALS, TABLE),
       "extra",

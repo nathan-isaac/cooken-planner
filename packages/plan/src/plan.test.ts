@@ -64,6 +64,22 @@ describe("generating a day", () => {
     expect(real).toBeGreaterThanOrEqual(229);
   });
 
+  it("fits overnight oats to a normal bowl with any lunch (2026-12-01: more oats, less soy milk)", () => {
+    for (const l of lunches) {
+      const bowl = at(
+        choose("lunch", l.id, choose("breakfast", "overnight-oats", EMPTY_DAY)),
+        "breakfast",
+      )!;
+      const grams = (id: string) => bowl.items.find((p) => p.ingredient === id)?.grams ?? 0;
+      expect(grams("rolled-oats"), l.id).toBeGreaterThanOrEqual(30);
+      expect(grams("soy-milk-unsweetened"), l.id).toBeLessThanOrEqual(300);
+      expect(
+        bowl.items.reduce((g, p) => g + p.grams, 0),
+        l.id,
+      ).toBeLessThanOrEqual(650);
+    }
+  });
+
   it("picking a meal fills the other slot when it is empty", () => {
     const day = choose("lunch", "haystacks", EMPTY_DAY);
     expect(at(day, "lunch")?.template).toBe("haystacks");

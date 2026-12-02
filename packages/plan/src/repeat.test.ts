@@ -108,7 +108,9 @@ describe("the same meal twice", () => {
       if (onTarget(linked)) linkedOn++;
     }
     // 2026-11-30: 225 of 231 days with breakfast twice are on target (kcal range, +/-2 pts).
-    expect(linkedOn).toBeGreaterThanOrEqual(225);
+    // 2026-12-01: 220, as the user asked for a normal bowl of overnight oats (30-60 g oats,
+    // at most 300 g soy milk); two such bowls in a day carry more carbs.
+    expect(linkedOn).toBeGreaterThanOrEqual(220);
   });
 
   it("puts the walnuts in a meal eaten twice at half the 1/4 cup each", () => {

@@ -421,10 +421,10 @@
     "items": [
       {
         "ingredient": "rolled-oats",
-        "grams": 15,
+        "grams": 45,
         "role": "grain",
-        "min": 6,
-        "max": 45
+        "min": 30,
+        "max": 60
       },
       {
         "ingredient": "chia-seeds",
@@ -435,10 +435,10 @@
       },
       {
         "ingredient": "soy-milk-unsweetened",
-        "grams": 500,
+        "grams": 250,
         "role": "liquid",
         "min": 200,
-        "max": 1500
+        "max": 300
       },
       {
         "ingredient": "vegan-protein-vanilla",
@@ -1935,7 +1935,7 @@
         "ingredient": "egg-noodles-cooked",
         "grams": 60,
         "role": "grain",
-        "min": 20,
+        "min": 60,
         "max": 180
       },
       {
