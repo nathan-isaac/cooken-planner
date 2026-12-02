@@ -161,7 +161,8 @@ Built so far (stages 1-3):
 - The realism gate is the daily check "Realistic meals"; each meal card lists what is off. The
   generator ranks realistic days first; What to change only offers changes that leave the changed
   meal realistic.
-- Eight lunches were over the 900 g plate cap at their own recipe and were trimmed to <= 900 g:
+- Eight lunches were over the 900 g plate cap at their own recipe and were trimmed to <= 900 g
+  (undone 2026-12-01: all eight are back at these original grams; see Round 2 below):
   pinto beans and rice (rice 130 -> 90, seitan 170 -> 140; zucchini stays 400 for the
   pancakes day), garbanzos (carrot 150 -> 130), haystacks (rice 120 -> 90, lettuce 100 -> 80,
   olives 30 -> 25, salsa 60 -> 50), big salad (lettuce 200 -> 150, cucumber 150 -> 130), pizza
@@ -207,15 +208,17 @@ Built in stage 6 (2026-11-30), per-meal copy/paste AI:
   rules, each role's gram range and the meal size caps, every food it may use with per-100 g
   values, roles and household units, the user's usual meals for the slot, a hash of the day and
   slot, and "Answer with JSON only" with the exact schema `{v: 1, dayHash, name, items:
-  [{ingredient, role, grams}]}`). No dislikes are recorded yet, so the prompt has none.
+  [{ingredient, role, grams}]}`). The user has no dislikes (2026-12-01), so the prompt has none.
 - Paste answer reads the reply strictly (a code fence or words around the JSON are tolerated):
   version 1, the hash of the day as it is now (any change since copying makes it stale), a name
   of 1-80 characters, 1-20 items, known foods only (never recipe-only parts), a role the food
-  has (its usual one or one the meal list gives it), grams a number over 0 and up to 900,
+  has (its usual one or one the meal list gives it), grams a number over 0 and up to the
+  largest meal cap (1200 g since 2026-12-01),
   seasonings at most 60 g, at most 3 eggs, each food once. Every problem is listed.
-- The AI's grams only shape the meal: each row's bounds come from its role's range (data/
-  realism.json), seasonings keep their grams, eggs round to whole eggs, walnuts are placed by
-  the planner. The meal is a shake when liquid is at least half its grams, else a plate. The
+- The AI's grams only shape the meal: each row's bounds come from its food's own range or else
+  its role's (data/ingredients.json, data/realism.json), seasonings keep their grams, eggs round
+  to whole eggs, walnuts are placed by the planner. The meal is a shake when liquid is at least
+  half its grams, a soup when broth is at least 20% (2026-12-01), else a plate. The
   planner balances and snaps the day, and the pasted meal must pass the realism gate.
 - A preview shows the meal before and after, the day's kcal, split and checks, and the rows of
   other meals the refit moved; Accept is one undoable change. The meal is stored in the day as
@@ -225,6 +228,50 @@ Built in stage 6 (2026-11-30), per-meal copy/paste AI:
   there); the meal it copied stays. Pasting into a meal with copies changes them too. A locked
   meal (or a copy of one) cannot be pasted into; its buttons say to unlock it.
 
+Round 2 (2026-12-01), the user's answers to last round's questions ("one more round, then
+approve"):
+
+1. Soup, not trimming: "add a soup meal kind with a higher gram cap (liquid/broth allowed to
+   dominate) instead of trimming lunches to 900 g"; restore the trimmed lunches, decide per dish
+   for the non-soups.
+2. "A batched or linked (same meal twice) lunch stays in exact grams: it is not snapped; other
+   meals still snap."
+3. Finer portion steps (e.g. 1/8 cup or 25 g for cooked grains), and oil in tbsp (1 tbsp,
+   1/2 tbsp steps; no "5 tsp").
+4. Ranges per kind of ingredient rather than one narrow range per role: avocado a sensible fat
+   range (like 30-200 g), oils stay small, cheese moderate; for added and pasted rows.
+5. No dislikes: the prompt has none.
+
+What changed:
+
+- Seitan weighed (main, 2026-11-30) makes it 93 kcal and 16.7 g protein per 100 g (was 130 and
+  23.7), so the same protein weighs about 43% more and seitan lunches near 900 g went over the
+  plate cap (realistic days 226 -> 209). The plate cap is now 1000 g (data/realism.json), about
+  that extra seitan; fried eggs and hash browns starts at 120 g cottage cheese (was 100) so it
+  still balances around a locked haystacks lunch.
+- A soup kind: at most 1200 g, broth may dominate, the same protein floor and kcal band as a
+  plate. Noodle soup (1152 g) and tomato soup (984 g) are soups. The other six trimmed lunches
+  (pinto beans and rice 970 g, garbanzos 912, haystacks 965, big salad 963, pizza squash 981,
+  stir fry 947) fit the 1000 g plate cap as they were, so all eight are back at their original
+  grams. Each restored row keeps the lower bound it had while trimmed, so the fit can still use
+  the smaller amounts on tight days. Kinds are data: the paste prompt lists every kind and how a
+  pasted meal is known as one, and saves accept any kind in realism.json.
+- A lunch eaten twice (linked, or free copies of the same lunch) is one batch: it keeps the
+  fitted grams to the gram, and the rest of the day still snaps (portions.json "batched").
+- Portions: cups step by 1/8 (25 g of cooked rice), oils by 1/2 tbsp (tbsp comes before tsp),
+  meal cards show eighths ("1⅜ cups").
+- Ranges by food: an ingredient may carry its own range (data/ingredients.json), which wins over
+  its role's for rows that are not a template's own (added, pasted, swapped into another job):
+  avocado 30-200 g, cheddar 10-100 g, mozzarella 10-120 g, olives 10-80 g. Oils and butter keep
+  the fat role's 3-30 g. The prompt lists each food's own range.
+- Paste fix: Accept could put back a change Undo had just taken out (Cmd/Ctrl+Z under the
+  dialog); now the preview only holds for the day it was checked against, and the shortcut
+  leaves the day alone while the dialog is open.
+- Sweep of all 231 breakfast x lunch pairs, round 1 -> round 2: on target 231 -> 231; every
+  daily check 231 -> 231; realistic 226 -> 229. Household portions snap 224 -> 229; with
+  breakfast eaten twice 157 -> 177; with lunch eaten twice 117 -> 198 (the lunch kept in grams,
+  the breakfast snapping). Lunch eaten twice on target 182 -> 181.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).
@@ -233,21 +280,24 @@ Built in stage 6 (2026-11-30), per-meal copy/paste AI:
 - Fitting keeps each meal close to its recipe (2026-11-30): every template row has a role and
   absolute gram bounds in `packages/plan/data/meals.json` (for now the old 40%..3x of the recipe
   grams written out, vegetables 1x..3x, the shake's liquid 240-500 g); a swapped-in row keeps its
-  template row's bounds, an added row takes its role's (`data/realism.json`). Eggs, walnuts and
+  template row's bounds, an added row takes its food's range or else its role's
+  (`data/ingredients.json`, `data/realism.json`). Eggs, walnuts and
   fixed rows keep their grams. Each meal scales as a whole first; only a plate's flex rows (grain,
   legume, fat, protein) bend on their own. Never from a row's current grams.
 - Meal caps (2026-11-30, data/realism.json, to tune after use): a shake of at most 700 g with at
-  least 240 g and half its weight liquid, a plate of at most 900 g, at least 25 g protein per
+  least 240 g and half its weight liquid, a plate of at most 1000 g (900 g until the seitan was
+  weighed, 2026-12-01), a soup of at most 1200 g, at least 25 g protein per
   meal (a third meal too). Each meal's kcal band is 0.8-1.2 times an even share of the day:
   40-60% with two meals, 27-40% with three (each copy of a meal eaten twice counts).
 - Third meal and repeats (2026-11-30): no snack kind (the raw list says no snacks); a locked
   copy locks the meal it copies (one set of amounts).
-- Household portions (2026-11-30, data/portions.json): steps 1/4 cup, 1/2 serving, 1/2 can,
-  whole eggs and cloves, 1/2 banana or apple, tsp, 1/2 tbsp, else 10 g; one continuous closing
-  row; amounts stay in fitted grams when no mix keeps every check.
-- Pasted meals (2026-11-30): rows take their role's range from data/realism.json, which is
-  narrower than some recipe rows (fat 3-30 g, so 150 g avocado becomes 30 g); seasonings and
-  other roles without a range are kept as given, up to 60 g.
+- Household portions (2026-11-30, finer 2026-12-01, data/portions.json): steps 1/8 cup,
+  1/2 serving, 1/2 can, whole eggs and cloves, 1/2 banana or apple, 1/2 tbsp, tsp, else 10 g;
+  one continuous closing row; amounts stay in fitted grams when no mix keeps every check; a
+  lunch eaten twice keeps its grams.
+- Pasted and added rows (2026-12-01): a food's own range (data/ingredients.json) if it has
+  one, else its role's (data/realism.json); seasonings and other roles without a range are kept
+  as given, up to 60 g.
 
 ## Tech
 
