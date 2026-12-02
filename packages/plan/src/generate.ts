@@ -137,7 +137,9 @@ function aims(fits: readonly FitMeal[], table: IngredientTable): FitTarget[] {
  * targets; locked meals keep their grams and count toward the day as they are.
  * A meal eaten twice (linked) has one set of grams counted twice. Each unlocked
  * meal stays close to its recipe from the meal list and within its caps where
- * the day allows; the realism check reports any cap it misses.
+ * the day allows; the realism check reports any cap it misses. Of the aims
+ * (see aims), the first that meets the day with every meal realistic wins,
+ * else the first that meets the day.
  */
 export function balanceDay(
   day: Day,
@@ -160,20 +162,29 @@ export function balanceDay(
     return withRows(nuts, fresh);
   };
   let first: Day | undefined;
+  let met: Day | undefined;
   for (const aim of aims(fits, table)) {
     const next = fitted(aim);
-    if (meetsDay(next, templates, table)) return next;
+    const { meets, realistic } = verdict(next, templates, table);
+    if (meets && realistic) return next;
+    if (meets) met ??= next;
     first ??= next;
   }
-  return first ?? nuts;
+  return met ?? first ?? nuts;
 }
 
 /** How hard the caps pull when the day cannot be hit with them at full weight. */
 const SOFT_CAPS = 0.1;
 const DAY_CHECKS: readonly Check["id"][] = ["kcal", "macros", "fiber-veg"];
 
-const meetsDay = (day: Day, templates: readonly MealTemplate[], table: IngredientTable) =>
-  evaluateDay(day, templates, table).checks.every((c) => c.pass || !DAY_CHECKS.includes(c.id));
+/** Whether a fitted day meets the day's targets, and whether its meals are realistic too. */
+function verdict(day: Day, templates: readonly MealTemplate[], table: IngredientTable) {
+  const { checks } = evaluateDay(day, templates, table);
+  return {
+    meets: checks.every((c) => c.pass || !DAY_CHECKS.includes(c.id)),
+    realistic: checks.some((c) => c.id === "realistic" && c.pass),
+  };
+}
 
 /** Lower is better: failed checks first, then how far the day is from the targets. */
 function score(day: Day, templates: readonly MealTemplate[], table: IngredientTable): number {

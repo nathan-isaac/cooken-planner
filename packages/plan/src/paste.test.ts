@@ -79,6 +79,12 @@ describe("the prompt for one meal", () => {
     expect(prompt).not.toContain("vital-wheat-gluten");
   });
 
+  it("states the user's rice rule: rice at 1/4 to 1/3 of the beans in a meal with both", () => {
+    expect(buildPrompt(day, "lunch", templates, TABLE)).toContain(
+      "In a meal with both, rice weighs 25-33% of the beans (any legume) by cooked weight",
+    );
+  });
+
   it("stands for one meal of the day as it is now", () => {
     expect(hashOf(day, "lunch")).toBe(hashOf(day, "lunch"));
     expect(hashOf(day, "breakfast")).not.toBe(hashOf(day, "lunch"));

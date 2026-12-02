@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import realism from "../data/realism.json";
-import { mealFromTemplate, MEALS, plausible, TABLE, type Meal } from "./index.ts";
+import { mealFromTemplate, MEALS, plausible, ratioLimits, TABLE, type Meal } from "./index.ts";
 
 const template = (id: string) => MEALS.find((t) => t.id === id)!;
 const rules = (meal: Meal, dayKcal?: number) =>
@@ -22,6 +22,17 @@ describe("the meal list", () => {
         expect(item.min, where).toBeGreaterThanOrEqual(1);
         expect(item.min, where).toBeLessThanOrEqual(item.grams);
         expect(item.max, where).toBeGreaterThanOrEqual(item.grams);
+      }
+  });
+
+  it("lets the fit reach every ratio over the whole range of its other side (rice to beans)", () => {
+    for (const t of MEALS)
+      for (const { rule, part, of } of ratioLimits(t.items, TABLE)) {
+        const sum = (rows: number[], key: "min" | "max") =>
+          rows.reduce((g, i) => g + (t.items[i]![key] ?? t.items[i]!.grams), 0);
+        // Rice bounds cover the band at the fewest and the most beans.
+        expect(sum(part, "min"), t.id).toBeLessThanOrEqual(rule.min * sum(of, "min"));
+        expect(sum(part, "max"), t.id).toBeGreaterThanOrEqual(rule.max * sum(of, "max"));
       }
   });
 
@@ -62,6 +73,27 @@ describe("the realism gate", () => {
   it("keeps every row within its bounds", () => {
     expect(rules(withGrams(plate, "olive-oil-ev", 200))).toContain("row");
     expect(rules(withGrams(plate, "olive-oil-ev", 1))).toContain("row");
+  });
+
+  it("wants cooked rice at 1/4 to 1/3 of the cooked beans when a meal has both", () => {
+    const beans = (rice: number, grams = 180) =>
+      withGrams(withGrams(plate, "brown-rice-cooked", rice), "black-beans-cooked", grams);
+    expect(rules(beans(45))).not.toContain("ratio");
+    expect(rules(beans(60))).not.toContain("ratio");
+    expect(rules(beans(44))).toContain("ratio");
+    expect(rules(beans(180))).toContain("ratio");
+    const { problems } = plausible(beans(130), MEALS, TABLE);
+    expect(problems.find((p) => p.rule === "ratio")?.detail).toBe(
+      "rice 130 g is 72% of the beans 180 g, not 25-33%",
+    );
+    // Rice with no beans, or beans with no rice, is no ratio at all.
+    expect(rules(mealFromTemplate(template("sardine-donburi")))).not.toContain("ratio");
+    expect(rules(mealFromTemplate(template("lentil-burgers")))).not.toContain("ratio");
+    const salad = mealFromTemplate(template("pizza-squash"));
+    const rice = (grams: number) =>
+      rules({ ...salad, items: [...salad.items, { ingredient: "white-rice-cooked", grams }] });
+    expect(rice(100)).toContain("ratio");
+    expect(rice(45)).not.toContain("ratio");
   });
 
   it("checks a meal's share of the day's kcal only when given the day", () => {

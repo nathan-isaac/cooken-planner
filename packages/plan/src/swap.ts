@@ -2,7 +2,7 @@ import { mealIn, setItems, templatesOf, type Day } from "./day.ts";
 import type { Meal, MealTemplate, Slot } from "./fit.ts";
 import { balanceDay } from "./generate.ts";
 import { macroGroup } from "./groups.ts";
-import { neverScaled, plausible, roleOf, rowSpec } from "./realism.ts";
+import { neverScaled, plausible, ratioRange, roleOf, rowSpec } from "./realism.ts";
 import {
   ATWATER,
   lookup,
@@ -38,12 +38,22 @@ function sameMacro(from: Portion, to: Ingredient, table: IngredientTable): numbe
   return p.kcal > 0 ? (old.per100g.kcal * from.grams) / p.kcal : from.grams;
 }
 
+/** The meal with one row swapped for some grams of another ingredient, in the same place (and template row). */
+function swapped(meal: Meal, index: number, ingredient: string, grams: number): Meal {
+  const items = meal.items.map((p, i) => (i === index ? { ...p, ingredient, grams } : p));
+  return { ...meal, items };
+}
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
 /**
  * Swap a meal's row for another ingredient at the amount that does the row's
  * job. While `to` can fill the row's role, it keeps the row's bounds and its
  * match: the same grams for a liquid, a vegetable or a seasoning (liquid for
  * liquid at the same volume), else the same main macro. Otherwise `to` matches
- * the row's main macro within its own role's bounds. Never 0 g.
+ * the row's main macro within its own role's bounds. Within those bounds, as
+ * close as it gets to keeping the meal's ratios (rice at 1/4 to 1/3 of the
+ * beans). Never 0 g.
  */
 export function matchSwap(
   meal: Meal,
@@ -59,7 +69,12 @@ export function matchSwap(
   const sameJob = role === rowSpec(from, template, table).role;
   const raw = sameJob && match === "grams" ? from.grams : sameMacro(from, to, table);
   const lo = Math.max(1, bounds?.min ?? 1);
-  const grams = Math.max(lo, Math.min(bounds?.max ?? Infinity, Math.round(raw)));
+  const hi = bounds?.max ?? Infinity;
+  const band = ratioRange(swapped(meal, index, to.id, raw).items, index, table);
+  const min = Math.ceil(band.min - 1e-9);
+  const max = Math.floor(band.max + 1e-9);
+  const kept = min <= max ? clamp(Math.round(raw), min, max) : Math.round(raw);
+  const grams = clamp(kept, lo, hi);
   const oldKcal = (lookup(table, from.ingredient).per100g.kcal * from.grams) / 100;
   return { ingredient: to, grams, kcalChange: (to.per100g.kcal * grams) / 100 - oldKcal };
 }
@@ -67,14 +82,6 @@ export function matchSwap(
 /** How far a match's amount is from the row's, as a ratio either way (1 = same grams). */
 const amountGap = (m: SwapMatch, from: Portion) =>
   Math.abs(Math.log(Math.max(m.grams, 1) / Math.max(from.grams, 1)));
-
-/** The meal with one row swapped at its matched amount, in the same place (and template row). */
-function swapped(meal: Meal, index: number, m: SwapMatch): Meal {
-  const items = meal.items.map((p, i) =>
-    i === index ? { ...p, ingredient: m.ingredient.id, grams: m.grams } : p,
-  );
-  return { ...meal, items };
-}
 
 /**
  * Ingredients that can do the row's job (its role), matched. Never one already
@@ -97,7 +104,9 @@ export function swapSuggestions(
   const here = new Set(meal.items.map((p) => p.ingredient));
   const passing = new Set(plausible(meal, templates, table).problems.map((p) => p.rule));
   const keeps = (m: SwapMatch) =>
-    plausible(swapped(meal, index, m), templates, table).problems.every((p) => passing.has(p.rule));
+    plausible(swapped(meal, index, m.ingredient.id, m.grams), templates, table).problems.every(
+      (p) => passing.has(p.rule),
+    );
   const kind = (m: SwapMatch) => (m.ingredient.group === old.group ? 0 : 1);
   return [...table.values()]
     .filter((i) => !here.has(i.id) && !i.recipeOnly && !neverScaled(i) && roleOf(i) === role)
@@ -138,7 +147,7 @@ export function swapInDay(
   if (!meal?.items[index]) return { day, refitted: false };
   const known = templatesOf(day, templates);
   const match = matchSwap(meal, index, lookup(table, to), known, table);
-  const next = setItems(day, slot, swapped(meal, index, match).items);
+  const next = setItems(day, slot, swapped(meal, index, to, match.grams).items);
   const refit = fitted && !meal.locked;
   return { day: refit ? balanceDay(next, templates, table) : next, refitted: refit };
 }

@@ -41,6 +41,7 @@ import {
   kindCaps,
   kindOfRows,
   neverScaled,
+  RATIOS,
   rangeOf,
   roleOf,
   roleRange,
@@ -217,6 +218,10 @@ function rulesSection(table: IngredientTable) {
     "Each ingredient has a role; the planner keeps each row within its role's grams (or the food's own grams, listed with it):",
     ...roles,
     "Eggs come whole and walnuts are set by the planner.",
+    ...RATIOS.map(
+      (r) =>
+        `In a meal with both, ${r.part.label} weighs ${pct(r.min)}-${pct(r.max)}% of the ${r.of.label}${r.of.group ? ` (any ${r.of.group})` : ""} by cooked weight; the planner keeps it so.`,
+    ),
   ];
 }
 

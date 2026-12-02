@@ -25,7 +25,15 @@ import {
   type Nutrients,
   type Portion,
 } from "./nutrition.ts";
-import { capsOf, rowSpec, type Role } from "./realism.ts";
+import {
+  capsOf,
+  limitHolds,
+  limitRange,
+  ratioLimits,
+  rowSpec,
+  type RatioLimit,
+  type Role,
+} from "./realism.ts";
 import { TARGETS } from "./targets.ts";
 
 const DATA = portionsJson as {
@@ -137,27 +145,44 @@ function closingRows(rows: readonly Movable[]): (Movable | undefined)[] {
   return flex.length ? flex.sort((a, b) => rank(b) - rank(a)) : [undefined];
 }
 
-const clamp = (r: Movable, g: number) => Math.round(Math.min(r.max, Math.max(r.min, g)));
+/** Grams within lo-hi, whole. */
+interface Range {
+  min: number;
+  max: number;
+}
+
+const OPEN: Range = { min: -Infinity, max: Infinity };
+
+/** The row's bounds narrowed to a ratio's band, whole grams; the bounds alone when the band misses them. */
+function within(r: Movable, band: Range): Range {
+  const min = Math.max(r.min, Math.ceil(band.min - 1e-9));
+  const max = Math.min(r.max, Math.floor(band.max + 1e-9));
+  return min <= max ? { min, max } : { min: r.min, max: r.max };
+}
+
+const clamp = ({ min, max }: Range, g: number) => Math.round(Math.min(max, Math.max(min, g)));
 
 /**
  * The portions a row may take: the steps below and above its grams (only the
- * nearest past the first `snapRows` rows), those within its bounds; when no
- * step fits its bounds, the nearest bound.
+ * nearest past the first `snapRows` rows), those within its bounds and its
+ * meal's ratio band; when no step fits, the nearest whole gram that does.
  */
-function choices(r: Movable, both: boolean): number[] {
+function choices(r: Movable, both: boolean, band: Range): number[] {
+  const range = within(r, band);
   const at = r.grams / r.step;
   const steps = both ? [Math.floor(at), Math.ceil(at)] : [Math.round(at)];
   const fit = steps
     .map((k) => Math.round(k * r.step))
-    .filter((g) => g >= r.min - 1e-9 && g <= r.max + 1e-9);
-  return fit.length ? [...new Set(fit)] : [clamp(r, Math.round(at) * r.step)];
+    .filter((g) => g >= range.min - 1e-9 && g <= range.max + 1e-9);
+  return fit.length ? [...new Set(fit)] : [clamp(range, Math.round(at) * r.step)];
 }
 
 /**
  * The closing row's grams that best put the day on its kcal and macro split
- * (least squares on the fit's day rows, in closed form), within its bounds.
+ * (least squares on the fit's day rows, in closed form), within its bounds
+ * and its meal's ratio band.
  */
-function closeGrams(totals: Nutrients, r: Movable): number {
+function closeGrams(totals: Nutrients, r: Movable, band: Range): number {
   const k = DAY_TARGET.kcal;
   const { split } = DAY_TARGET;
   const energy = (n: Nutrients) => MACROS.reduce((e, m) => e + ATWATER[m] * n[m], 0);
@@ -170,12 +195,70 @@ function closeGrams(totals: Nutrients, r: Movable): number {
   ] as const;
   const den = rows.reduce((s, [a]) => s + a * a, 0);
   const num = rows.reduce((s, [a, rest]) => s - a * rest, 0);
-  return clamp(r, den > 0 ? num / den : r.grams);
+  return clamp(within(r, band), den > 0 ? num / den : r.grams);
+}
+
+/** A ratio (rice to beans, data/realism.json) of a meal whose rows snap, and the meal's fitted grams. */
+interface Band {
+  slot: Slot;
+  limit: RatioLimit;
+  fitted: number[];
+}
+
+function bandsOf(day: Day, rows: readonly Movable[], table: IngredientTable): Band[] {
+  const slots = new Set(rows.map((r) => r.slot));
+  return owners(day)
+    .filter((p) => slots.has(p.slot))
+    .flatMap(({ meal }) =>
+      ratioLimits(meal.items, table).map((limit) => ({
+        slot: meal.slot,
+        limit,
+        fitted: meal.items.map((p) => p.grams),
+      })),
+    );
+}
+
+/** The meal's grams with the rows picked so far (`order[k]` at `grams[k]`). */
+function gramsIn(band: Band, order: readonly Movable[], grams: readonly number[]): number[] {
+  const out = [...band.fitted];
+  grams.forEach((g, k) => {
+    const r = order[k]!;
+    if (r.slot === band.slot) out[r.index] = g;
+  });
+  return out;
+}
+
+/** Whether a ratio's row is among those still to pick (after `k`). */
+const later = (band: Band, order: readonly Movable[], k: number, index: number) =>
+  order.some((o, at) => at > k && o.slot === band.slot && o.index === index);
+
+/**
+ * The grams `order[k]` may take so its meal's ratios hold with the rows
+ * picked before it (`grams`); open for a ratio whose other side is still to pick.
+ */
+function bandRange(
+  bands: readonly Band[],
+  order: readonly Movable[],
+  k: number,
+  grams: readonly number[],
+): Range {
+  const r = order[k]!;
+  let { min, max } = OPEN;
+  for (const band of bands) {
+    const { part, of } = band.limit;
+    const other = part.includes(r.index) ? of : of.includes(r.index) ? part : [];
+    if (band.slot !== r.slot || !other.length || other.some((i) => later(band, order, k, i)))
+      continue;
+    const range = limitRange(band.limit, gramsIn(band, order, grams), r.index);
+    min = Math.max(min, range.min);
+    max = Math.min(max, range.max);
+  }
+  return { min, max };
 }
 
 interface Leaf {
+  /** Grams of each row in order, the closing row last. */
   grams: number[];
-  close: number;
   off: number;
   /** Within the kcal range and every macro share's tolerance. */
   onTarget: boolean;
@@ -188,25 +271,39 @@ function onTarget(totals: Nutrients): boolean {
   return MACROS.every((m) => Math.abs(split[m] - macros[m]) <= macroTolerance);
 }
 
-/** Every combination of the rows' portions, the closing row solved for each, by distance to target. */
-function combinations(
-  rows: readonly Movable[],
-  options: number[][],
-  base: Nutrients,
-  close?: Movable,
-) {
+/** What to combine: the rows in order (the closing row last), which try both steps, and the ratios to keep. */
+interface Walk {
+  order: readonly Movable[];
+  both: readonly boolean[];
+  bands: readonly Band[];
+  base: Nutrients;
+  close?: Movable;
+}
+
+/**
+ * Every combination of the rows' portions, the closing row solved for each,
+ * by distance to target; none that breaks a meal's ratio.
+ */
+function combinations({ order, both, bands, base, close }: Walk) {
+  const free = close ? order.length - 1 : order.length;
   const leaves: Leaf[] = [];
   const pick: number[] = [];
-  const walk = (i: number, totals: Nutrients) => {
-    if (i === rows.length) {
-      const grams = close ? closeGrams(totals, close) : 0;
-      const all = close ? add(totals, scale(close.per, grams)) : totals;
-      leaves.push({ grams: [...pick], close: grams, off: distance(all), onTarget: onTarget(all) });
-      return;
+  const leaf = (totals: Nutrients) => {
+    const grams = pick.slice(0, free);
+    let all = totals;
+    if (close) {
+      const g = closeGrams(totals, close, bandRange(bands, order, free, grams));
+      grams.push(g);
+      all = add(totals, scale(close.per, g));
     }
-    for (const g of options[i]!) {
+    if (bands.every((b) => limitHolds(b.limit, gramsIn(b, order, grams))))
+      leaves.push({ grams, off: distance(all), onTarget: onTarget(all) });
+  };
+  const walk = (i: number, totals: Nutrients) => {
+    if (i === free) return leaf(totals);
+    for (const g of choices(order[i]!, both[i]!, bandRange(bands, order, i, pick.slice(0, i)))) {
       pick[i] = g;
-      walk(i + 1, add(totals, scale(rows[i]!.per, g)));
+      walk(i + 1, add(totals, scale(order[i]!.per, g)));
     }
   };
   walk(0, base);
@@ -242,7 +339,9 @@ export interface Snapped {
  * goes to its step below or above (1/8 cup, 1/2 serving, 1/2 tbsp, a whole
  * egg, else 10 g; data/portions.json), and one flex row stays continuous to
  * close the gap (the biggest of the flexible meal first, then the next if no
- * combination works). The combination closest to the targets that keeps every
+ * combination works). No combination breaks a meal's ratio (rice to beans):
+ * rice takes a portion within the band its beans leave, or the nearest whole
+ * gram that does. The combination closest to the targets that keeps every
  * daily check the day passes wins; when none does, the day stays as it is
  * (snapped: false). Locked meals, a lunch eaten twice (one batch), eggs,
  * walnuts and seasonings keep their grams.
@@ -260,8 +359,9 @@ export function snapDay(
   if (rows.length === 0) return { day, snapped: true };
   const base = rows.reduce((t, r) => add(t, scale(r.per, -r.grams)), dayTotals(day, table));
   const keep = keeping(day, templates, table);
+  const bands = bandsOf(day, rows, table);
   for (const close of closingRows(rows)) {
-    const next = snapAround(day, rows, close, base, keep);
+    const next = snapAround(day, rows, close, base, keep, bands);
     if (next) return { day: next, snapped: true };
   }
   return { day, snapped: false };
@@ -284,20 +384,29 @@ function keeping(day: Day, templates: readonly MealTemplate[], table: Ingredient
   return { hits, keeps };
 }
 
-/** The closest combination of portions around one closing row that keeps every check, if any. */
+/**
+ * The closest combination of portions around one closing row that keeps every
+ * check, if any. A ratio's part side (rice) is picked after its other side
+ * (beans), so it can take a portion within the band they leave.
+ */
 function snapAround(
   day: Day,
   rows: readonly Movable[],
   close: Movable | undefined,
   base: Nutrients,
   keep: Keep,
+  bands: readonly Band[],
 ): Day | undefined {
+  const isPart = (r: Movable) =>
+    bands.some((b) => b.slot === r.slot && b.limit.part.includes(r.index));
   const free = rows.filter((r) => r !== close).sort((a, b) => kcalOf(b) - kcalOf(a));
-  const options = free.map((r, i) => choices(r, i < DATA.snapRows));
-  const order = close ? [...free, close] : free;
-  const leaves = combinations(free, options, base, close).filter((l) => !keep.hits || l.onTarget);
+  const both = new Map(free.map((r, i) => [r, i < DATA.snapRows]));
+  const ordered = [...free.filter((r) => !isPart(r)), ...free.filter(isPart)];
+  const order = close ? [...ordered, close] : ordered;
+  const walk = { order, both: order.map((r) => both.get(r) ?? false), bands, base, close };
+  const leaves = combinations(walk).filter((l) => !keep.hits || l.onTarget);
   for (const leaf of leaves.slice(0, TRIES)) {
-    const next = withGrams(day, order, close ? [...leaf.grams, leaf.close] : leaf.grams);
+    const next = withGrams(day, order, leaf.grams);
     if (keep.keeps(next)) return next;
   }
   return undefined;

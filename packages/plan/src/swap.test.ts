@@ -34,7 +34,7 @@ const match = ([meal, index]: [Meal, number], to: string) =>
 
 describe("matching a swapped ingredient", () => {
   it("keeps the carbs of a carb row (quinoa for brown rice)", () => {
-    const m = match(row("halibut-garlic-dill", "quinoa-cooked", 100), "brown-rice-cooked");
+    const m = match(row("fried-eggs-quinoa", "quinoa-cooked", 100), "brown-rice-cooked");
     const carbs = (id: string, g: number) => (per(id).carbs * g) / 100;
     expect(carbs("brown-rice-cooked", m.grams)).toBeCloseTo(carbs("quinoa-cooked", 100), 0);
     expect(m.kcalChange).toBeCloseTo(
@@ -55,6 +55,15 @@ describe("matching a swapped ingredient", () => {
   it("keeps the grams of a liquid (liquid for liquid at the same volume) and of a seasoning", () => {
     expect(match(row("protein-shake", "soy-milk-unsweetened"), "whey-liquid").grams).toBe(300);
     expect(match(row("protein-shake", "cinnamon"), "basil").grams).toBe(1);
+  });
+
+  it("keeps rice at 1/4 to 1/3 of the beans in a meal with beans (quinoa for rice by halibut and chickpeas)", () => {
+    const [meal, index] = row("halibut-garlic-dill", "quinoa-cooked", 100);
+    const beans = meal.items.find((p) => p.ingredient === "chickpeas-cooked")!.grams;
+    expect(match([meal, index], "brown-rice-cooked").grams).toBe(Math.floor(beans / 3));
+    expect(match(row("halibut-garlic-dill", "quinoa-cooked", 20), "white-rice-cooked").grams).toBe(
+      Math.ceil(beans / 4),
+    );
   });
 
   it("matches kcal when the row's macro is only a trace in the new ingredient", () => {

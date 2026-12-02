@@ -393,6 +393,7 @@
     "id": "brown-rice-cooked",
     "name": "Brown rice (jasmine), cooked",
     "group": "grain",
+    "tags": ["rice"],
     "usda": "sr:20037",
     "units": {
       "cup": 202
@@ -402,6 +403,7 @@
     "id": "white-rice-cooked",
     "name": "White rice, cooked",
     "group": "grain",
+    "tags": ["rice"],
     "usda": "sr:20045",
     "units": {
       "cup": 186

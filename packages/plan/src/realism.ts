@@ -7,6 +7,8 @@ import {
   type Ingredient,
   type IngredientGroup,
   type IngredientTable,
+  type IngredientTag,
+  type Portion,
 } from "./nutrition.ts";
 
 /** The job an ingredient does in a meal: a shake's liquid, a plate's grain, a pinch of flavour. */
@@ -58,6 +60,21 @@ export interface MealCaps {
   kcalShare: { min: number; max: number };
 }
 
+/** Foods picked by a tag or a food group, and what to call them. */
+export interface Foods {
+  tag?: IngredientTag;
+  group?: IngredientGroup;
+  label: string;
+}
+
+/** In a meal with both, the grams of `part` are `min` to `max` times the grams of `of` (rice to beans). */
+export interface RatioRule {
+  part: Foods;
+  of: Foods;
+  min: number;
+  max: number;
+}
+
 const DATA = realismJson as {
   roles: Record<Role, RoleRule>;
   byGroup: Record<IngredientGroup, Role>;
@@ -65,7 +82,11 @@ const DATA = realismJson as {
   kinds: Record<MealKind, MealCaps>;
   /** The least stiffness of any row in a set meal. */
   setMealStiffness: number;
+  ratios: RatioRule[];
 };
+
+/** Ratios a meal with foods on both sides keeps (rice to beans), as data/realism.json gives them. */
+export const RATIOS: readonly RatioRule[] = DATA.ratios;
 
 /** Every role a template row may have. */
 export const ROLES = Object.keys(DATA.roles) as Role[];
@@ -157,9 +178,75 @@ export function rowSpec(
   return { role, match, bounds: { min: t.min, max: t.max, grams: t.grams } };
 }
 
+const EPS = 1e-6;
+
+const isOf = (foods: Foods, ing: Ingredient) =>
+  (foods.tag === undefined || (ing.tags?.includes(foods.tag) ?? false)) &&
+  (foods.group === undefined || ing.group === foods.group);
+
+/** A ratio rule as it holds in one meal: its rows on each side, by index. */
+export interface RatioLimit {
+  rule: RatioRule;
+  part: number[];
+  of: number[];
+}
+
+/** The ratio rules (data/realism.json) a meal of these rows must keep: those with rows on both sides. */
+export function ratioLimits(
+  rows: readonly { ingredient: string }[],
+  table: IngredientTable,
+): RatioLimit[] {
+  return RATIOS.flatMap((rule) => {
+    const side = (foods: Foods) =>
+      rows.flatMap((r, i) => (isOf(foods, lookup(table, r.ingredient)) ? [i] : []));
+    const part = side(rule.part);
+    const of = side(rule.of);
+    return part.length && of.length ? [{ rule, part, of }] : [];
+  });
+}
+
+const sumOf = (rows: readonly number[], grams: readonly number[], skip?: number) =>
+  rows.reduce((s, i) => (i === skip ? s : s + (grams[i] ?? 0)), 0);
+
+/** Whether a limit holds with the rows at `grams`. */
+export function limitHolds({ rule, part, of }: RatioLimit, grams: readonly number[]): boolean {
+  const p = sumOf(part, grams);
+  const o = sumOf(of, grams);
+  return p >= rule.min * o - EPS && p <= rule.max * o + EPS;
+}
+
+/** The grams row `index` may take for one limit to hold, every other row at `grams`. */
+export function limitRange(
+  { rule, part, of }: RatioLimit,
+  grams: readonly number[],
+  index: number,
+): { min: number; max: number } {
+  const p = sumOf(part, grams, index);
+  const o = sumOf(of, grams, index);
+  if (part.includes(index)) return { min: rule.min * o - p, max: rule.max * o - p };
+  if (of.includes(index)) return { min: p / rule.max - o, max: p / rule.min - o };
+  return { min: -Infinity, max: Infinity };
+}
+
+/** The grams a meal's row may take for every ratio of the meal to hold, the other rows as they are. */
+export function ratioRange(
+  rows: readonly Portion[],
+  index: number,
+  table: IngredientTable,
+): { min: number; max: number } {
+  const grams = rows.map((r) => r.grams);
+  return ratioLimits(rows, table).reduce(
+    (range, limit) => {
+      const { min, max } = limitRange(limit, grams, index);
+      return { min: Math.max(range.min, min), max: Math.min(range.max, max) };
+    },
+    { min: 0, max: Infinity },
+  );
+}
+
 /** One way a meal is not one a person would make. */
 export interface Problem {
-  rule: "row" | "size" | "liquid" | "protein" | "kcal";
+  rule: "row" | "size" | "liquid" | "protein" | "kcal" | "ratio";
   detail: string;
 }
 
@@ -169,7 +256,6 @@ export interface Plausibility {
   problems: Problem[];
 }
 
-const EPS = 1e-6;
 const g = (n: number) => `${Math.round(n)} g`;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
@@ -180,6 +266,19 @@ function rowProblems(meal: Meal, template: MealTemplate | undefined, table: Ingr
     const { name } = lookup(table, row.ingredient);
     const detail = `${name} ${g(row.grams)}, not ${bounds.min}-${bounds.max} g`;
     return [{ rule: "row", detail }];
+  });
+}
+
+function ratioProblems(meal: Meal, table: IngredientTable): Problem[] {
+  const grams = meal.items.map((p) => p.grams);
+  return ratioLimits(meal.items, table).flatMap((limit): Problem[] => {
+    if (limitHolds(limit, grams)) return [];
+    const { rule, part, of } = limit;
+    const p = sumOf(part, grams);
+    const o = sumOf(of, grams);
+    const band = `${Math.round(rule.min * 100)}-${pct(rule.max)}`;
+    const detail = `${rule.part.label} ${g(p)} is ${pct(p / o)} of the ${rule.of.label} ${g(o)}, not ${band}`;
+    return [{ rule: "ratio", detail }];
   });
 }
 
@@ -232,9 +331,10 @@ function energyProblems(
 
 /**
  * The realism gate: is this a meal a person would make? Every row within its
- * bounds, the meal within its kind's size cap (a shake: enough liquid, by
- * grams and by share), enough protein, and, given its day, its share of the
- * day's kcal within its kind's band. Pure; caps are data (data/realism.json).
+ * bounds, every ratio kept (rice to beans), the meal within its kind's size
+ * cap (a shake: enough liquid, by grams and by share), enough protein, and,
+ * given its day, its share of the day's kcal within its kind's band. Pure;
+ * caps are data (data/realism.json).
  */
 export function plausible(
   meal: Meal,
@@ -246,6 +346,7 @@ export function plausible(
   const kind = template?.kind ?? "plate";
   const problems = [
     ...rowProblems(meal, template, table),
+    ...ratioProblems(meal, table),
     ...sizeProblems(meal, kind, table),
     ...energyProblems(meal, template, table, day),
   ];

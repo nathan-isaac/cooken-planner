@@ -10,6 +10,7 @@ import {
   mealIn,
   MEALS,
   owners,
+  ratioRange,
   rowSpec,
   setLocked,
   snapDay,
@@ -34,7 +35,11 @@ const passing = (day: Day) =>
     .map((c) => c.id);
 const snap = (day: Day) => snapDay(day, MEALS, TABLE);
 
-/** Rows of the day's unlocked meals that may move (not seasonings) and sit off any portion step. */
+/**
+ * Rows of the day's unlocked meals that may move (not seasonings) and sit off
+ * any portion step, but for one at a bound or at the edge of its meal's ratio
+ * band (rice that no step keeps at 1/4 to 1/3 of the beans).
+ */
 function offStep(day: Day): string[] {
   return owners(day)
     .filter((p) => !p.meal.locked)
@@ -44,8 +49,10 @@ function offStep(day: Day): string[] {
         const row = meal.items[i]!;
         if (item.min === item.max || rowSpec(row, t, TABLE).role === "flavour") return [];
         const onStep = household(row, TABLE) !== null || row.grams % 10 === 0;
-        const atBound = row.grams === Math.round(item.min) || row.grams === Math.round(item.max);
-        return onStep || atBound ? [] : [`${meal.slot}: ${row.ingredient} ${row.grams} g`];
+        const band = ratioRange(meal.items, i, TABLE);
+        const edges = [item.min, item.max, Math.ceil(band.min), Math.floor(band.max)];
+        const atEdge = edges.some((g) => row.grams === Math.round(g));
+        return onStep || atEdge ? [] : [`${meal.slot}: ${row.ingredient} ${row.grams} g`];
       });
     });
 }

@@ -7,11 +7,15 @@ import {
   type Portion,
 } from "./nutrition.ts";
 import {
+  limitHolds,
+  limitRange,
+  ratioLimits,
   roleOf,
   rowSpec,
   stiffnessOf,
   type MealCaps,
   type MealKind,
+  type RatioLimit,
   type Role,
 } from "./realism.ts";
 
@@ -238,6 +242,195 @@ function capRows(
 const active = (row: Row, r: number) =>
   row.side === "floor" ? r < 0 : row.side === "ceiling" ? r > 0 : true;
 
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+/** A coordinate descent in progress: the grams, each row's residual and each meal's scale. */
+interface Descent {
+  items: readonly FitItem[];
+  owner: readonly number[];
+  rows: readonly Row[];
+  /** Each item's rows with a non-zero coefficient, so a step only touches those. */
+  touches: readonly number[][];
+  x: number[];
+  r: number[];
+  s: number[];
+}
+
+/** A hard limit, with the rows that move it and every row they touch. */
+interface Hard {
+  limit: RatioLimit;
+  moving: number[];
+  touched: number[];
+}
+
+/** How hard an item is pulled toward its recipe grams times its meal's scale (pulledTo). */
+function pullWeight(d: Descent, i: number) {
+  const g = d.items[i]!.shape || 1;
+  return (SHAPE * d.items[i]!.stiffness) / (g * g);
+}
+const pulledTo = (d: Descent, i: number) => (d.items[i]!.shape || 1) * (d.s[d.owner[i]!] ?? 1);
+
+/** Move an item by some grams, keeping the residuals in step. */
+function move(d: Descent, i: number, by: number) {
+  d.x[i] = d.x[i]! + by;
+  for (const k of d.touches[i]!) d.r[k] = d.r[k]! + d.rows[k]!.a[i]! * by;
+}
+
+/**
+ * The ratio limits (rice to beans, data/realism.json) of every meal as hard
+ * constraints on the day's items, the rows brought into each band first: the
+ * part side (rice) within its bounds, then the other (beans). A limit no row
+ * can bring into its band (a locked meal) is left out.
+ */
+function hardLimits(
+  meals: readonly FitMeal[],
+  starts: readonly number[],
+  x: number[],
+  table: IngredientTable,
+): RatioLimit[] {
+  const items = meals.flatMap((m) => m.items);
+  const limits = meals.flatMap((m, j) => {
+    const shift = (rows: number[]) => rows.map((i) => i + starts[j]!);
+    return ratioLimits(m.items, table).map((l) => ({ ...l, part: shift(l.part), of: shift(l.of) }));
+  });
+  for (const l of limits) {
+    const into = (rows: number[], other: number[], lo: number, hi: number) => {
+      const now = rows.reduce((g, i) => g + x[i]!, 0);
+      const base = other.reduce((g, i) => g + x[i]!, 0);
+      let left = clamp(now, lo * base, hi * base) - now;
+      for (const i of rows) {
+        const next = clamp(x[i]! + left, items[i]!.min, items[i]!.max);
+        left -= next - x[i]!;
+        x[i] = next;
+      }
+    };
+    into(l.part, l.of, l.rule.min, l.rule.max);
+    into(l.of, l.part, 1 / l.rule.max, 1 / l.rule.min);
+  }
+  return limits.filter((l) => limitHolds(l, x));
+}
+
+/** An item's bounds narrowed so every limit it is in still holds, never shutting out where it is. */
+function bounded(d: Descent, i: number, limits: readonly RatioLimit[]) {
+  const item = d.items[i]!;
+  const xi = d.x[i]!;
+  let lo = item.min;
+  let hi = item.max;
+  for (const l of limits) {
+    const range = limitRange(l, d.x, i);
+    lo = Math.max(lo, Math.min(range.min, xi));
+    hi = Math.min(hi, Math.max(range.max, xi));
+  }
+  return { lo, hi };
+}
+
+/** One coordinate step: the item to its best grams with the others held, within its bounds. */
+function step(d: Descent, i: number, limits: readonly RatioLimit[]) {
+  const item = d.items[i]!;
+  if (item.min === item.max) return;
+  const xi = d.x[i]!;
+  const w = pullWeight(d, i);
+  let num = w * pulledTo(d, i);
+  let den = w;
+  for (const k of d.touches[i]!) {
+    const row = d.rows[k]!;
+    const rk = d.r[k]!;
+    if (!active(row, rk)) continue;
+    const ai = row.a[i]!;
+    num -= row.weight * ai * (rk - ai * xi);
+    den += row.weight * ai * ai;
+  }
+  const { lo, hi } = bounded(d, i, limits);
+  move(d, i, clamp(den > 0 ? num / den : xi, lo, hi) - xi);
+}
+
+/** The steps t (times each moving item's grams) that keep it in bounds and every limit held. */
+function stepRange(d: Descent, moving: readonly number[], limits: readonly RatioLimit[]) {
+  let lo = -Infinity;
+  let hi = Infinity;
+  // a * t >= b, as a bound on t.
+  const atLeast = (a: number, b: number) => {
+    if (a > 0) lo = Math.max(lo, b / a);
+    else if (a < 0) hi = Math.min(hi, b / a);
+  };
+  for (const i of moving) {
+    atLeast(d.x[i]!, d.items[i]!.min - d.x[i]!);
+    atLeast(-d.x[i]!, d.x[i]! - d.items[i]!.max);
+  }
+  const sum = (rows: number[], only?: readonly number[]) =>
+    rows.reduce((g, i) => (only && !only.includes(i) ? g : g + d.x[i]!), 0);
+  for (const { rule, part, of } of limits) {
+    const dp = sum(part, moving);
+    const dO = sum(of, moving);
+    atLeast(dp - rule.min * dO, rule.min * sum(of) - sum(part));
+    atLeast(rule.max * dO - dp, sum(part) - rule.max * sum(of));
+  }
+  return { lo: Math.min(lo, 0), hi: Math.max(hi, 0) };
+}
+
+/**
+ * A step that scales both sides of a limit together (rice and beans as one,
+ * so their ratio stays), so the descent does not stall on the band's edge:
+ * the best step along that line, within bounds and every limit.
+ */
+function together(d: Descent, { moving, touched }: Hard, limits: readonly RatioLimit[]) {
+  let slope = 0;
+  let curve = 0;
+  for (const i of moving) {
+    const w = pullWeight(d, i);
+    slope += w * (d.x[i]! - pulledTo(d, i)) * d.x[i]!;
+    curve += w * d.x[i]! * d.x[i]!;
+  }
+  for (const k of touched) {
+    const row = d.rows[k]!;
+    if (!active(row, d.r[k]!)) continue;
+    const ad = moving.reduce((g, i) => g + row.a[i]! * d.x[i]!, 0);
+    slope += row.weight * d.r[k]! * ad;
+    curve += row.weight * ad * ad;
+  }
+  if (curve <= 0) return;
+  const { lo, hi } = stepRange(d, moving, limits);
+  const t = clamp(-slope / curve, lo, hi);
+  for (const i of moving) move(d, i, t * d.x[i]!);
+}
+
+/** The scale that best fits a meal's rows (items `from` to `to`), pulled weakly toward 1. */
+function rescale(d: Descent, j: number, from: number, to: number) {
+  let num = SCALE;
+  let den = SCALE;
+  for (let i = from; i < to; i++) {
+    const item = d.items[i]!;
+    if (item.min === item.max || !item.shape) continue;
+    num += SHAPE * item.stiffness * (d.x[i]! / item.shape);
+    den += SHAPE * item.stiffness;
+  }
+  d.s[j] = clamp(num / den, SCALES.min, SCALES.max);
+}
+
+/**
+ * Whole grams for a meal's items that still keep its limits: each row rounded,
+ * then a limit's largest moving part row (rice) set into the band its other
+ * side (beans) allows, else its largest moving other row. Rows that cannot
+ * move keep their grams as they are (the walnuts split over copies: 14.5 g).
+ */
+function wholeGrams(items: readonly FitItem[], x: readonly number[], limits: RatioLimit[]) {
+  const grams = items.map((item, i) => (item.min === item.max ? item.min : Math.round(x[i]!)));
+  const largest = (rows: number[]) =>
+    rows
+      .filter((i) => items[i]!.min < items[i]!.max)
+      .sort((a, b) => grams[b]! - grams[a]!)
+      .at(0);
+  for (const l of limits)
+    for (const i of [largest(l.part), largest(l.of)]) {
+      if (i === undefined || limitHolds(l, grams)) continue;
+      const { min, max } = limitRange(l, grams, i);
+      const lo = Math.max(items[i]!.min, Math.ceil(min - 1e-9));
+      const hi = Math.min(items[i]!.max, Math.floor(max + 1e-9));
+      if (lo <= hi) grams[i] = clamp(grams[i]!, lo, hi);
+    }
+  return grams;
+}
+
 /**
  * Grams for each meal's items so the day hits the target kcal and macro split
  * (and the fiber floor where it can). Each meal with caps gets a free scale:
@@ -245,7 +438,8 @@ const active = (row: Row, r: number) =>
  * (liquid, vegetables, flavour, every row of a set meal) harder than flex rows
  * (grain, legume, fat, protein of a flexible meal), so a dish scales as a
  * whole first and only then do its flex rows give. The caps are soft rows that
- * yield to the day's targets. A meal eaten twice has one set of grams that
+ * yield to the day's targets; a meal's ratios (rice to beans) are hard: every
+ * step stays within them. A meal eaten twice has one set of grams that
  * counts twice toward the day; its caps hold per copy. Bounded least squares
  * by coordinate descent on a small convex problem; returns whole grams per meal
  * for the rows that move.
@@ -257,14 +451,13 @@ export function solve(
 ): number[][] {
   const items = meals.flatMap((m) => m.items);
   const owner = meals.flatMap((m, j) => m.items.map(() => j));
-  const starts = meals.map((_, j) => owner.indexOf(j));
   const per = items.map((i) => lookup(table, i.ingredient).per100g);
   const count = owner.map((j) => meals[j]!.count);
   const liquid = items.map((i) => roleOf(lookup(table, i.ingredient)) === "liquid");
   const veg = items.map((i, at) =>
     lookup(table, i.ingredient).group === "vegetable" ? count[at]! : 0,
   );
-  const R = [
+  const rows = [
     ...dayRows(
       per.map((p, at) => scale(p, count[at]!)),
       veg,
@@ -276,54 +469,38 @@ export function solve(
         : [],
     ),
   ];
-  const x = items.map((i) => Math.min(i.max, Math.max(i.min, i.shape)));
-  const s = meals.map(() => 1);
-  const r = R.map((row) => row.a.reduce((sum, ai, i) => sum + ai * (x[i] ?? 0), 0) - row.target);
-
-  // Each item's rows with a non-zero coefficient, so a step only touches those.
-  const touches = items.map((_, i) => R.flatMap((row, k) => (row.a[i] ? [k] : [])));
-
-  const step = (item: FitItem, i: number) => {
-    if (item.min === item.max) return;
-    const xi = x[i] ?? 0;
-    const g = item.shape || 1;
-    const w = (SHAPE * item.stiffness) / (g * g);
-    let num = w * g * (s[owner[i]!] ?? 1);
-    let den = w;
-    for (const k of touches[i]!) {
-      const row = R[k]!;
-      const rk = r[k]!;
-      if (!active(row, rk)) continue;
-      const ai = row.a[i]!;
-      num -= row.weight * ai * (rk - ai * xi);
-      den += row.weight * ai * ai;
-    }
-    const next = Math.min(item.max, Math.max(item.min, den > 0 ? num / den : xi));
-    for (const k of touches[i]!) r[k] = r[k]! + R[k]!.a[i]! * (next - xi);
-    x[i] = next;
-  };
-  /** The scale that best fits the meal's rows, pulled weakly toward 1. */
-  const rescale = (m: FitMeal, j: number) => {
-    let num = SCALE;
-    let den = SCALE;
-    m.items.forEach((item, at) => {
-      if (item.min === item.max || !item.shape) return;
-      num += SHAPE * item.stiffness * ((x[(starts[j] ?? 0) + at] ?? 0) / item.shape);
-      den += SHAPE * item.stiffness;
-    });
-    s[j] = Math.min(SCALES.max, Math.max(SCALES.min, num / den));
+  const starts = meals.map((_, j) => meals.slice(0, j).reduce((n, m) => n + m.items.length, 0));
+  const ends = meals.map((m, j) => starts[j]! + m.items.length);
+  const x = items.map((i) => clamp(i.shape, i.min, i.max));
+  const limits = hardLimits(meals, starts, x, table);
+  const touches = items.map((_, i) => rows.flatMap((row, k) => (row.a[i] ? [k] : [])));
+  const sides = (l: RatioLimit) => [...l.part, ...l.of];
+  const limitsOf = items.map((_, i) => limits.filter((l) => sides(l).includes(i)));
+  const hard = limits.map((limit): Hard => {
+    const moving = sides(limit).filter((i) => items[i]!.min < items[i]!.max);
+    return { limit, moving, touched: [...new Set(moving.flatMap((i) => touches[i]!))] };
+  });
+  const d: Descent = {
+    items,
+    owner,
+    rows,
+    touches,
+    x,
+    r: rows.map((row) => row.a.reduce((sum, ai, i) => sum + ai * x[i]!, 0) - row.target),
+    s: meals.map(() => 1),
   };
 
   for (let sweep = 0; sweep < SWEEPS; sweep++) {
-    items.forEach(step);
-    meals.forEach(rescale);
+    for (let i = 0; i < items.length; i++) step(d, i, limitsOf[i]!);
+    for (const h of hard) together(d, h, limits);
+    meals.forEach((_, j) => rescale(d, j, starts[j]!, ends[j]!));
   }
-  let at = 0;
-  // Rows that cannot move keep their grams as they are (the walnuts split over copies: 14.5 g).
-  return meals.map((m) =>
-    m.items.map((item) => {
-      const grams = x[at++] ?? 0;
-      return item.min === item.max ? item.min : Math.round(grams);
-    }),
-  );
+  return meals.map((m, j) => {
+    const at = starts[j]!;
+    const own = (rows: number[]) => rows.map((i) => i - at);
+    const mine = limits
+      .filter((l) => owner[l.part[0]!] === j)
+      .map((l) => ({ ...l, part: own(l.part), of: own(l.of) }));
+    return wholeGrams(m.items, x.slice(at, ends[j]), mine);
+  });
 }

@@ -28,6 +28,14 @@
     "flavour": { "match": "grams", "stiffness": 20 }
   },
   "setMealStiffness": 10,
+  "ratios": [
+    {
+      "part": { "tag": "rice", "label": "rice" },
+      "of": { "group": "legume", "label": "beans" },
+      "min": 0.25,
+      "max": 0.3333333333333333
+    }
+  ],
   "byGroup": {
     "protein": "protein",
     "dairy": "protein",

@@ -161,7 +161,7 @@
         "ingredient": "apple",
         "grams": 300,
         "role": "fruit",
-        "min": 120,
+        "min": 90,
         "max": 900
       },
       {
@@ -657,17 +657,17 @@
     "items": [
       {
         "ingredient": "black-beans-cooked",
-        "grams": 180,
+        "grams": 235,
         "role": "legume",
         "min": 70,
-        "max": 540
+        "max": 705
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 130,
+        "grams": 70,
         "role": "grain",
-        "min": 50,
-        "max": 390
+        "min": 17,
+        "max": 235
       },
       {
         "ingredient": "seitan-homemade",
@@ -713,17 +713,17 @@
     "items": [
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 180,
+        "grams": 230,
         "role": "legume",
         "min": 70,
-        "max": 540
+        "max": 690
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 130,
+        "grams": 70,
         "role": "grain",
-        "min": 35,
-        "max": 390
+        "min": 17,
+        "max": 230
       },
       {
         "ingredient": "seitan-homemade",
@@ -763,17 +763,17 @@
     "items": [
       {
         "ingredient": "chickpeas-cooked",
-        "grams": 160,
+        "grams": 180,
         "role": "legume",
         "min": 60,
-        "max": 480
+        "max": 540
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 80,
+        "grams": 55,
         "role": "grain",
-        "min": 30,
-        "max": 240
+        "min": 15,
+        "max": 180
       },
       {
         "ingredient": "seitan-homemade",
@@ -833,17 +833,17 @@
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 150,
+        "grams": 57,
         "role": "grain",
-        "min": 60,
-        "max": 450
+        "min": 10,
+        "max": 190
       },
       {
         "ingredient": "black-beans-cooked",
-        "grams": 100,
+        "grams": 190,
         "role": "legume",
         "min": 40,
-        "max": 300
+        "max": 570
       },
       {
         "ingredient": "broccoli-boiled",
@@ -875,17 +875,17 @@
     "items": [
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 150,
+        "grams": 200,
         "role": "legume",
         "min": 60,
-        "max": 450
+        "max": 600
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 120,
+        "grams": 60,
         "role": "grain",
-        "min": 35,
-        "max": 360
+        "min": 15,
+        "max": 200
       },
       {
         "ingredient": "seitan-homemade",
@@ -984,17 +984,17 @@
       },
       {
         "ingredient": "black-beans-cooked",
-        "grams": 150,
+        "grams": 205,
         "role": "legume",
         "min": 60,
-        "max": 450
+        "max": 615
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 120,
+        "grams": 60,
         "role": "grain",
-        "min": 45,
-        "max": 360
+        "min": 15,
+        "max": 205
       },
       {
         "ingredient": "broccoli-boiled",
@@ -1162,10 +1162,10 @@
       },
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 150,
+        "grams": 190,
         "role": "legume",
         "min": 60,
-        "max": 450
+        "max": 570
       },
       {
         "ingredient": "tomatoes-canned-diced",
@@ -1216,10 +1216,10 @@
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 100,
+        "grams": 57,
         "role": "grain",
-        "min": 40,
-        "max": 300
+        "min": 15,
+        "max": 190
       },
       {
         "ingredient": "avocado",
@@ -1245,10 +1245,10 @@
       },
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 150,
+        "grams": 190,
         "role": "legume",
         "min": 60,
-        "max": 450
+        "max": 570
       },
       {
         "ingredient": "tomatoes-canned-diced",
@@ -1299,10 +1299,10 @@
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 100,
+        "grams": 57,
         "role": "grain",
-        "min": 40,
-        "max": 300
+        "min": 15,
+        "max": 190
       }
     ]
   },
@@ -1328,17 +1328,17 @@
       },
       {
         "ingredient": "black-beans-cooked",
-        "grams": 150,
+        "grams": 205,
         "role": "legume",
         "min": 60,
-        "max": 450
+        "max": 615
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 120,
+        "grams": 60,
         "role": "grain",
-        "min": 45,
-        "max": 360
+        "min": 15,
+        "max": 205
       },
       {
         "ingredient": "broccoli-boiled",
@@ -1370,24 +1370,24 @@
       },
       {
         "ingredient": "olive-oil-ev",
-        "grams": 8,
+        "grams": 12,
         "role": "fat",
         "min": 3,
         "max": 25
       },
       {
         "ingredient": "pinto-beans-cooked",
-        "grams": 150,
+        "grams": 180,
         "role": "legume",
         "min": 60,
-        "max": 450
+        "max": 540
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 120,
+        "grams": 54,
         "role": "grain",
-        "min": 45,
-        "max": 360
+        "min": 15,
+        "max": 180
       },
       {
         "ingredient": "zucchini",
@@ -1544,17 +1544,17 @@
       },
       {
         "ingredient": "lentils-brown-cooked",
-        "grams": 150,
+        "grams": 155,
         "role": "legume",
         "min": 60,
-        "max": 450
+        "max": 465
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 50,
+        "grams": 47,
         "role": "grain",
-        "min": 20,
-        "max": 150
+        "min": 15,
+        "max": 155
       },
       {
         "ingredient": "seitan-homemade",
