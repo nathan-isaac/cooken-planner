@@ -188,7 +188,8 @@ Built in stages 4-5 (2026-11-30):
   first. What to change counts every copy.
 - Saves: the planner now writes `cooken-planner:day:v2` (the day as a list, plus meals made up
   for the day, for the paste step) and reads the old v1 save once (breakfast, lunch and locks);
-  the v1 key is left as it was.
+  the v1 key is left as it was. Since 2026-12-01 the v1 save is read only when there is no v2
+  save at all (see round 3).
 - Household portions: after every planner action the fitted grams snap to the portion step
   below or above (1/4 cup, 1/2 serving, whole eggs and cloves, tsp, 1/2 tbsp, else 10 g;
   `data/portions.json`), with one flex row (grain, legume, fat or protein, of the plate first)
@@ -223,7 +224,7 @@ Built in stage 6 (2026-11-30), per-meal copy/paste AI:
 - A preview shows the meal before and after, the day's kcal, split and checks, and the rows of
   other meals the refit moved; Accept is one undoable change. The meal is stored in the day as
   a meal made up for it (`adhoc:<hash>`), listed under "Pasted for today", and survives reload;
-  pasting drops pasted meals no slot eats any more.
+  it leaves the day as soon as no slot eats it (2026-12-01; before, only on the next paste).
 - Rules: pasting into a linked copy gives that slot a meal of its own (like picking a meal
   there); the meal it copied stays. Pasting into a meal with copies changes them too. A locked
   meal (or a copy of one) cannot be pasted into; its buttons say to unlock it.
@@ -272,6 +273,41 @@ What changed:
   breakfast eaten twice 157 -> 177; with lunch eaten twice 117 -> 198 (the lunch kept in grams,
   the breakfast snapping). Lunch eaten twice on target 182 -> 181.
 
+Round 3 (2026-12-01), the user's answers to round 2's questions (a last short round before
+approval):
+
+1. Plate cap: keep it at 1000 g. The user's decision; no change.
+2. Overnight oats: more oats and less soy milk, so it fits to a normal bowl.
+3. Noodle soup: at least 60 g noodles.
+4. Yes: a meal card says when a lunch eaten twice stays in exact grams (one batch).
+
+What changed:
+
+- Overnight oats is 45 g oats (30-60 g) and 250 g soy milk (200-300 g), was 15 g (6-45) and
+  500 g (200-1500). Fitted bowls are 410-570 g with 30-41 g oats (⅜-½ cup) and about 1⅛ cups
+  of soy milk (were 800-1000 g with 10-30 g oats and 640-760 g soy milk). The oats floor is
+  30 g, not 40: with 40 g, overnight oats no longer fits around a locked haystacks lunch (fat
+  38%), as the oats' carbs leave no room. Noodle soup's noodles are 60-180 g (were 20-180), so it no longer fits to
+  20 g noodles.
+- "Exact grams: one batch" on the card of a lunch eaten twice (on the meal itself, and on each
+  free copy; a linked copy shows "Same as lunch").
+- Saves: a v2 save that no longer fits the data (a meal or food renamed, broken JSON) used to
+  bring back the old v1 day and then write it over the v2 save. Now the planner starts a new day,
+  keeps the unreadable save under `cooken-planner:day:unreadable:<time>` (never written over or
+  deleted) and says so above the day until dismissed. The v1 save is read only while there is no
+  v2 save.
+- A pasted meal leaves the day as soon as no slot eats it (choosing another meal, linking the
+  slot, taking the third meal out), not on the next paste.
+- Review clean-ups: one rule for which lists a slot may take a meal from (the third meal: both);
+  one place for the day's totals (each copy counted); slot names in one place; the closing row
+  of the portion snap uses the same kcal per gram as the day's split; a restored pasted meal's
+  rows must have min <= grams <= max and a fixed row no bounds.
+- Sweep of all 231 breakfast x lunch pairs, round 2 -> round 3: on target 231 -> 231; every
+  daily check 231 -> 231; realistic 229 -> 229; household portions snap 229 -> 229. Breakfast
+  eaten twice: on target 225 -> 220, realistic 229 -> 227, snap 177 -> 172 (two bowls of the new
+  oats in a day carry more carbs). Lunch eaten twice: on target 181 -> 168, realistic 212 -> 211,
+  snap 198 -> 192 (the oats and the 60 g noodle floor).
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).
@@ -286,7 +322,7 @@ What changed:
   legume, fat, protein) bend on their own. Never from a row's current grams.
 - Meal caps (2026-11-30, data/realism.json, to tune after use): a shake of at most 700 g with at
   least 240 g and half its weight liquid, a plate of at most 1000 g (900 g until the seitan was
-  weighed, 2026-12-01), a soup of at most 1200 g, at least 25 g protein per
+  weighed; 1000 g confirmed by the user, 2026-12-01), a soup of at most 1200 g, at least 25 g protein per
   meal (a third meal too). Each meal's kcal band is 0.8-1.2 times an even share of the day:
   40-60% with two meals, 27-40% with three (each copy of a meal eaten twice counts).
 - Third meal and repeats (2026-11-30): no snack kind (the raw list says no snacks); a locked
