@@ -86,7 +86,8 @@ describe("snapping a day to household portions", () => {
   it("keeps every check the fitted day passes, for every pair, and snaps nearly all of them", () => {
     const snapped = sweep(pairs.map(({ b, l }) => ({ day: pair(b, l), where: `${b} + ${l}` })));
     // 2026-11-30: 224 of 231 pairs snap; the other 7 keep their fitted grams.
-    expect(snapped).toBeGreaterThanOrEqual(224);
+    // 2026-12-01, seitan weighed (less dense, so bigger rows near the plate cap): 222.
+    expect(snapped).toBeGreaterThanOrEqual(222);
   });
 
   it("snaps a meal eaten twice once, for both copies, when one closing row can make up for it", () => {
@@ -95,7 +96,8 @@ describe("snapping a day to household portions", () => {
       where: `${b} twice + ${l}`,
     }));
     // 2026-11-30: 157 of 231; each step of a meal eaten twice counts twice (two shakes: never).
-    expect(sweep(days)).toBeGreaterThanOrEqual(157);
+    // 2026-12-01, seitan weighed: 152.
+    expect(sweep(days)).toBeGreaterThanOrEqual(152);
   });
 
   it("leaves locked meals, eggs and walnuts as they are", () => {

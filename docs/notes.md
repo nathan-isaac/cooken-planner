@@ -84,9 +84,12 @@ For now: a specific app to plan the user's meals from this data
   [docs/raw/2026-11-29-seitan-recipe.md](raw/2026-11-29-seitan-recipe.md), is the source of truth for
   seitan. Brands (user): "Use McKay's and Organic gluten flour from Azure Standard." Seitan's per-100 g
   values are computed from the recipe (`packages/plan/data/recipes.json`): dough plus the broth it
-  soaks up, over the cooked batch weight. The cooked weight is an estimate (1500 g) until the user
-  weighs a batch; the planner shows "est." on it. Math, sources and the old-vs-new comparison:
+  soaks up, over the cooked batch weight. Math, sources and the old-vs-new comparison:
   [docs/recipes/seitan.md](recipes/seitan.md).
+- 2026-11-30, the user weighed a cooked seitan batch (user): "The moisture is evaporating, it was 2 kg
+  plus 152 g. I'd assume around 2 kg + 150 g for the whole batch of glutens." Scale read 2148 g. The
+  cooked weight is now 2150 g, weighed (was a 1500 g estimate, no more "est."); it loses a little
+  moisture as it cools. Per 100 g: 93 kcal, 16.7 g protein (was 130 kcal, 23.7 g).
 - 2026-11-29, so carb-heavy breakfasts still fit around a locked lunch with the new seitan, the
   scrambled-eggs template's apple went from 200 g to 300 g.
 - 2026-11-29, after the switch to Statitrak's catalog values, the pinto-beans-rice template's

@@ -59,8 +59,9 @@ describe("generating a day", () => {
         if (realistic(day).pass) real++;
       }
     // Sweep of all 231 pairs (2026-11-30): every one on target before and after the fit
-    // learned per-meal scales and caps; realistic went from 57 to 226. Never fewer.
-    expect(real).toBeGreaterThanOrEqual(226);
+    // learned per-meal scales and caps; realistic went from 57 to 226. 2026-12-01, seitan
+    // weighed (2150 g a batch) and the plate cap at 1000 g: 229. Never fewer.
+    expect(real).toBeGreaterThanOrEqual(229);
   });
 
   it("picking a meal fills the other slot when it is empty", () => {

@@ -269,10 +269,10 @@
       },
       {
         "ingredient": "cottage-cheese",
-        "grams": 100,
+        "grams": 120,
         "role": "protein",
-        "min": 40,
-        "max": 300
+        "min": 48,
+        "max": 360
       },
       {
         "ingredient": "walnuts",
