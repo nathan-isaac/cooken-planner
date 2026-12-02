@@ -40,6 +40,7 @@ import {
   kindCaps,
   kindOfRows,
   neverScaled,
+  rangeOf,
   roleOf,
   roleRange,
   ROLES,
@@ -50,7 +51,7 @@ import { TARGETS } from "./targets.ts";
 /**
  * Copy/paste AI for one meal: a self-contained prompt, and the AI's answer
  * read back strictly. The answer only names foods, their roles and a rough
- * shape; the planner sets every amount itself (bounds from each role's range)
+ * shape; the planner sets every amount itself (bounds from each food's or role's range)
  * and refits the day. Pure: never throws, never changes the day it is given.
  */
 
@@ -222,7 +223,7 @@ function rulesSection(table: IngredientTable) {
     `Meal size (${[...recognised, "else a plate"].join(", ")}):`,
     ...kinds,
     "",
-    "Each ingredient has a role; the planner keeps each row within its role's grams:",
+    "Each ingredient has a role; the planner keeps each row within its role's grams (or the food's own grams, listed with it):",
     ...roles,
     "Eggs come whole and walnuts are set by the planner.",
   ];
@@ -239,11 +240,12 @@ function foodsSection(templates: readonly MealTemplate[], table: IngredientTable
     const p = ing.per100g;
     const per = `${one(p.kcal)} kcal, P ${one(p.protein)}, C ${one(p.carbs)}, F ${one(p.fat)}, fiber ${one(p.fiber)}`;
     const units = unitsOf(ing);
-    return `${ing.id} | ${ing.name} | ${rolesFor(ing, templates).join(", ")} | ${per}${units ? ` | ${units}` : ""}`;
+    const range = ing.range ? ` | ${ing.range.min}-${ing.range.max} g a meal` : "";
+    return `${ing.id} | ${ing.name} | ${rolesFor(ing, templates).join(", ")} | ${per}${units ? ` | ${units}` : ""}${range}`;
   });
   return [
     "",
-    "Use only these ingredients (id | name | roles it may have | per 100 g: kcal, grams of protein, carbs, fat, fiber | household units):",
+    "Use only these ingredients (id | name | roles it may have | per 100 g: kcal, grams of protein, carbs, fat, fiber | household units | its own grams a meal, if any):",
     ...foods,
   ];
 }
@@ -367,7 +369,7 @@ function gramsErrors(row: Row, table: IngredientTable, where: string): PasteErro
     return [
       { kind: "grams", detail: `${where}: ${grams} g is over ${TARGETS.maxEggsPerMeal} eggs.` },
     ];
-  if (!neverScaled(ing) && !roleRange(role) && grams > LIMITS.keptGrams)
+  if (!neverScaled(ing) && !rangeOf(ing, role) && grams > LIMITS.keptGrams)
     return [
       {
         kind: "grams",
@@ -429,9 +431,9 @@ function readItems(
   return { rows, errors: [...read.flatMap((r) => r.errors), ...duplicates(rows)] };
 }
 
-/** A row of the pasted meal: the AI's grams as its shape within its role's range; eggs whole. */
+/** A row of the pasted meal: the AI's grams as its shape within its range (see rangeOf); eggs whole. */
 function templateItem({ ingredient: ing, role, grams }: Row): TemplateItem {
-  const range = roleRange(role);
+  const range = rangeOf(ing, role);
   if (neverScaled(ing) || !range) {
     const egg = ing.tags?.includes("egg") ? ing.units?.egg : undefined;
     const kept = egg ? Math.max(1, Math.round(grams / egg)) * egg : grams;

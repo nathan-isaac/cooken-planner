@@ -107,6 +107,10 @@ export function kindOfRows(rows: readonly { role: Role; grams: number }[]): Meal
 /** The grams a row of this role may take when it is not a template's own row; none: it keeps its grams. */
 export const roleRange = (role: Role): Bounds | undefined => DATA.roles[role].added;
 
+/** The grams a row of this food in this role may take when it is not a template's own row. */
+export const rangeOf = (ingredient: Ingredient, role: Role): Bounds | undefined =>
+  ingredient.range ?? roleRange(role);
+
 /** How hard a re-fit holds a row of this role to its dish: flex rows only flex in a flexible meal. */
 export const stiffnessOf = (role: Role, template: MealTemplate | undefined): number =>
   DATA.kinds[template?.kind ?? "plate"].flexible
@@ -134,7 +138,7 @@ export interface RowSpec {
  * A meal row's role and bounds. A row fills its template row by position: it
  * takes that row's role and absolute bounds while its ingredient can do that
  * job (soy milk swapped for whey stays the shake's liquid). Otherwise, and for
- * rows the user added, the ingredient's own role and that role's bounds. Never
+ * rows the user added, the ingredient's own role and its range (see rangeOf). Never
  * from the row's current grams, so re-fitting cannot drift.
  */
 export function rowSpec(
@@ -148,7 +152,7 @@ export function rowSpec(
     t && (t.ingredient === row.ingredient || roleOf(ing) === t.role) ? t.role : roleOf(ing);
   const { match } = DATA.roles[role];
   if (neverScaled(ing)) return { role, match };
-  if (role !== t?.role) return { role, match, bounds: roleRange(role) };
+  if (role !== t?.role) return { role, match, bounds: rangeOf(ing, role) };
   if (t.fixed || t.min === undefined || t.max === undefined) return { role, match };
   return { role, match, bounds: { min: t.min, max: t.max, grams: t.grams } };
 }

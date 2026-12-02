@@ -51,6 +51,14 @@ describe("the realism gate", () => {
     expect(rules(withGrams(lean, "black-beans-cooked", 100))).toContain("protein");
   });
 
+  it("bounds an added row by its food's own range when it has one, else by its role's", () => {
+    const added = (ingredient: string, grams: number) =>
+      rules({ ...plate, items: [...plate.items, { ingredient, grams }] });
+    expect(added("avocado", 120)).not.toContain("row");
+    expect(added("avocado", 250)).toContain("row");
+    expect(added("butter", 120)).toContain("row");
+  });
+
   it("keeps every row within its bounds", () => {
     expect(rules(withGrams(plate, "olive-oil-ev", 200))).toContain("row");
     expect(rules(withGrams(plate, "olive-oil-ev", 1))).toContain("row");

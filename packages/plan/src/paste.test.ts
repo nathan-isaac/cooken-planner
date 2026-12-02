@@ -110,6 +110,19 @@ describe("reading a pasted answer", () => {
     }
   });
 
+  it("shapes a row by its food's own range: half an avocado stays, oil stays a spoonful", () => {
+    const items = [
+      ...LUNCH.filter((p) => p.ingredient !== "olive-oil-ev"),
+      { ingredient: "avocado", role: "fat", grams: 150 },
+      { ingredient: "olive-oil-ev", role: "fat", grams: 60 },
+    ];
+    const result = paste(answer({ items }));
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const row = (id: string) => result.template.items.find((i) => i.ingredient === id);
+    expect(row("avocado")).toMatchObject({ grams: 150, min: 30, max: 200 });
+    expect(row("olive-oil-ev")).toMatchObject({ grams: 30, max: 30 });
+  });
+
   it("keeps the pasted meal in the day across a save and reload, and drops pasted meals no longer eaten", () => {
     const first = paste(answer());
     if (!first.ok) throw new Error(JSON.stringify(first.errors));

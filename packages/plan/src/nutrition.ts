@@ -1,4 +1,4 @@
-import type { Role } from "./realism.ts";
+import type { Bounds, Role } from "./realism.ts";
 
 /** Nutrient amounts; per 100 g in the table, absolute (kcal, grams) once summed. */
 export interface Nutrients {
@@ -33,6 +33,12 @@ export interface Ingredient {
   tags?: IngredientTag[];
   /** Its usual job in a meal when its food group says otherwise (soy milk is a liquid). */
   role?: Role;
+  /**
+   * Grams a row of it may take when it is not a template's own row (added or
+   * pasted), when its role's range does not suit it: avocado is a fat eaten
+   * by the half fruit, oil by the spoon.
+   */
+  range?: Bounds;
   /** A part of the user's batch recipes that is not eaten as it is (gluten flour): never suggested. */
   recipeOnly?: boolean;
   /** Other names the user may search by, e.g. "way" for whey. */
