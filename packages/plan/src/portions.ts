@@ -28,7 +28,7 @@ import { capsOf, rowSpec, type Role } from "./realism.ts";
 import { TARGETS } from "./targets.ts";
 
 const DATA = portionsJson as {
-  /** Household units in order of preference, each with the step it is used in (1/4 cup). */
+  /** Household units in order of preference, each with the step it is used in (1/8 cup). */
   steps: [string, number][];
   /** The step for a food with none of those units. */
   gramsStep: number;
@@ -229,12 +229,13 @@ export interface Snapped {
 
 /**
  * Household portions for a fitted day: each movable row of an unlocked meal
- * goes to its step below or above (1/4 cup, 1/2 serving, a whole egg, else
- * 10 g; data/portions.json), and one flex row stays continuous to close the
- * gap (the biggest of the flexible meal first, then the next if no combination
- * works). The combination closest to the targets that keeps every daily check
- * the day passes wins; when none does, the day stays as it is (snapped: false). Locked meals, a
- * lunch eaten twice (one batch), eggs, walnuts and seasonings keep their grams.
+ * goes to its step below or above (1/8 cup, 1/2 serving, 1/2 tbsp, a whole
+ * egg, else 10 g; data/portions.json), and one flex row stays continuous to
+ * close the gap (the biggest of the flexible meal first, then the next if no
+ * combination works). The combination closest to the targets that keeps every
+ * daily check the day passes wins; when none does, the day stays as it is
+ * (snapped: false). Locked meals, a lunch eaten twice (one batch), eggs,
+ * walnuts and seasonings keep their grams.
  */
 export function snapDay(
   day: Day,

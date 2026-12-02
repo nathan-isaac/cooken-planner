@@ -56,7 +56,9 @@ describe("household amounts", () => {
     expect(at("vegan-protein-vanilla", 53)).toEqual({ amount: 1.5, unit: "serving" });
     expect(at("egg", 150)).toEqual({ amount: 3, unit: "egg" });
     expect(at("walnuts", 29)).toEqual({ amount: 0.25, unit: "cup" });
-    expect(at("olive-oil-ev", 9)).toEqual({ amount: 2, unit: "tsp" });
+    expect(at("olive-oil-ev", 20)).toEqual({ amount: 1.5, unit: "tbsp" });
+    expect(at("olive-oil-ev", 23)).toBeNull();
+    expect(at("brown-rice-cooked", 126)).toEqual({ amount: 0.625, unit: "cup" });
     expect(at("brown-rice-cooked", 75)).toBeNull();
     expect(at("broccoli-boiled", 300)).toBeNull();
   });
@@ -87,8 +89,9 @@ describe("snapping a day to household portions", () => {
   it("keeps every check the fitted day passes, for every pair, and snaps nearly all of them", () => {
     const snapped = sweep(pairs.map(({ b, l }) => ({ day: pair(b, l), where: `${b} + ${l}` })));
     // 2026-11-30: 224 of 231 pairs snap; the other 7 keep their fitted grams.
-    // 2026-12-01, seitan weighed (less dense, so bigger rows near the plate cap): 222.
-    expect(snapped).toBeGreaterThanOrEqual(222);
+    // 2026-12-01, seitan weighed (less dense, so bigger rows near the plate cap): 222;
+    // with 1/8 cup steps and oil in 1/2 tbsp: 229.
+    expect(snapped).toBeGreaterThanOrEqual(229);
   });
 
   it("snaps a meal eaten twice once, for both copies, when one closing row can make up for it", () => {
@@ -97,8 +100,8 @@ describe("snapping a day to household portions", () => {
       where: `${b} twice + ${l}`,
     }));
     // 2026-11-30: 157 of 231; each step of a meal eaten twice counts twice (two shakes: never).
-    // 2026-12-01, seitan weighed: 152.
-    expect(sweep(days)).toBeGreaterThanOrEqual(152);
+    // 2026-12-01, seitan weighed: 152; with 1/8 cup steps and oil in 1/2 tbsp: 177.
+    expect(sweep(days)).toBeGreaterThanOrEqual(177);
   });
 
   it("keeps a lunch eaten twice (one batch) in exact grams and still snaps the rest of the day", () => {
@@ -115,7 +118,8 @@ describe("snapping a day to household portions", () => {
       expect(breakfast.length, where).toBeLessThanOrEqual(1);
     }
     // 2026-12-01: 176 of 231 (107 when the lunch was snapped too); the breakfast closes alone.
-    expect(snapped).toBeGreaterThanOrEqual(176);
+    // With 1/8 cup steps and oil in 1/2 tbsp: 198.
+    expect(snapped).toBeGreaterThanOrEqual(198);
     const unlinked = unlinkMeal(
       balanceDay(linkMeal(pair("overnight-oats", "haystacks"), "extra", "lunch"), MEALS, TABLE),
       "extra",
