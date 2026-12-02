@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  addMeal,
   buildPrompt,
+  chooseMeal,
   EMPTY_DAY,
   encodeSaved,
   evaluateDay,
@@ -12,10 +14,12 @@ import {
   openSaved,
   plausible,
   readAnswer,
+  removeMeal,
   roleRange,
   setLocked,
   TABLE,
   templatesOf,
+  unlinkMeal,
   type Day,
   type PasteError,
   type Slot,
@@ -132,6 +136,26 @@ describe("reading a pasted answer", () => {
     const saved = { day: again.day, fitted: true, snapped: again.snapped };
     const stored = { current: JSON.stringify(encodeSaved(saved)), previous: null };
     expect(openSaved(stored, templates, TABLE).saved).toEqual(saved);
+  });
+
+  it("drops a pasted meal as soon as no meal eats it, whatever took it out", () => {
+    const pasted = paste(answer());
+    if (!pasted.ok) throw new Error(JSON.stringify(pasted.errors));
+    const kept = (d: Day) => d.adhoc.map((t) => t.name);
+    const other = templates.find((t) => t.slot === "lunch" && t.id !== pasted.template.id)!;
+    expect(kept(chooseMeal("lunch", other, pasted.day, templates, TABLE))).toEqual([]);
+    expect(kept(linkMeal(pasted.day, "lunch", "breakfast"))).toEqual([]);
+    const copied = linkMeal(pasted.day, "extra", "lunch");
+    expect(kept(unlinkMeal(copied, "extra"))).toEqual(["Tofu, beans and rice"]);
+    expect(kept(removeMeal(unlinkMeal(copied, "extra"), "lunch"))).toEqual([
+      "Tofu, beans and rice",
+    ]);
+
+    const third = addMeal("extra", day, templates, TABLE);
+    const extra = paste(answer({}, third, "extra"), third, "extra");
+    if (!extra.ok) throw new Error(JSON.stringify(extra.errors));
+    expect(kept(extra.day)).toEqual(["Tofu, beans and rice"]);
+    expect(kept(removeMeal(extra.day, "extra"))).toEqual([]);
   });
 
   it("knows a broth-based answer for a soup, and keeps it a soup across a save and reload", () => {

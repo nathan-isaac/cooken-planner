@@ -450,12 +450,6 @@ function toTemplate(name: string, rows: readonly Row[], slot: MainSlot): MealTem
   return { id, name, slot, kind, items };
 }
 
-/** Only the day's own meals that some slot still eats. */
-function pruned(day: Day): Day {
-  const used = new Set(planned(day).map((p) => p.meal.template));
-  return { ...day, adhoc: day.adhoc.filter((t) => used.has(t.id)) };
-}
-
 /** The template at the slot (a copy becomes a meal of its own), the day refitted and on household portions. */
 function applyTemplate(
   day: Day,
@@ -466,8 +460,7 @@ function applyTemplate(
 ) {
   const adhoc = [...day.adhoc.filter((t) => t.id !== template.id), template];
   const placed = withTemplate({ ...day, adhoc }, slot, template);
-  const fitted = snapDay(balanceDay(placed, templates, table), templates, table);
-  return { day: pruned(fitted.day), snapped: fitted.snapped };
+  return snapDay(balanceDay(placed, templates, table), templates, table);
 }
 
 /**

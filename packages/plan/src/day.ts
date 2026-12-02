@@ -46,7 +46,8 @@ export type DayMeal = OwnMeal | LinkedMeal;
 /**
  * One day: its meals in slot order (breakfast and lunch, an optional third
  * meal), at most one per slot; and meals made up for this day only (`adhoc`),
- * which its meals may use as templates alongside the meal list.
+ * which its meals may use as templates alongside the meal list, kept while
+ * some meal eats them.
  */
 export interface Day {
   meals: readonly DayMeal[];
@@ -111,11 +112,18 @@ export const mealCount = (day: Day) => day.meals.length;
 
 const bySlot = (a: DayMeal, b: DayMeal) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot);
 
-/** The day with a slot's entry replaced (or added, in slot order). */
-function put(day: Day, meal: DayMeal): Day {
-  const rest = day.meals.filter((m) => m.slot !== meal.slot);
-  return { ...day, meals: [...rest, meal].sort(bySlot) };
+/**
+ * The day with these meals in slot order. A meal made up for the day goes as
+ * soon as no meal eats it, so every change that takes one out drops it.
+ */
+function withMeals(day: Day, meals: readonly DayMeal[]): Day {
+  const eaten = new Set(meals.flatMap((m) => (isLinked(m) ? [] : [m.template])));
+  return { meals: [...meals].sort(bySlot), adhoc: day.adhoc.filter((t) => eaten.has(t.id)) };
 }
+
+/** The day with a slot's entry replaced (or added, in slot order). */
+const put = (day: Day, meal: DayMeal): Day =>
+  withMeals(day, [...day.meals.filter((m) => m.slot !== meal.slot), meal]);
 
 /** Change the own meal eaten at a slot (a copy's edits go to the meal it copies). */
 function update(day: Day, slot: Slot, f: (m: OwnMeal) => OwnMeal): Day {
@@ -165,7 +173,10 @@ export function unlinkMeal(day: Day, slot: Slot): Day {
 export function removeMeal(day: Day, slot: Slot): Day {
   const meal = own(day, slot);
   const heir = meal && day.meals.find((m) => isLinked(m) && m.link === slot);
-  let next: Day = { ...day, meals: day.meals.filter((m) => m.slot !== slot) };
+  let next = withMeals(
+    day,
+    day.meals.filter((m) => m.slot !== slot),
+  );
   if (meal && heir) {
     next = put(next, freeCopy(meal, heir.slot));
     for (const m of next.meals)
