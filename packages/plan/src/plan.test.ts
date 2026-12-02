@@ -50,19 +50,26 @@ describe("generating a day", () => {
     }
   });
 
-  it("balances any breakfast with any lunch from the list, nearly all of them realistic", () => {
-    let real = 0;
-    for (const b of breakfasts)
-      for (const l of lunches) {
-        const day = choose("lunch", l.id, choose("breakfast", b.id, EMPTY_DAY));
-        expect(failing(day), `${b.id} + ${l.id}`).toEqual([]);
-        if (realistic(day).pass) real++;
-      }
-    // Sweep of all 231 pairs (2026-11-30): every one on target before and after the fit
-    // learned per-meal scales and caps; realistic went from 57 to 226. 2026-12-01, seitan
-    // weighed (2150 g a batch) and the plate cap at 1000 g: 229. Never fewer.
-    expect(real).toBeGreaterThanOrEqual(229);
-  });
+  // Fits all 231 pairs: about 2-5 s, past the 5 s default when the other test files run alongside.
+  const SWEEP_TIMEOUT = 30_000;
+
+  it(
+    "balances any breakfast with any lunch from the list, nearly all of them realistic",
+    () => {
+      let real = 0;
+      for (const b of breakfasts)
+        for (const l of lunches) {
+          const day = choose("lunch", l.id, choose("breakfast", b.id, EMPTY_DAY));
+          expect(failing(day), `${b.id} + ${l.id}`).toEqual([]);
+          if (realistic(day).pass) real++;
+        }
+      // Sweep of all 231 pairs (2026-11-30): every one on target before and after the fit
+      // learned per-meal scales and caps; realistic went from 57 to 226. 2026-12-01, seitan
+      // weighed (2150 g a batch) and the plate cap at 1000 g: 229. Never fewer.
+      expect(real).toBeGreaterThanOrEqual(229);
+    },
+    SWEEP_TIMEOUT,
+  );
 
   it("fits overnight oats to a normal bowl with any lunch (2026-12-01: more oats, less soy milk)", () => {
     for (const l of lunches) {

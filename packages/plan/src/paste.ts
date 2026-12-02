@@ -41,6 +41,8 @@ import {
   kindCaps,
   kindOfRows,
   neverScaled,
+  countOf,
+  wholeGrams,
   RATIOS,
   rangeOf,
   roleOf,
@@ -236,7 +238,12 @@ function foodsSection(templates: readonly MealTemplate[], table: IngredientTable
     const p = ing.per100g;
     const per = `${one(p.kcal)} kcal, P ${one(p.protein)}, C ${one(p.carbs)}, F ${one(p.fat)}, fiber ${one(p.fiber)}`;
     const units = unitsOf(ing);
-    const range = ing.range ? ` | ${ing.range.min}-${ing.range.max} g a meal` : "";
+    const count = countOf(ing);
+    const range = count
+      ? ` | whole ${count.unit}s only, ${count.min}-${count.max} a meal`
+      : ing.range
+        ? ` | ${ing.range.min}-${ing.range.max} g a meal`
+        : "";
     return `${ing.id} | ${ing.name} | ${rolesFor(ing, templates).join(", ")} | ${per}${units ? ` | ${units}` : ""}${range}`;
   });
   return [
@@ -356,9 +363,12 @@ function roleErrors(
   return [{ kind: "ingredient-role", detail }];
 }
 
-/** Grams beyond what one row of its kind may sanely hold: a pinch kept as given, eggs whole. */
+/** Grams beyond what one row of its kind may sanely hold: a pinch kept as given, eggs and tortillas whole. */
 function gramsErrors(row: Row, table: IngredientTable, where: string): PasteError[] {
   const { ingredient: ing, role, grams } = row;
+  const count = countOf(ing);
+  if (count && grams > (count.max + 0.5) * count.per)
+    return [{ kind: "grams", detail: `${where}: ${grams} g is over ${count.max} ${count.unit}s.` }];
   const eggs = ing.tags?.includes("egg") ? eggCount([{ ingredient: ing.id, grams }], table) : 0;
   if (eggs > TARGETS.maxEggsPerMeal + 0.5)
     return [
@@ -426,12 +436,20 @@ function readItems(
   return { rows, errors: [...read.flatMap((r) => r.errors), ...duplicates(rows)] };
 }
 
-/** A row of the pasted meal: the AI's grams as its shape within its range (see rangeOf); eggs whole. */
+/**
+ * A row of the pasted meal: the AI's grams as its shape within its range (see
+ * rangeOf); eggs and tortillas whole.
+ */
 function templateItem({ ingredient: ing, role, grams }: Row): TemplateItem {
   const range = rangeOf(ing, role);
   if (neverScaled(ing) || !range) {
     const egg = ing.tags?.includes("egg") ? ing.units?.egg : undefined;
-    const kept = egg ? Math.max(1, Math.round(grams / egg)) * egg : grams;
+    const count = countOf(ing);
+    const kept = count
+      ? wholeGrams(count, grams)
+      : egg
+        ? Math.max(1, Math.round(grams / egg)) * egg
+        : grams;
     return { ingredient: ing.id, role, grams: kept, fixed: true };
   }
   const shape = Math.min(range.max, Math.max(range.min, Math.round(grams)));

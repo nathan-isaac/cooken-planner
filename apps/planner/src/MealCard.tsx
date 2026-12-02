@@ -1,5 +1,6 @@
 import {
   AD_HOC,
+  countOf,
   groupByMacro,
   household,
   INGREDIENTS,
@@ -19,6 +20,7 @@ import {
 } from "@cooken/plan";
 import { Fragment, useEffect, useState } from "react";
 import { MACRO_COLUMNS, MacroCell } from "./MacroCell.tsx";
+import { CountStepper } from "./CountStepper.tsx";
 import { EstimateBadge } from "./EstimateBadge.tsx";
 import { IngredientPicker, type PickerSection } from "./IngredientPicker.tsx";
 import { MacroBar } from "./MacroBar.tsx";
@@ -51,6 +53,13 @@ function swapDetail(meal: Meal, index: number, templates: readonly MealTemplate[
     const change = Math.round(m.kcalChange);
     return `→ ${m.grams} g · ${change > 0 ? "+" : change < 0 ? "−" : "±"}${Math.abs(change)} kcal`;
   };
+}
+
+/** Grams of a row the user adds: the least of a food that comes whole, else 50 g. */
+function added(id: string): number {
+  const ing = TABLE.get(id);
+  const count = ing && countOf(ing);
+  return count ? count.min * count.per : 50;
 }
 
 function SwapIcon() {
@@ -399,6 +408,9 @@ export function MealCard({
                 const name = ing?.name ?? p.ingredient;
                 const row = nutrientsOf([p], TABLE);
                 const portion = household(p, TABLE);
+                const count = ing && countOf(ing);
+                // A whole food's stepper shows the count, so the note beside it gives the grams.
+                const note = count ? `${num(p.grams)} g` : portion && householdAmount(portion);
                 return (
                   <Fragment key={`${p.ingredient}-${i}`}>
                     <tr className="border-t border-line">
@@ -409,9 +421,9 @@ export function MealCard({
                         <div className="flex min-w-0 items-center">
                           <span className="truncate">{name}</span>
                           {ing?.estimate && <EstimateBadge why={ing.estimate} />}
-                          {portion && (
+                          {note && (
                             <span className="ml-1.5 hidden flex-none text-[11.5px] whitespace-nowrap text-muted @md:inline">
-                              {householdAmount(portion)}
+                              {note}
                             </span>
                           )}
                         </div>
@@ -420,24 +432,35 @@ export function MealCard({
                         </p>
                       </td>
                       <td className="py-1 text-right whitespace-nowrap">
-                        <input
-                          id={`${id}-g-${i}`}
-                          aria-label={`${name} grams`}
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          step={1}
-                          value={p.grams}
-                          disabled={locked}
-                          onChange={(e) =>
-                            setGrams(i, Math.max(0, Math.round(Number(e.target.value) || 0)))
-                          }
-                          className="w-[68px] rounded-md border border-transparent bg-surface-2 px-2 py-0.5 text-right hover:border-line focus:border-line disabled:bg-transparent"
-                        />
-                        <span className="ml-1 text-muted">g</span>
-                        {portion && (
+                        {count ? (
+                          <CountStepper
+                            id={`${id}-g-${i}`}
+                            name={name}
+                            count={count}
+                            grams={p.grams}
+                            disabled={locked}
+                            onChange={(g) => setGrams(i, g)}
+                          />
+                        ) : (
+                          <input
+                            id={`${id}-g-${i}`}
+                            aria-label={`${name} grams`}
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            step={1}
+                            value={p.grams}
+                            disabled={locked}
+                            onChange={(e) =>
+                              setGrams(i, Math.max(0, Math.round(Number(e.target.value) || 0)))
+                            }
+                            className="w-[68px] rounded-md border border-transparent bg-surface-2 px-2 py-0.5 text-right hover:border-line focus:border-line disabled:bg-transparent"
+                          />
+                        )}
+                        <span className={`ml-1 text-muted ${count ? "invisible" : ""}`}>g</span>
+                        {note && (
                           <p className="pr-[18px] text-[11.5px] leading-4 text-muted @md:hidden">
-                            {householdAmount(portion)}
+                            {note}
                           </p>
                         )}
                       </td>
@@ -531,7 +554,7 @@ export function MealCard({
               placeholder="+ Add an ingredient"
               sections={BY_MACRO}
               detail={kcalPer100}
-              onPick={(ingredient) => onItems([...items, { ingredient, grams: 50 }])}
+              onPick={(ingredient) => onItems([...items, { ingredient, grams: added(ingredient) }])}
             />
           )}
         </div>

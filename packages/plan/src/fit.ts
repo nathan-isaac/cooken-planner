@@ -413,7 +413,7 @@ function rescale(d: Descent, j: number, from: number, to: number) {
  * side (beans) allows, else its largest moving other row. Rows that cannot
  * move keep their grams as they are (the walnuts split over copies: 14.5 g).
  */
-function wholeGrams(items: readonly FitItem[], x: readonly number[], limits: RatioLimit[]) {
+function roundedGrams(items: readonly FitItem[], x: readonly number[], limits: RatioLimit[]) {
   const grams = items.map((item, i) => (item.min === item.max ? item.min : Math.round(x[i]!)));
   const largest = (rows: number[]) =>
     rows
@@ -501,6 +501,6 @@ export function solve(
     const mine = limits
       .filter((l) => owner[l.part[0]!] === j)
       .map((l) => ({ ...l, part: own(l.part), of: own(l.of) }));
-    return wholeGrams(m.items, x.slice(at, ends[j]), mine);
+    return roundedGrams(m.items, x.slice(at, ends[j]), mine);
   });
 }

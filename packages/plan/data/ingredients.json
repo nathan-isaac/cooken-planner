@@ -429,6 +429,29 @@
     }
   },
   {
+    "id": "tortilla-flour-vista-hermosa",
+    "name": "Tortilla, flour, big burrito size 10 in (Vista Hermosa, organic)",
+    "group": "grain",
+    "whole": "tortilla",
+    "range": { "min": 81, "max": 324, "grams": 81 },
+    "aliases": ["burrito tortilla", "flour tortilla", "wrap"],
+    "per100g": {
+      "kcal": 333.3,
+      "protein": 16.05,
+      "carbs": 41.98,
+      "fat": 12.35,
+      "fiber": 2.47
+    },
+    "units": {
+      "tortilla": 81
+    },
+    "source": {
+      "name": "Vista Hermosa label",
+      "fdcId": null,
+      "description": "Vista Hermosa Flour Tortillas, Big Burrito Size, 10 in, made with avocado oil (a Tacombi product), package label photographed by the user 2026-12-01. Per 1 tortilla (81 g): 270 kcal, 10 g fat (1.5 g saturated, 0 g trans), 34 g carbs, 2 g fiber, <1 g sugars (0 g added), 13 g protein, 550 mg sodium. 6 tortillas, net wt 17 oz (486 g). Ingredients: organic wheat flour, organic cassava, avocado oil, salt, water"
+    }
+  },
+  {
     "id": "whole-wheat-flour",
     "name": "Whole wheat flour",
     "group": "grain",

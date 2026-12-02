@@ -33,6 +33,26 @@ const match = ([meal, index]: [Meal, number], to: string) =>
   matchSwap(meal, index, TABLE.get(to)!, MEALS, TABLE);
 
 describe("matching a swapped ingredient", () => {
+  it("takes whole tortillas for a row swapped to tortillas, the count nearest the carbs", () => {
+    for (const grams of [60, 130, 400]) {
+      const m = match(
+        row("black-beans-rice", "brown-rice-cooked", grams),
+        "tortilla-flour-vista-hermosa",
+      );
+      expect(m.grams % 81, `${grams} g rice`).toBe(0);
+      expect(m.grams).toBeGreaterThanOrEqual(81);
+      expect(m.grams).toBeLessThanOrEqual(324);
+    }
+    const carbs = (id: string, g: number) => (per(id).carbs * g) / 100;
+    const two = match(
+      row("black-beans-rice", "brown-rice-cooked", 250),
+      "tortilla-flour-vista-hermosa",
+    );
+    expect(two.grams / 81).toBe(
+      Math.round(carbs("brown-rice-cooked", 250) / carbs("tortilla-flour-vista-hermosa", 81)),
+    );
+  });
+
   it("keeps the carbs of a carb row (quinoa for brown rice)", () => {
     const m = match(row("fried-eggs-quinoa", "quinoa-cooked", 100), "brown-rice-cooked");
     const carbs = (id: string, g: number) => (per(id).carbs * g) / 100;

@@ -2,7 +2,15 @@ import { mealIn, setItems, templatesOf, type Day } from "./day.ts";
 import type { Meal, MealTemplate, Slot } from "./fit.ts";
 import { balanceDay } from "./generate.ts";
 import { macroGroup } from "./groups.ts";
-import { neverScaled, plausible, ratioRange, roleOf, rowSpec } from "./realism.ts";
+import {
+  countOf,
+  neverScaled,
+  plausible,
+  ratioRange,
+  roleOf,
+  rowSpec,
+  wholeGrams,
+} from "./realism.ts";
 import {
   ATWATER,
   lookup,
@@ -46,6 +54,20 @@ function swapped(meal: Meal, index: number, ingredient: string, grams: number): 
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
+/** Whole grams of `to` in the row nearest `grams` that keep the meal's ratios (rice to beans), if any do. */
+function withinRatios(
+  meal: Meal,
+  index: number,
+  to: Ingredient,
+  grams: number,
+  table: IngredientTable,
+): number {
+  const band = ratioRange(swapped(meal, index, to.id, grams).items, index, table);
+  const min = Math.ceil(band.min - 1e-9);
+  const max = Math.floor(band.max + 1e-9);
+  return min <= max ? clamp(Math.round(grams), min, max) : Math.round(grams);
+}
+
 /**
  * Swap a meal's row for another ingredient at the amount that does the row's
  * job. While `to` can fill the row's role, it keeps the row's bounds and its
@@ -53,7 +75,8 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
  * liquid at the same volume), else the same main macro. Otherwise `to` matches
  * the row's main macro within its own role's bounds. Within those bounds, as
  * close as it gets to keeping the meal's ratios (rice at 1/4 to 1/3 of the
- * beans). Never 0 g.
+ * beans). Never 0 g, and a food that comes whole (tortillas) in whole pieces
+ * within its own count.
  */
 export function matchSwap(
   meal: Meal,
@@ -69,12 +92,10 @@ export function matchSwap(
   const sameJob = role === rowSpec(from, template, table).role;
   const raw = sameJob && match === "grams" ? from.grams : sameMacro(from, to, table);
   const lo = Math.max(1, bounds?.min ?? 1);
-  const hi = bounds?.max ?? Infinity;
-  const band = ratioRange(swapped(meal, index, to.id, raw).items, index, table);
-  const min = Math.ceil(band.min - 1e-9);
-  const max = Math.floor(band.max + 1e-9);
-  const kept = min <= max ? clamp(Math.round(raw), min, max) : Math.round(raw);
-  const grams = clamp(kept, lo, hi);
+  const count = countOf(to);
+  const grams = count
+    ? wholeGrams(count, raw)
+    : clamp(withinRatios(meal, index, to, raw, table), lo, bounds?.max ?? Infinity);
   const oldKcal = (lookup(table, from.ingredient).per100g.kcal * from.grams) / 100;
   return { ingredient: to, grams, kcalChange: (to.per100g.kcal * grams) / 100 - oldKcal };
 }

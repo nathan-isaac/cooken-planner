@@ -144,9 +144,38 @@ export function roleOf(ingredient: Ingredient): Role {
   return macroGroup(ingredient) === "seasoning" ? "flavour" : DATA.byGroup[ingredient.group];
 }
 
-/** Eggs come whole and walnuts are the daily 1/4 cup: never scaled, never suggested. */
+/**
+ * Eggs and foods that come whole (tortillas) keep the count they have, and
+ * walnuts are the daily 1/4 cup: never scaled, never suggested.
+ */
 export const neverScaled = (ingredient: Ingredient) =>
-  ingredient.tags?.some((t) => t === "egg" || t === "walnut") ?? false;
+  ingredient.whole !== undefined ||
+  (ingredient.tags?.some((t) => t === "egg" || t === "walnut") ?? false);
+
+/** How a food that comes whole is counted: its unit, grams of one, and how many a meal may hold. */
+export interface Count {
+  unit: string;
+  per: number;
+  min: number;
+  max: number;
+}
+
+/** The count of a food that comes whole (see Ingredient.whole); none for a food weighed in grams. */
+export function countOf(ingredient: Ingredient): Count | undefined {
+  const unit = ingredient.whole;
+  if (!unit) return undefined;
+  const per = ingredient.units?.[unit];
+  if (!per)
+    throw new Error(`${ingredient.id}: comes whole in ${unit}, which is not one of its units`);
+  const { range } = ingredient;
+  const min = range ? Math.max(1, Math.round(range.min / per)) : 1;
+  const max = range ? Math.max(min, Math.round(range.max / per)) : min;
+  return { unit, per, min, max };
+}
+
+/** The grams of the whole count nearest these grams, within the count's bounds. */
+export const wholeGrams = ({ per, min, max }: Count, grams: number) =>
+  Math.min(max, Math.max(min, Math.round(grams / per))) * per;
 
 /** What a meal row is: its role, how a swap matches it, and its bounds (none: it keeps its grams). */
 export interface RowSpec {

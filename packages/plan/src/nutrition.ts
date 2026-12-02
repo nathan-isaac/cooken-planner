@@ -39,6 +39,12 @@ export interface Ingredient {
    * by the half fruit, oil by the spoon.
    */
   range?: Bounds;
+  /**
+   * Comes only whole, counted in this one of its units (a tortilla): a row
+   * holds a whole number of them, which the user picks within `range`; the
+   * planner never splits or rescales it (see countOf).
+   */
+  whole?: string;
   /** A part of the user's batch recipes that is not eaten as it is (gluten flour): never suggested. */
   recipeOnly?: boolean;
   /** Other names the user may search by, e.g. "way" for whey. */
