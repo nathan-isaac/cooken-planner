@@ -418,16 +418,16 @@
         "fiber": 1.5
       }
     },
-    "sr:11091": {
-      "name": "Broccoli, cooked, boiled, drained, without salt",
-      "dataType": "sr_legacy",
-      "fdcId": 169967,
+    "fn:72201211": {
+      "name": "Broccoli, fresh, cooked, no added fat",
+      "dataType": "fndds",
+      "fdcId": 2709645,
       "per100g": {
-        "kcal": 35,
-        "protein": 2.38,
-        "carbs": 7.18,
-        "fat": 0.41,
-        "fiber": 3.3
+        "kcal": 41,
+        "protein": 2.67,
+        "carbs": 6.51,
+        "fat": 0.35,
+        "fiber": 2.5
       }
     },
     "sr:1112": {
