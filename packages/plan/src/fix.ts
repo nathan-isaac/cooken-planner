@@ -29,7 +29,7 @@ import {
   type MacroSplit,
   type Nutrients,
 } from "./nutrition.ts";
-import { rowSpec } from "./realism.ts";
+import { ratioRange, rowSpec } from "./realism.ts";
 import { swapSuggestions } from "./swap.ts";
 import { TARGETS } from "./targets.ts";
 
@@ -193,14 +193,18 @@ const perDay = (ctx: Context, ingredient: string, count: number) =>
 
 function adjustFix(
   ctx: Context,
-  { slot, count }: Planned,
+  { slot, count, meal }: Planned,
   index: number,
   row: MealRow,
   item: FitItem,
 ): Candidate[] {
   const per = perDay(ctx, row.ingredient, count);
   const without = add(ctx.totals, scale(per, -row.grams / 100));
-  const { grams } = bestGrams(without, per, item.min, item.max, row.grams);
+  // Within the row's bounds and, the other rows as they are, the meal's ratios (rice to beans).
+  const band = ratioRange(meal.items, index, ctx.table);
+  const min = Math.max(item.min, band.min);
+  const max = Math.min(item.max, band.max);
+  const { grams } = bestGrams(without, per, min, max, row.grams);
   if (grams === row.grams) return [];
   return [
     {
@@ -335,7 +339,8 @@ export interface DayFixes {
  * food the user eats at that meal, or swap a row for a suggested food at the
  * matched amount. A meal eaten twice changes for both copies, and counts
  * twice. Locked meals, eggs, walnuts, fixed amounts and seasonings
- * are left alone, vegetables never go below their recipe amount, and a change
+ * are left alone, vegetables never go below their recipe amount, rice and
+ * beans move only within the meal's ratio band (an amount stops at its edge), and a change
  * may not break any other daily check that passes now. Null when the day is
  * on target or not fully planned.
  */

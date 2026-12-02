@@ -383,6 +383,17 @@ What changed:
   re-fitted or not). Test floors raised to these counts: realistic 229 -> 231, breakfast twice
   on target 220 -> 222 and snap 172 -> 178, lunch twice snap 192 -> 205; snap stays 229.
 
+Round 4 answers (2026-12-01):
+
+1. The 1-point carbs miss (overnight oats around the locked haystacks lunch): accepted, stays
+   pinned in the test.
+2. Keep the fit's fallback to 1 lb of vegetables when the 40 g fiber aim leaves a meal unrealistic.
+
+What changed:
+
+- Fix suggestions move rice or beans only within the meal's ratio band: an amount that would
+  leave it stops at the band's edge (was: dropped), e.g. more rice up to 1/3 of the beans.
+
 ## Working assumptions (to confirm with the user)
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).

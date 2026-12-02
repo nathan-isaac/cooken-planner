@@ -179,6 +179,24 @@ describe("what to change", () => {
     }
   });
 
+  it("moves rice or beans only as far as the rice rule allows (1/4 to 1/3 of the beans)", () => {
+    // A short day around a locked, smaller shake: the best single amounts of rice or beans would
+    // leave the band, so they stop at its edge instead of not being suggested at all.
+    const shake = chooseMeal("breakfast", meal("protein-shake"), planned, MEALS, TABLE);
+    const small = edit(shake, "breakfast", (items) =>
+      items.map((p) => ({ ...p, grams: Math.round(p.grams * 0.6) })),
+    );
+    const day = lock(small, "breakfast");
+    const rice = grams(day, "lunch", "brown-rice-cooked")!;
+    const beans = grams(day, "lunch", "black-beans-cooked")!;
+    const to = (id: string) =>
+      suggest(day).flatMap((s) =>
+        s.fix.kind === "adjust" && s.fix.ingredient === id ? [s.fix.to] : [],
+      );
+    expect(to("brown-rice-cooked")).toEqual([Math.floor(beans / 3)]);
+    expect(to("black-beans-cooked")).toEqual([rice * 4]);
+  });
+
   it("never suggests eggs, even for a meal without them", () => {
     const tofu = chooseMeal("breakfast", meal("tofu-scramble"), planned, MEALS, TABLE);
     const off = edit(tofu, "lunch", (items) =>
