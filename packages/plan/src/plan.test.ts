@@ -65,8 +65,10 @@ describe("generating a day", () => {
         }
       // Sweep of all 231 pairs (2026-11-30): every one on target before and after the fit
       // learned per-meal scales and caps; realistic went from 57 to 226. 2026-12-01, seitan
-      // weighed (2150 g a batch) and the plate cap at 1000 g: 229. Never fewer.
-      expect(real).toBeGreaterThanOrEqual(229);
+      // weighed (2150 g a batch) and the plate cap at 1000 g: 229. Rice at 1/4 to 1/3 of
+      // the beans, steamed broccoli, and the fit taking the first aim that leaves every meal
+      // realistic: 231. Never fewer.
+      expect(real).toBeGreaterThanOrEqual(231);
     },
     SWEEP_TIMEOUT,
   );

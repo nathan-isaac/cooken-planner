@@ -140,7 +140,7 @@ describe("snapping a day to household portions", () => {
     const snapped = sweep(pairs.map(({ b, l }) => ({ day: pair(b, l), where: `${b} + ${l}` })));
     // 2026-11-30: 224 of 231 pairs snap; the other 7 keep their fitted grams.
     // 2026-12-01, seitan weighed (less dense, so bigger rows near the plate cap): 222;
-    // with 1/8 cup steps and oil in 1/2 tbsp: 229.
+    // with 1/8 cup steps and oil in 1/2 tbsp: 229; rice at 1/4 to 1/3 of the beans: 229.
     expect(snapped).toBeGreaterThanOrEqual(229);
   });
 
@@ -151,8 +151,9 @@ describe("snapping a day to household portions", () => {
     }));
     // 2026-11-30: 157 of 231; each step of a meal eaten twice counts twice (two shakes: never).
     // 2026-12-01, seitan weighed: 152; with 1/8 cup steps and oil in 1/2 tbsp: 177;
-    // overnight oats as a normal bowl (the user's call): 172.
-    expect(sweep(days)).toBeGreaterThanOrEqual(172);
+    // overnight oats as a normal bowl (the user's call): 172; rice at 1/4 to 1/3 of the
+    // beans, steamed broccoli and a half apple allowed with scrambled eggs: 178.
+    expect(sweep(days)).toBeGreaterThanOrEqual(178);
   });
 
   it("keeps a lunch eaten twice (one batch) in exact grams and still snaps the rest of the day", () => {
@@ -170,8 +171,9 @@ describe("snapping a day to household portions", () => {
     }
     // 2026-12-01: 176 of 231 (107 when the lunch was snapped too); the breakfast closes alone.
     // With 1/8 cup steps and oil in 1/2 tbsp: 198; overnight oats as a normal bowl and
-    // noodle soup with at least 60 g noodles (the user's calls): 192.
-    expect(snapped).toBeGreaterThanOrEqual(192);
+    // noodle soup with at least 60 g noodles (the user's calls): 192; rice at 1/4 to 1/3
+    // of the beans and steamed broccoli: 205.
+    expect(snapped).toBeGreaterThanOrEqual(205);
     const unlinked = unlinkMeal(
       balanceDay(linkMeal(pair("overnight-oats", "haystacks"), "extra", "lunch"), MEALS, TABLE),
       "extra",
