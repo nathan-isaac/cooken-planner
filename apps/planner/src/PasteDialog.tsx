@@ -25,10 +25,10 @@ const gramsOf = (meal: Meal | undefined) =>
 
 function MealRows({ title, meal }: { title: string; meal: Meal | undefined }) {
   return (
-    <div className="grid min-w-0 content-start gap-1.5">
+    <div className="grid min-w-0 grid-cols-1 content-start gap-1.5">
       <h3 className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">{title}</h3>
       <p className="truncate font-display text-lg font-medium">{meal?.name ?? "Nothing yet"}</p>
-      <ul className="grid">
+      <ul className="grid grid-cols-1">
         {meal?.items.map((p) => {
           const portion = household(p, TABLE);
           return (
@@ -112,8 +112,8 @@ function Preview({ day, slot, result }: { day: Day; slot: Slot; result: Accepted
   const after = evaluateDay(result.day, MEALS, TABLE);
   const others = refitted(day, result.day, slot);
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <MealRows title="Now" meal={mealIn(day, slot)} />
         <MealRows title="Pasted, fitted by the planner" meal={mealIn(result.day, slot)} />
       </div>
@@ -166,7 +166,7 @@ export function PasteDialog({
     >
       <form
         method="dialog"
-        className="grid gap-4 p-5"
+        className="grid grid-cols-1 gap-4 p-5"
         onSubmit={(e) => {
           // Check first; once the preview is shown, submitting accepts it and closes.
           if (result?.ok) onAccept(result);
