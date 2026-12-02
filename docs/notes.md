@@ -126,9 +126,14 @@ For now: a specific app to plan the user's meals from this data
   made with avocado oil. Values from the package label (photo 2026-12-01), per 1 tortilla (81 g):
   270 kcal, 13 g protein, 34 g carbs, 10 g fat, 2 g fiber, 550 mg sodium; 6 per 17 oz (486 g)
   package. Stored per 100 g (333.3 kcal, 16.05 g protein, 41.98 g carbs, 12.35 g fat, 2.47 g
-  fiber), household unit 1 tortilla = 81 g (snaps to half tortillas), a grain added at 1 tortilla
-  (40-162 g, up to 2). Found as "tortilla" or "burrito". Not in any meal template unless the user
-  asks.
+  fiber), household unit 1 tortilla = 81 g. Found as "tortilla" or "burrito". Not in any meal
+  template unless the user asks.
+- 2026-12-01, tortillas come whole (user): "I'd want to have an option to have multiple tortillas if
+  I wanted to." A tortilla row holds 1-4 whole tortillas (81-324 g), set with a stepper in the meal
+  table; never a part of one. Foods marked `"whole": "<unit>"` work this way: the planner keeps the
+  user's count (like eggs) and fits the other rows around it; a pasted AI meal rounds to whole
+  tortillas (over 4 is an error); a row swapped to tortillas takes the whole count nearest its
+  carbs; household amounts show whole tortillas only.
 
 ## Realistic meals (2026-11-30)
 

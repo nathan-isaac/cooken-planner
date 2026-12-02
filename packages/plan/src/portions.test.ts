@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   balanceDay,
   batchedSlots,
+  countOf,
   EMPTY_DAY,
   evaluateDay,
   fitItems,
@@ -11,6 +12,7 @@ import {
   MEALS,
   owners,
   rowSpec,
+  setItems,
   setLocked,
   snapDay,
   TABLE,
@@ -67,9 +69,11 @@ describe("household amounts", () => {
   });
 });
 
-describe("a label food", () => {
-  it("is the label per 100 g, a grain added as one to two tortillas", () => {
-    const tortilla = TABLE.get("tortilla-flour-vista-hermosa")!;
+describe("a food that comes whole", () => {
+  const TORTILLA = "tortilla-flour-vista-hermosa";
+
+  it("is the label per 100 g", () => {
+    const tortilla = TABLE.get(TORTILLA)!;
     // Label, 1 tortilla (81 g): 270 kcal, 13 g protein, 34 g carbs, 10 g fat, 2 g fiber.
     const perTortilla = (n: number) => (n * 81) / 100;
     expect(perTortilla(tortilla.per100g.kcal)).toBeCloseTo(270, 1);
@@ -77,9 +81,29 @@ describe("a label food", () => {
     expect(perTortilla(tortilla.per100g.carbs)).toBeCloseTo(34, 1);
     expect(perTortilla(tortilla.per100g.fat)).toBeCloseTo(10, 1);
     expect(perTortilla(tortilla.per100g.fiber)).toBeCloseTo(2, 1);
-    const added = rowSpec({ ingredient: tortilla.id, grams: 81 }, undefined, TABLE);
+  });
+
+  it("is counted in whole tortillas, 1 to 4 a meal, never a part of one", () => {
+    expect(countOf(TABLE.get(TORTILLA)!)).toEqual({ unit: "tortilla", per: 81, min: 1, max: 4 });
+    expect(countOf(TABLE.get("brown-rice-cooked")!)).toBeUndefined();
+    expect(household({ ingredient: TORTILLA, grams: 243 }, TABLE)).toEqual({
+      amount: 3,
+      unit: "tortilla",
+    });
+    expect(household({ ingredient: TORTILLA, grams: 41 }, TABLE)).toBeNull();
+    const added = rowSpec({ ingredient: TORTILLA, grams: 162 }, undefined, TABLE);
     expect(added.role).toBe("grain");
-    expect(added.bounds).toEqual({ min: 40, max: 162, grams: 81 });
+    expect(added.bounds).toBeUndefined();
+  });
+
+  it("keeps the user's count through a re-fit and snapping, the other rows fit around it", () => {
+    const day = pair("scrambled-eggs", "black-beans-rice");
+    const lunch = mealIn(day, "lunch")!;
+    const two = setItems(day, "lunch", [...lunch.items, { ingredient: TORTILLA, grams: 162 }]);
+    const fitted = snap(balanceDay(two, MEALS, TABLE)).day;
+    const row = mealIn(fitted, "lunch")!.items.find((p) => p.ingredient === TORTILLA);
+    expect(row?.grams).toBe(162);
+    expect(mealIn(fitted, "lunch")!.items).not.toEqual(mealIn(two, "lunch")!.items);
   });
 });
 

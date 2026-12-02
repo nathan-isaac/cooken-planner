@@ -127,6 +127,25 @@ describe("reading a pasted answer", () => {
     expect(row("olive-oil-ev")).toMatchObject({ grams: 30, max: 30 });
   });
 
+  it("counts tortillas whole: grams round to whole tortillas, more than 4 is an error", () => {
+    const wrap = (grams: number) =>
+      answer({
+        items: [
+          ...LUNCH.filter((p) => p.ingredient !== "brown-rice-cooked"),
+          { ingredient: "tortilla-flour-vista-hermosa", role: "grain", grams },
+        ],
+      });
+    const result = paste(wrap(200));
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const row = (d: typeof result.day) =>
+      mealIn(d, "lunch")!.items.find((p) => p.ingredient === "tortilla-flour-vista-hermosa");
+    expect(row(result.day)?.grams).toBe(162);
+    const one = paste(wrap(20));
+    if (!one.ok) throw new Error(JSON.stringify(one.errors));
+    expect(row(one.day)?.grams).toBe(81);
+    expect(kinds(wrap(500))).toEqual(["grams"]);
+  });
+
   it("keeps the pasted meal in the day across a save and reload, and drops pasted meals no longer eaten", () => {
     const first = paste(answer());
     if (!first.ok) throw new Error(JSON.stringify(first.errors));

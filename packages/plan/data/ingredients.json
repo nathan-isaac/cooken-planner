@@ -430,7 +430,8 @@
     "id": "tortilla-flour-vista-hermosa",
     "name": "Tortilla, flour, big burrito size 10 in (Vista Hermosa, organic)",
     "group": "grain",
-    "range": { "min": 40, "max": 162, "grams": 81 },
+    "whole": "tortilla",
+    "range": { "min": 81, "max": 324, "grams": 81 },
     "aliases": ["burrito tortilla", "flour tortilla", "wrap"],
     "per100g": {
       "kcal": 333.3,

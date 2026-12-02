@@ -2,7 +2,7 @@ import { mealIn, setItems, templatesOf, type Day } from "./day.ts";
 import type { Meal, MealTemplate, Slot } from "./fit.ts";
 import { balanceDay } from "./generate.ts";
 import { macroGroup } from "./groups.ts";
-import { neverScaled, plausible, roleOf, rowSpec } from "./realism.ts";
+import { countOf, neverScaled, plausible, roleOf, rowSpec, wholeGrams } from "./realism.ts";
 import {
   ATWATER,
   lookup,
@@ -43,7 +43,8 @@ function sameMacro(from: Portion, to: Ingredient, table: IngredientTable): numbe
  * job. While `to` can fill the row's role, it keeps the row's bounds and its
  * match: the same grams for a liquid, a vegetable or a seasoning (liquid for
  * liquid at the same volume), else the same main macro. Otherwise `to` matches
- * the row's main macro within its own role's bounds. Never 0 g.
+ * the row's main macro within its own role's bounds. Never 0 g, and a food
+ * that comes whole (tortillas) in whole pieces within its own count.
  */
 export function matchSwap(
   meal: Meal,
@@ -59,7 +60,10 @@ export function matchSwap(
   const sameJob = role === rowSpec(from, template, table).role;
   const raw = sameJob && match === "grams" ? from.grams : sameMacro(from, to, table);
   const lo = Math.max(1, bounds?.min ?? 1);
-  const grams = Math.max(lo, Math.min(bounds?.max ?? Infinity, Math.round(raw)));
+  const count = countOf(to);
+  const grams = count
+    ? wholeGrams(count, raw)
+    : Math.max(lo, Math.min(bounds?.max ?? Infinity, Math.round(raw)));
   const oldKcal = (lookup(table, from.ingredient).per100g.kcal * from.grams) / 100;
   return { ingredient: to, grams, kcalChange: (to.per100g.kcal * grams) / 100 - oldKcal };
 }
