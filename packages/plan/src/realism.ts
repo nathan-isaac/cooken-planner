@@ -51,6 +51,8 @@ export interface MealCaps {
   maxGrams: number;
   /** A shake's liquid: at least this many grams and this share of the meal's weight. */
   liquid?: { min: number; share: number };
+  /** How a meal without a kind (a pasted one) is known to be of this kind: this role's share of its grams. */
+  recognise?: { role: Role; share: number };
   proteinMin: number;
   /** Share of the day's kcal one meal may have. */
   kcalShare: { min: number; max: number };
@@ -84,6 +86,22 @@ export function kindCaps(kind: MealKind, meals: number): MealCaps {
   const caps = DATA.kinds[kind];
   const { min, max } = caps.kcalShare;
   return { ...caps, kcalShare: { min: min / meals, max: max / meals } };
+}
+
+/**
+ * The kind of a meal made of these rows: the first kind (in data order) whose
+ * role makes up its share of the grams (liquid: a shake, broth: a soup), else a plate.
+ */
+export function kindOfRows(rows: readonly { role: Role; grams: number }[]): MealKind {
+  const total = rows.reduce((s, r) => s + r.grams, 0);
+  const share = (role: Role) =>
+    rows.filter((r) => r.role === role).reduce((s, r) => s + r.grams, 0) / (total || 1);
+  return (
+    KINDS.find((k) => {
+      const rule = DATA.kinds[k].recognise;
+      return rule !== undefined && share(rule.role) >= rule.share;
+    }) ?? "plate"
+  );
 }
 
 /** The grams a row of this role may take when it is not a template's own row; none: it keeps its grams. */

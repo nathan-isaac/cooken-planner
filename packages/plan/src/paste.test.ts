@@ -121,6 +121,25 @@ describe("reading a pasted answer", () => {
     expect(reloaded).toEqual(saved);
   });
 
+  it("knows a broth-based answer for a soup, and keeps it a soup across a save and reload", () => {
+    const soup = [
+      { ingredient: "bone-broth-chicken", role: "broth", grams: 400 },
+      { ingredient: "tofu-firm", role: "protein", grams: 200 },
+      { ingredient: "chickpeas-cooked", role: "legume", grams: 150 },
+      { ingredient: "egg-noodles-cooked", role: "grain", grams: 150 },
+      { ingredient: "carrot", role: "veg", grams: 100 },
+      { ingredient: "broccoli-boiled", role: "veg", grams: 150 },
+      { ingredient: "olive-oil-ev", role: "fat", grams: 10 },
+    ];
+    const result = paste(answer({ name: "Tofu noodle soup", items: soup }));
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.template.kind).toBe("soup");
+    expect(paste(answer())).toMatchObject({ template: { kind: "plate" } });
+    const saved = { day: result.day, fitted: true, snapped: result.snapped };
+    const reloaded = decodeSaved(JSON.parse(JSON.stringify(encodeSaved(saved))), templates, TABLE);
+    expect(reloaded).toEqual(saved);
+  });
+
   it("gives a linked copy a meal of its own and leaves the meal it copied as it was", () => {
     const twice = linkMeal(day, "extra", "breakfast");
     const result = paste(answer({}, twice, "extra"), twice, "extra");

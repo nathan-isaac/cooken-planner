@@ -38,11 +38,11 @@ import {
   capsOf,
   KINDS,
   kindCaps,
+  kindOfRows,
   neverScaled,
   roleOf,
   roleRange,
   ROLES,
-  type MealKind,
   type Role,
 } from "./realism.ts";
 import { TARGETS } from "./targets.ts";
@@ -205,6 +205,10 @@ function rulesSection(table: IngredientTable) {
       : "";
     return `- a ${k}: at most ${c.maxGrams} g in all${wet}.`;
   });
+  const recognised = KINDS.flatMap((k) => {
+    const rule = kindCaps(k, 1).recognise;
+    return rule ? [`a ${k} when ${rule.role} is at least ${pct(rule.share)}% of its grams`] : [];
+  });
   const roles = ROLES.map((r) => {
     const range = roleRange(r);
     return range
@@ -215,7 +219,7 @@ function rulesSection(table: IngredientTable) {
     "",
     `The day: ${kcal.min}-${kcal.max} kcal; ${pct(macros.protein)}% protein / ${pct(macros.carbs)}% carbs / ${pct(macros.fat)}% fat of kcal (within ${pct(macroTolerance)} points); at least ${fiberMin} g fiber or ${Math.round(vegetablesMin)} g vegetables; ${walnutTarget(table)} g walnuts a day (the planner places them); at most ${maxEggsPerMeal} eggs per meal. Everything in grams.`,
     "",
-    "Meal size (a shake when liquid is at least half its grams, else a plate):",
+    `Meal size (${[...recognised, "else a plate"].join(", ")}):`,
     ...kinds,
     "",
     "Each ingredient has a role; the planner keeps each row within its role's grams:",
@@ -437,14 +441,6 @@ function templateItem({ ingredient: ing, role, grams }: Row): TemplateItem {
   return { ingredient: ing.id, role, grams: shape, min: range.min, max: range.max };
 }
 
-/** A shake when liquid makes up its kind's share of the meal's grams, else a plate. */
-function kindOf(rows: readonly Row[]): MealKind {
-  const share = kindCaps("shake", 1).liquid?.share ?? 1;
-  const total = rows.reduce((s, r) => s + r.grams, 0);
-  const wet = rows.filter((r) => r.role === "liquid").reduce((s, r) => s + r.grams, 0);
-  return wet >= share * total ? "shake" : "plate";
-}
-
 /** The list a pasted meal belongs to: its slot's, or for the third meal the one of the meal it replaces. */
 function listOf(day: Day, slot: Slot, templates: readonly MealTemplate[]): MainSlot {
   if (slot !== "extra") return slot;
@@ -454,7 +450,7 @@ function listOf(day: Day, slot: Slot, templates: readonly MealTemplate[]): MainS
 
 function toTemplate(name: string, rows: readonly Row[], slot: MainSlot): MealTemplate {
   const items = rows.map(templateItem);
-  const kind = kindOf(rows);
+  const kind = kindOfRows(rows);
   const id = `${AD_HOC}${fnv1a(JSON.stringify([name, kind, items]))}`;
   return { id, name, slot, kind, items };
 }

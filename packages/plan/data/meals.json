@@ -720,17 +720,17 @@
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 90,
+        "grams": 130,
         "role": "grain",
         "min": 35,
-        "max": 270
+        "max": 390
       },
       {
         "ingredient": "seitan-homemade",
-        "grams": 140,
+        "grams": 170,
         "role": "protein",
         "min": 55,
-        "max": 420
+        "max": 510
       },
       {
         "ingredient": "zucchini",
@@ -791,10 +791,10 @@
       },
       {
         "ingredient": "carrot",
-        "grams": 130,
+        "grams": 150,
         "role": "veg",
         "min": 130,
-        "max": 390
+        "max": 450
       },
       {
         "ingredient": "broccoli-boiled",
@@ -882,10 +882,10 @@
       },
       {
         "ingredient": "brown-rice-cooked",
-        "grams": 90,
+        "grams": 120,
         "role": "grain",
         "min": 35,
-        "max": 270
+        "max": 360
       },
       {
         "ingredient": "seitan-homemade",
@@ -896,10 +896,10 @@
       },
       {
         "ingredient": "olives-black",
-        "grams": 25,
+        "grams": 30,
         "role": "fat",
         "min": 10,
-        "max": 75
+        "max": 90
       },
       {
         "ingredient": "onion-red",
@@ -917,17 +917,17 @@
       },
       {
         "ingredient": "lettuce-red-leaf",
-        "grams": 80,
+        "grams": 100,
         "role": "veg",
         "min": 80,
-        "max": 240
+        "max": 300
       },
       {
         "ingredient": "salsa",
-        "grams": 50,
+        "grams": 60,
         "role": "flavour",
         "min": 20,
-        "max": 150
+        "max": 180
       },
       {
         "ingredient": "avocado",
@@ -1412,10 +1412,10 @@
     "items": [
       {
         "ingredient": "lettuce-red-leaf",
-        "grams": 150,
+        "grams": 200,
         "role": "veg",
         "min": 150,
-        "max": 450
+        "max": 600
       },
       {
         "ingredient": "olives-black",
@@ -1440,10 +1440,10 @@
       },
       {
         "ingredient": "cucumber",
-        "grams": 130,
+        "grams": 150,
         "role": "veg",
         "min": 130,
-        "max": 390
+        "max": 450
       },
       {
         "ingredient": "sunflower-seeds",
@@ -1629,10 +1629,10 @@
     "items": [
       {
         "ingredient": "spaghetti-squash-cooked",
-        "grams": 220,
+        "grams": 300,
         "role": "veg",
         "min": 220,
-        "max": 660
+        "max": 900
       },
       {
         "ingredient": "tomato-sauce",
@@ -1650,10 +1650,10 @@
       },
       {
         "ingredient": "mushroom-white",
-        "grams": 70,
+        "grams": 80,
         "role": "veg",
         "min": 70,
-        "max": 210
+        "max": 240
       },
       {
         "ingredient": "seitan-homemade",
@@ -1885,10 +1885,10 @@
       },
       {
         "ingredient": "cabbage-green",
-        "grams": 50,
+        "grams": 100,
         "role": "veg",
         "min": 50,
-        "max": 150
+        "max": 300
       },
       {
         "ingredient": "sesame-oil",
@@ -1921,14 +1921,15 @@
     "id": "noodle-soup",
     "name": "Homemade noodle soup",
     "slot": "lunch",
+    "kind": "soup",
     "note": "homemade soup: broth, cayenne pepper, raw garlic, egg noodles, peas, ginger",
     "items": [
       {
         "ingredient": "bone-broth-chicken",
-        "grams": 300,
+        "grams": 500,
         "role": "broth",
         "min": 120,
-        "max": 900
+        "max": 1500
       },
       {
         "ingredient": "egg-noodles-cooked",
@@ -1946,17 +1947,17 @@
       },
       {
         "ingredient": "carrot",
-        "grams": 90,
+        "grams": 100,
         "role": "veg",
         "min": 90,
-        "max": 270
+        "max": 300
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 100,
+        "grams": 150,
         "role": "veg",
         "min": 100,
-        "max": 300
+        "max": 450
       },
       {
         "ingredient": "seitan-homemade",
@@ -1990,14 +1991,15 @@
     "id": "tomato-soup",
     "name": "Tomato soup",
     "slot": "lunch",
+    "kind": "soup",
     "note": "tomato soup (homemade)",
     "items": [
       {
         "ingredient": "tomatoes-canned-diced",
-        "grams": 350,
+        "grams": 400,
         "role": "veg",
         "min": 350,
-        "max": 1050
+        "max": 1200
       },
       {
         "ingredient": "onion-yellow",
@@ -2021,10 +2023,10 @@
       },
       {
         "ingredient": "bone-broth-beef",
-        "grams": 150,
+        "grams": 200,
         "role": "broth",
         "min": 60,
-        "max": 450
+        "max": 600
       },
       {
         "ingredient": "chickpeas-cooked",
