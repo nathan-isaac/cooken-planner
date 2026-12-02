@@ -8,7 +8,6 @@ import {
   evaluateDay,
   generateDay,
   linkMeal,
-  MAIN_SLOTS,
   mealIn,
   newDay,
   MEALS,
@@ -17,7 +16,7 @@ import {
   removeMeal,
   setItems,
   setLocked,
-  SLOTS,
+  slotsOf,
   swapInDay,
   snapDay,
   swapMeal,
@@ -84,13 +83,14 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       // Inputs keep their own text undo.
       if (e.key.toLowerCase() !== "z" || !(e.metaKey || e.ctrlKey) || e.shiftKey) return;
-      if (isTyping(document.activeElement)) return;
+      // A dialog owns the keyboard: the day behind it stays as it is.
+      if (pasting || isTyping(document.activeElement)) return;
       e.preventDefault();
       undo();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo]);
+  }, [undo, pasting]);
 
   useEffect(() => {
     if (!notice) return;
@@ -115,8 +115,7 @@ export function App() {
   const applyFix = (s: Suggestion) =>
     commit({ day: s.day, fitted: false }, `Applied: ${describeFix(s.fix)}.`);
   const allLocked = owners(day).every((p) => p.meal.locked);
-  const main: readonly Slot[] = MAIN_SLOTS;
-  const slots = SLOTS.filter((s) => main.includes(s) || day.meals.some((m) => m.slot === s));
+  const slots = slotsOf(day);
   const hasExtra = slots.includes("extra");
   const meals = eaten(day);
   /** The other slots eating the same meal as `slot`. */

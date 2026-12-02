@@ -6,6 +6,7 @@ import {
   mealCount,
   mealIn,
   owners,
+  slotsOf,
   templatesOf,
   walnutTarget,
   withTemplate,
@@ -17,7 +18,6 @@ import {
   fitItems,
   fixedItems,
   MAIN_SLOTS,
-  SLOTS,
   solve,
   type FitMeal,
   type FitTarget,
@@ -261,8 +261,7 @@ export function addMeal(
  * (the third meal too, when there is one) is filled and fitted around it.
  */
 export function newDay(day: Day, templates: readonly MealTemplate[], table: IngredientTable): Day {
-  const main: readonly Slot[] = MAIN_SLOTS;
-  const slots = SLOTS.filter((s) => main.includes(s) || day.meals.some((m) => m.slot === s));
+  const slots = slotsOf(day);
   const slot = slots.find((s) => !mealIn(day, s)?.locked);
   if (!slot) return day;
   const kept: Day = { ...day, meals: day.meals.filter((m) => mealIn(day, m.slot)?.locked) };

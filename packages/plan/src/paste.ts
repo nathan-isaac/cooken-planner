@@ -1,4 +1,5 @@
 import {
+  AD_HOC,
   DAY_TARGET,
   evaluateDay,
   isLinked,
@@ -31,9 +32,11 @@ import {
   type IngredientTable,
   type Nutrients,
 } from "./nutrition.ts";
+import { isObject } from "./json.ts";
 import { snapDay } from "./portions.ts";
 import {
   capsOf,
+  KINDS,
   kindCaps,
   neverScaled,
   roleOf,
@@ -53,9 +56,7 @@ import { TARGETS } from "./targets.ts";
 
 /** Limits on a pasted answer; grams beyond the largest meal's size cap are never sane. */
 const LIMITS = { name: 80, items: 20, keptGrams: 60 } as const;
-const KINDS: readonly MealKind[] = ["plate", "shake"];
 const MAX_GRAMS = Math.max(...KINDS.map((k) => kindCaps(k, 1).maxGrams));
-const AD_HOC = "adhoc:";
 
 /** What is wrong with a pasted answer, one kind per rule. */
 export interface PasteError {
@@ -287,8 +288,6 @@ export function buildPrompt(
     .join("\n");
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 const fail = (kind: PasteError["kind"], detail: string): Pasted => ({
   ok: false,
   errors: [{ kind, detail }],

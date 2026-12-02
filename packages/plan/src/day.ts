@@ -55,6 +55,13 @@ export interface Day {
 
 export const EMPTY_DAY: Day = { meals: [], adhoc: [] };
 
+/** How the id of a meal made up for one day (see `Day.adhoc`) starts. */
+export const AD_HOC = "adhoc:";
+
+/** The slots a day shows and fills: breakfast and lunch always, the third meal when it has one. */
+export const slotsOf = (day: Day): Slot[] =>
+  SLOTS.filter((s) => MAIN_SLOTS.some((m) => m === s) || day.meals.some((m) => m.slot === s));
+
 /** A slot's meal as eaten: its own, or the one it copies (`link`), and how often the day eats it. */
 export interface Planned {
   slot: Slot;
@@ -224,7 +231,7 @@ export function evaluateMeal(meal: Meal, table: IngredientTable): MealReport {
 }
 
 /** "breakfast", or "breakfast and lunch" for a meal eaten twice. */
-const slotsOf = (day: Day, slot: Slot) =>
+const eatenAt = (day: Day, slot: Slot) =>
   planned(day)
     .filter((p) => p.meal.slot === slot)
     .map((p) => p.slot)
@@ -246,7 +253,7 @@ function realismCheck(
   const realism = new Map<Slot, Plausibility>();
   for (const { meal } of owners(day)) realism.set(meal.slot, plausible(meal, known, table, share));
   const off = [...realism].flatMap(([slot, r]) =>
-    r.problems.map((p) => `${slotsOf(day, slot)}: ${p.detail}`),
+    r.problems.map((p) => `${eatenAt(day, slot)}: ${p.detail}`),
   );
   const check: Check = {
     id: "realistic",

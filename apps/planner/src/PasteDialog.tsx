@@ -1,6 +1,7 @@
 import {
   evaluateDay,
   household,
+  isLinked,
   mealIn,
   MEALS,
   owners,
@@ -147,9 +148,11 @@ export function PasteDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState("");
-  const [result, setResult] = useState<Pasted | null>(null);
+  /** The checked answer and the day it was checked against: a preview only holds for that day. */
+  const [checked, setChecked] = useState<{ day: Day; result: Pasted } | null>(null);
+  const result = checked?.day === day ? checked.result : null;
   const id = "paste";
-  const copy = day.meals.find((m) => m.slot === slot && "link" in m);
+  const copy = day.meals.some((m) => m.slot === slot && isLinked(m));
   useEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -169,7 +172,7 @@ export function PasteDialog({
           if (result?.ok) onAccept(result);
           else {
             e.preventDefault();
-            setResult(readAnswer(text, day, slot, MEALS, TABLE));
+            setChecked({ day, result: readAnswer(text, day, slot, MEALS, TABLE) });
           }
         }}
       >
@@ -199,7 +202,7 @@ export function PasteDialog({
           value={text}
           onChange={(e) => {
             setText(e.target.value);
-            setResult(null);
+            setChecked(null);
           }}
           rows={7}
           spellCheck={false}

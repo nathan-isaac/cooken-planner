@@ -23,7 +23,7 @@ export type Role =
   | "flavour";
 
 /** What kind of meal a template is; each kind has its own caps (data/realism.json). */
-export type MealKind = "shake" | "plate";
+export type MealKind = keyof typeof realismJson.kinds;
 
 /** Grams a row may take, and the grams it is drawn toward (its recipe amount). */
 export interface Bounds {
@@ -67,6 +67,9 @@ const DATA = realismJson as {
 
 /** Every role a template row may have. */
 export const ROLES = Object.keys(DATA.roles) as Role[];
+
+/** Every kind of meal (data/realism.json). */
+export const KINDS = Object.keys(DATA.kinds) as MealKind[];
 
 /**
  * A template's caps by its kind (a plate when it has none) in a day of so

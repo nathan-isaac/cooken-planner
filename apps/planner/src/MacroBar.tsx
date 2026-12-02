@@ -1,10 +1,10 @@
 import type { MacroSplit } from "@cooken/plan";
 import { pct } from "./format.ts";
 
-/** Stacked protein / carbs / fat energy shares, with ticks at the target split. */
 /** Exact widths, so the three shares always fill the bar (rounded ones can leave a gap). */
 const width = (share: number) => ({ width: `${share * 100}%` });
 
+/** Stacked protein / carbs / fat energy shares, with ticks at the target split. */
 export function MacroBar({
   split,
   target,

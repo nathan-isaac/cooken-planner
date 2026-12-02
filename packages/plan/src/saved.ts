@@ -1,4 +1,12 @@
-import { EMPTY_DAY, isLinked, templatesOf, type Day, type DayMeal, type OwnMeal } from "./day.ts";
+import {
+  AD_HOC,
+  EMPTY_DAY,
+  isLinked,
+  templatesOf,
+  type Day,
+  type DayMeal,
+  type OwnMeal,
+} from "./day.ts";
 import {
   MAIN_SLOTS,
   SLOTS,
@@ -9,8 +17,9 @@ import {
   type Slot,
   type TemplateItem,
 } from "./fit.ts";
+import { isObject } from "./json.ts";
 import type { IngredientTable } from "./nutrition.ts";
-import { ROLES, type Role } from "./realism.ts";
+import { KINDS, ROLES, type MealKind, type Role } from "./realism.ts";
 
 /** The day the user is editing, as kept between visits. */
 export interface SavedDay {
@@ -36,7 +45,6 @@ interface SavedV1 {
   fitted?: unknown;
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const isSlot = (v: unknown): v is Slot => SLOTS.includes(v as Slot);
 const isMainSlot = (v: unknown): v is MainSlot => MAIN_SLOTS.includes(v as MainSlot);
 const isGrams = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
@@ -159,18 +167,23 @@ function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
   return { ...meal, items };
 }
 
-const AD_HOC = "adhoc:";
-
-/** A meal made up for one day: ids start with "adhoc:", every row a known food with a role. */
+/** A meal made up for one day: its id starts with AD_HOC, every row a known food with a role. */
 function restoreTemplate(v: unknown, table: IngredientTable): MealTemplate | null {
   if (!isObject(v) || typeof v.id !== "string" || !v.id.startsWith(AD_HOC)) return null;
   const { id, name, slot, kind, note } = v;
   if (typeof name !== "string" || !isMainSlot(slot) || !Array.isArray(v.items)) return null;
-  if (kind !== undefined && kind !== "shake" && kind !== "plate") return null;
+  if (kind !== undefined && !KINDS.includes(kind as MealKind)) return null;
   if (note !== undefined && typeof note !== "string") return null;
   const items = v.items.map((i) => restoreTemplateItem(i, table));
   if (items.length === 0 || items.some((i) => !i)) return null;
-  return { id, name, slot, kind, note, items: items as TemplateItem[] };
+  return {
+    id,
+    name,
+    slot,
+    kind: kind as MealKind | undefined,
+    note,
+    items: items as TemplateItem[],
+  };
 }
 
 function restoreTemplateItem(v: unknown, table: IngredientTable): TemplateItem | null {
