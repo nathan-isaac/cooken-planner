@@ -212,7 +212,6 @@ export function App() {
             dayKcal={report.totals.kcal}
             locked={mealIn(day, slot)?.locked ?? false}
             templates={known}
-            pasted={day.adhoc}
             onPick={(id) => {
               const template = known.find((t) => t.id === id);
               if (template) planned(chooseMeal(slot, template, day, MEALS, TABLE));

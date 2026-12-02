@@ -17,6 +17,7 @@ import {
 import {
   fitItems,
   fixedItems,
+  listsFor,
   MAIN_SLOTS,
   solve,
   type FitMeal,
@@ -187,9 +188,9 @@ export interface Option {
   day: Day;
 }
 
-/** The meals a slot may take: its own list, or any meal for the third meal. */
+/** The meals a slot may take: those on its lists. */
 const choicesFor = (slot: Slot, templates: readonly MealTemplate[]) =>
-  templates.filter((t) => slot === "extra" || t.slot === slot);
+  templates.filter((t) => listsFor(slot).includes(t.slot));
 
 /**
  * Every meal on the list for a slot, each with the day balanced around it,

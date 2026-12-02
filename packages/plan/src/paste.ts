@@ -12,13 +12,7 @@ import {
   withTemplate,
   type Day,
 } from "./day.ts";
-import {
-  MAIN_SLOTS,
-  type MainSlot,
-  type MealTemplate,
-  type Slot,
-  type TemplateItem,
-} from "./fit.ts";
+import { listsFor, type MainSlot, type MealTemplate, type Slot, type TemplateItem } from "./fit.ts";
 import { balanceDay } from "./generate.ts";
 import {
   ATWATER,
@@ -251,8 +245,7 @@ function foodsSection(templates: readonly MealTemplate[], table: IngredientTable
 }
 
 function listSection(slot: Slot, templates: readonly MealTemplate[]) {
-  const lists: readonly MainSlot[] = slot === "extra" ? MAIN_SLOTS : [slot];
-  const names = templates.filter((t) => lists.includes(t.slot)).map((t) => t.name);
+  const names = templates.filter((t) => listsFor(slot).includes(t.slot)).map((t) => t.name);
   return ["", `Meals I usually make for this: ${names.join("; ")}.`];
 }
 

@@ -1,16 +1,17 @@
 import {
+  AD_HOC,
   groupByMacro,
   household,
   INGREDIENTS,
-  MAIN_SLOTS,
+  listsFor,
   matchSwap,
-  MEALS,
   rowSpec,
   swapSuggestions,
   TABLE,
   nutrientsOf,
   type DayMealReport,
   type Ingredient,
+  type MainSlot,
   type Meal,
   type MealTemplate,
   type Slot,
@@ -99,6 +100,27 @@ const option = (t: MealTemplate) => (
     {t.name}
   </option>
 );
+const isPasted = (t: MealTemplate) => t.id.startsWith(AD_HOC);
+
+/** The meals a slot may take: its lists (grouped when more than one), then those pasted today. */
+function MealOptions({ slot, templates }: { slot: Slot; templates: readonly MealTemplate[] }) {
+  const lists = listsFor(slot);
+  const pasted = templates.filter(isPasted);
+  const onList = (list: MainSlot) =>
+    templates.filter((t) => !isPasted(t) && t.slot === list).map(option);
+  return (
+    <>
+      {lists.length === 1
+        ? lists.map(onList)
+        : lists.map((list) => (
+            <optgroup key={list} label={LIST_LABEL[list]}>
+              {onList(list)}
+            </optgroup>
+          ))}
+      {pasted.length > 0 && <optgroup label="Pasted for today">{pasted.map(option)}</optgroup>}
+    </>
+  );
+}
 
 function LockIcon({ locked }: { locked: boolean }) {
   return (
@@ -133,8 +155,6 @@ interface Props {
   locked: boolean;
   /** The meal list and the meals pasted for this day. */
   templates: readonly MealTemplate[];
-  /** Meals pasted for this day, offered beside the meal list. */
-  pasted: readonly MealTemplate[];
   onPick: (templateId: string) => void;
   onLink: (to: Slot) => void;
   onUnlink: () => void;
@@ -161,7 +181,6 @@ export function MealCard({
   dayKcal,
   locked,
   templates,
-  pasted,
   onPick,
   onLink,
   onUnlink,
@@ -176,7 +195,7 @@ export function MealCard({
   const [swapping, setSwapping] = useState<number | null>(null);
   const id = `meal-${slot}`;
   const template = meal ? templates.find((t) => t.id === meal.template) : undefined;
-  const isPasted = pasted.some((t) => t.id === meal?.template);
+  const pasted = template ? isPasted(template) : false;
   const items = meal?.items ?? [];
 
   const endSwap = (index: number) => {
@@ -241,16 +260,7 @@ export function MealCard({
             }}
           >
             {!meal && <option value="">Choose a {slotName(slot)}</option>}
-            {slot === "extra"
-              ? MAIN_SLOTS.map((list) => (
-                  <optgroup key={list} label={LIST_LABEL[list]}>
-                    {MEALS.filter((t) => t.slot === list).map(option)}
-                  </optgroup>
-                ))
-              : MEALS.filter((t) => t.slot === slot).map(option)}
-            {pasted.length > 0 && (
-              <optgroup label="Pasted for today">{pasted.map(option)}</optgroup>
-            )}
+            <MealOptions slot={slot} templates={templates} />
             {sameAs.length > 0 && (
               <optgroup label="The same meal again">
                 {sameAs.map((s) => (
@@ -321,7 +331,7 @@ export function MealCard({
         {template?.note && (
           <p className="text-[12.5px] text-muted">From your list: {template.note}</p>
         )}
-        {isPasted && (
+        {pasted && (
           <p className="text-[12.5px] text-muted">
             Pasted from an AI answer; the amounts are the planner's.
           </p>

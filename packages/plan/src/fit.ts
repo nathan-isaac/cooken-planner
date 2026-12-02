@@ -21,6 +21,9 @@ export type Slot = (typeof SLOTS)[number];
 /** The meals every day has; the meal list has a list for each. */
 export const MAIN_SLOTS = ["breakfast", "lunch"] as const;
 export type MainSlot = (typeof MAIN_SLOTS)[number];
+/** The lists a slot's meal may come from: its own, or every list for the third meal. */
+export const listsFor = (slot: Slot): readonly MainSlot[] =>
+  slot === "extra" ? MAIN_SLOTS : [slot];
 
 /** One ingredient of a meal from the user's list, with recipe grams, its job and how far it may move. */
 export interface TemplateItem {
