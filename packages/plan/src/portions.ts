@@ -252,22 +252,46 @@ export function snapDay(
     ZERO,
   );
   const base = rows.reduce((t, r) => add(t, scale(r.per, -r.grams)), eaten);
+  const keep = keeping(day, templates, table);
+  for (const close of closingRows(rows)) {
+    const next = snapAround(day, rows, close, base, keep);
+    if (next) return { day: next, snapped: true };
+  }
+  return { day, snapped: false };
+}
+
+/** What a snapped day must keep: every daily check the fitted day passes. */
+interface Keep {
+  /** The fitted day hits the kcal range and the split: combinations that miss either are skipped. */
+  hits: boolean;
+  keeps: (next: Day) => boolean;
+}
+
+function keeping(day: Day, templates: readonly MealTemplate[], table: IngredientTable): Keep {
   const passing = evaluateDay(day, templates, table).checks.filter((c) => c.pass);
-  // Most combinations miss the kcal or the split; skip those cheaply when the day hits both.
   const hits = ["kcal", "macros"].every((id) => passing.some((c) => c.id === id));
   const keeps = (next: Day) => {
     const checks = evaluateDay(next, templates, table).checks;
     return passing.every((p) => checks.find((c) => c.id === p.id)?.pass);
   };
-  for (const close of closingRows(rows)) {
-    const free = rows.filter((r) => r !== close).sort((a, b) => kcalOf(b) - kcalOf(a));
-    const options = free.map((r, i) => choices(r, i < DATA.snapRows));
-    const order = close ? [...free, close] : free;
-    const leaves = combinations(free, options, base, close).filter((l) => !hits || l.onTarget);
-    for (const leaf of leaves.slice(0, TRIES)) {
-      const next = withGrams(day, order, close ? [...leaf.grams, leaf.close] : leaf.grams);
-      if (keeps(next)) return { day: next, snapped: true };
-    }
+  return { hits, keeps };
+}
+
+/** The closest combination of portions around one closing row that keeps every check, if any. */
+function snapAround(
+  day: Day,
+  rows: readonly Movable[],
+  close: Movable | undefined,
+  base: Nutrients,
+  keep: Keep,
+): Day | undefined {
+  const free = rows.filter((r) => r !== close).sort((a, b) => kcalOf(b) - kcalOf(a));
+  const options = free.map((r, i) => choices(r, i < DATA.snapRows));
+  const order = close ? [...free, close] : free;
+  const leaves = combinations(free, options, base, close).filter((l) => !keep.hits || l.onTarget);
+  for (const leaf of leaves.slice(0, TRIES)) {
+    const next = withGrams(day, order, close ? [...leaf.grams, leaf.close] : leaf.grams);
+    if (keep.keeps(next)) return next;
   }
-  return { day, snapped: false };
+  return undefined;
 }

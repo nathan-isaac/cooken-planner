@@ -12,7 +12,7 @@ import {
   withTemplate,
   type Check,
   type Day,
-  type OwnMeal,
+  type Planned,
 } from "./day.ts";
 import {
   fitItems,
@@ -32,6 +32,47 @@ import { TARGETS } from "./targets.ts";
 const isWalnut = (p: MealRow, table: IngredientTable) =>
   lookup(table, p.ingredient).tags?.includes("walnut") ?? false;
 
+/** The day with the given own meals' rows replaced; copies follow the meal they copy. */
+function withRows(day: Day, rows: ReadonlyMap<Slot, MealRow[]>): Day {
+  const meals = day.meals.map((m) => {
+    const items = isLinked(m) ? undefined : rows.get(m.slot);
+    return items ? { ...m, items } : m;
+  });
+  return { ...day, meals };
+}
+
+/** The day's walnuts that locked meals do not already hold. */
+function walnutsLeft(day: Day, table: IngredientTable): number {
+  const held = owners(day)
+    .filter((p) => p.meal.locked)
+    .reduce((g, p) => g + gramsTagged(p.meal.items, table, "walnut") * p.count, 0);
+  return Math.max(0, walnutTarget(table) - held);
+}
+
+/** The walnuts shared evenly by every copy of the carriers, and by each carrier's walnut rows. */
+function splitAmongCarriers(carriers: readonly Planned[], left: number, table: IngredientTable) {
+  const copies = carriers.reduce((n, p) => n + p.count, 0);
+  return new Map(
+    carriers.map(({ meal }): [Slot, MealRow[]] => {
+      const each = left / copies / meal.items.filter((r) => isWalnut(r, table)).length;
+      return [meal.slot, meal.items.map((r) => (isWalnut(r, table) ? { ...r, grams: each } : r))];
+    }),
+  );
+}
+
+/** The walnuts as a new row of the first unlocked meal (split by its copies), if any are left. */
+function addToFirstUnlocked(day: Day, left: number, table: IngredientTable) {
+  const first = owners(day).find((p) => !p.meal.locked);
+  const walnut = [...table.values()].find((i) => i.tags?.includes("walnut"));
+  const placed = new Map<Slot, MealRow[]>();
+  if (left && first && walnut)
+    placed.set(first.meal.slot, [
+      ...first.meal.items,
+      { ingredient: walnut.id, grams: left / first.count },
+    ]);
+  return placed;
+}
+
 /**
  * The day's 1/4 cup of walnuts, split over the meals that carry them: what
  * locked meals hold counts first, the rest is shared evenly by every copy of
@@ -39,37 +80,16 @@ const isWalnut = (p: MealRow, table: IngredientTable) =>
  * there, they go into the first unlocked meal.
  */
 function placeWalnuts(day: Day, table: IngredientTable): Day {
-  const all = owners(day);
-  const nuts = (m: OwnMeal) => gramsTagged(m.items, table, "walnut");
-  const held = all.filter((p) => p.meal.locked).reduce((g, p) => g + nuts(p.meal) * p.count, 0);
-  const left = Math.max(0, walnutTarget(table) - held);
-  const carriers = all.filter(
+  const left = walnutsLeft(day, table);
+  const carriers = owners(day).filter(
     (p) => !p.meal.locked && p.meal.items.some((r) => isWalnut(r, table)),
   );
-  const copies = carriers.reduce((n, p) => n + p.count, 0);
-  const walnut = [...table.values()].find((i) => i.tags?.includes("walnut"));
-  const first = all.find((p) => !p.meal.locked);
-  if (copies === 0 && (!left || !walnut || !first)) return day;
-
-  const placed = new Map<Slot, MealRow[]>();
-  for (const { meal } of carriers) {
-    const rows = meal.items.filter((r) => isWalnut(r, table)).length;
-    const each = left / copies / rows;
-    placed.set(
-      meal.slot,
-      meal.items.map((r) => (isWalnut(r, table) ? { ...r, grams: each } : r)),
-    );
-  }
-  if (copies === 0 && first && walnut)
-    placed.set(first.meal.slot, [
-      ...first.meal.items,
-      { ingredient: walnut.id, grams: left / first.count },
-    ]);
-  const meals = day.meals.map((m) => {
-    const items = isLinked(m) ? undefined : placed.get(m.slot);
-    return items ? { ...m, items } : m;
-  });
-  return { ...day, meals };
+  return withRows(
+    day,
+    carriers.length
+      ? splitAmongCarriers(carriers, left, table)
+      : addToFirstUnlocked(day, left, table),
+  );
 }
 
 /** Each own meal as a fit: locked ones fixed, the rest with their bounds and caps. */
@@ -131,16 +151,12 @@ export function balanceDay(
   const fitted = (target: FitTarget): Day => {
     const grams = solve(fits, target, table);
     const fresh = new Map(
-      parts.map(({ meal }, j) => {
+      parts.map(({ meal }, j): [Slot, MealRow[]] => {
         const own = grams[j] ?? [];
         return [meal.slot, meal.items.map((p, i) => ({ ...p, grams: own[i] ?? p.grams }))];
       }),
     );
-    const meals = nuts.meals.map((m) => {
-      const items = isLinked(m) ? undefined : fresh.get(m.slot);
-      return items ? { ...m, items } : m;
-    });
-    return { ...nuts, meals };
+    return withRows(nuts, fresh);
   };
   let first: Day | undefined;
   for (const aim of aims(fits, table)) {
