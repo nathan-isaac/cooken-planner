@@ -275,6 +275,10 @@ function realismCheck(
   return { realism, check };
 }
 
+/** What the day eats in all: each own meal once per copy. */
+export const dayTotals = (day: Day, table: IngredientTable): Nutrients =>
+  owners(day).reduce((t, p) => add(t, scale(nutrientsOf(p.meal.items, table), p.count)), ZERO);
+
 /** The day's totals (each copy of a meal counted), its daily checks and each slot's report. */
 export function evaluateDay(
   day: Day,
@@ -283,9 +287,7 @@ export function evaluateDay(
 ): DayReport {
   const eaten = planned(day);
   const reports = new Map(owners(day).map((p) => [p.meal.slot, evaluateMeal(p.meal, table)]));
-  let totals = ZERO;
-  for (const { meal, count } of owners(day))
-    totals = add(totals, scale(reports.get(meal.slot)!.totals, count));
+  const totals = dayTotals(day, table);
   const { realism, check: realistic } = realismCheck(day, templates, table, totals.kcal);
   const meals: DayReport["meals"] = {};
   for (const { slot, meal } of eaten)

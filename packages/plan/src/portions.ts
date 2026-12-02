@@ -1,6 +1,7 @@
 import portionsJson from "../data/portions.json";
 import {
   DAY_TARGET,
+  dayTotals,
   distance,
   evaluateDay,
   mealCount,
@@ -16,9 +17,7 @@ import {
   lookup,
   MACROS,
   macroSplit,
-  nutrientsOf,
   scale,
-  ZERO,
   type Ingredient,
   type IngredientTable,
   type Nutrients,
@@ -247,11 +246,7 @@ export function snapDay(
     .filter((p) => !p.meal.locked && !batched(p, day, known))
     .flatMap((p) => movable(p, known, table, mealCount(day)));
   if (rows.length === 0) return { day, snapped: true };
-  const eaten = owners(day).reduce(
-    (t, p) => add(t, scale(nutrientsOf(p.meal.items, table), p.count)),
-    ZERO,
-  );
-  const base = rows.reduce((t, r) => add(t, scale(r.per, -r.grams)), eaten);
+  const base = rows.reduce((t, r) => add(t, scale(r.per, -r.grams)), dayTotals(day, table));
   const keep = keeping(day, templates, table);
   for (const close of closingRows(rows)) {
     const next = snapAround(day, rows, close, base, keep);

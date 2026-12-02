@@ -1,11 +1,11 @@
 import {
   AD_HOC,
   DAY_TARGET,
+  dayTotals,
   evaluateDay,
   isLinked,
   mealCount,
   mealIn,
-  owners,
   planned,
   templatesOf,
   walnutTarget,
@@ -145,12 +145,8 @@ const atLeastZero = (n: Nutrients) =>
 function remaining(day: Day, slot: Slot, table: IngredientTable) {
   const meal = mealIn(day, slot);
   const copies = copiesAt(day, slot);
-  const total = owners(day).reduce(
-    (t, p) => add(t, scale(nutrientsOf(p.meal.items, table), p.count)),
-    ZERO,
-  );
   const own = meal ? scale(nutrientsOf(meal.items, table), copies) : ZERO;
-  const rest = add(total, scale(own, -1));
+  const rest = add(dayTotals(day, table), scale(own, -1));
   const each = scale(add(targetTotals(), scale(rest, -1)), 1 / copies);
   return { rest, copies, each: atLeastZero(each) };
 }
