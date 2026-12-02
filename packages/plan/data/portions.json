@@ -20,5 +20,6 @@
   "gramsStep": 10,
   "snapRows": 14,
   "flexRoles": ["grain", "legume", "fat", "protein"],
-  "unsnapped": ["flavour"]
+  "unsnapped": ["flavour"],
+  "batched": ["lunch"]
 }

@@ -10,7 +10,7 @@ import {
   type Day,
   type Planned,
 } from "./day.ts";
-import { fitItems, type MealTemplate, type Slot } from "./fit.ts";
+import { fitItems, type MainSlot, type MealTemplate, type Slot } from "./fit.ts";
 import {
   add,
   lookup,
@@ -38,6 +38,8 @@ const DATA = portionsJson as {
   flexRoles: Role[];
   /** Roles that keep their fitted grams (a pinch of seasoning). */
   unsnapped: Role[];
+  /** Meals from these lists eaten more than once a day are cooked as one batch: exact grams. */
+  batched: MainSlot[];
 };
 
 interface Step {
@@ -102,6 +104,15 @@ function movable(
     const per = scale(ing.per100g, count / 100);
     return [{ slot: meal.slot, index, grams: row.grams, ...item, step, role, flexible, per }];
   });
+}
+
+/** A meal the day eats more than once (linked or as free copies) from a list cooked in batches. */
+function batched(p: Planned, day: Day, templates: readonly MealTemplate[]): boolean {
+  const list = templates.find((t) => t.id === p.meal.template)?.slot;
+  if (!list || !DATA.batched.includes(list)) return false;
+  return (
+    p.count > 1 || owners(day).some((o) => o.slot !== p.slot && o.meal.template === p.meal.template)
+  );
 }
 
 const kcalOf = (r: Movable) => r.per.kcal * r.grams;
@@ -222,8 +233,8 @@ export interface Snapped {
  * 10 g; data/portions.json), and one flex row stays continuous to close the
  * gap (the biggest of the flexible meal first, then the next if no combination
  * works). The combination closest to the targets that keeps every daily check
- * the day passes wins; when none does, the day stays as it is (snapped: false). Locked meals, eggs, walnuts
- * and seasonings keep their grams.
+ * the day passes wins; when none does, the day stays as it is (snapped: false). Locked meals, a
+ * lunch eaten twice (one batch), eggs, walnuts and seasonings keep their grams.
  */
 export function snapDay(
   day: Day,
@@ -232,7 +243,7 @@ export function snapDay(
 ): Snapped {
   const known = templatesOf(day, templates);
   const rows = owners(day)
-    .filter((p) => !p.meal.locked)
+    .filter((p) => !p.meal.locked && !batched(p, day, known))
     .flatMap((p) => movable(p, known, table, mealCount(day)));
   if (rows.length === 0) return { day, snapped: true };
   const eaten = owners(day).reduce(

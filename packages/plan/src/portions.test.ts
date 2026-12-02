@@ -13,6 +13,7 @@ import {
   setLocked,
   snapDay,
   TABLE,
+  unlinkMeal,
   withTemplate,
   type Day,
 } from "./index.ts";
@@ -98,6 +99,30 @@ describe("snapping a day to household portions", () => {
     // 2026-11-30: 157 of 231; each step of a meal eaten twice counts twice (two shakes: never).
     // 2026-12-01, seitan weighed: 152.
     expect(sweep(days)).toBeGreaterThanOrEqual(152);
+  });
+
+  it("keeps a lunch eaten twice (one batch) in exact grams and still snaps the rest of the day", () => {
+    let snapped = 0;
+    for (const { b, l } of pairs) {
+      const day = balanceDay(linkMeal(pair(b, l), "extra", "lunch"), MEALS, TABLE);
+      const where = `${b} + ${l} twice`;
+      const result = snap(day);
+      expect(passing(result.day), where).toEqual(expect.arrayContaining(passing(day)));
+      expect(mealIn(result.day, "lunch"), where).toEqual(mealIn(day, "lunch"));
+      if (!result.snapped) continue;
+      snapped++;
+      const breakfast = offStep(result.day).filter((row) => row.startsWith("breakfast"));
+      expect(breakfast.length, where).toBeLessThanOrEqual(1);
+    }
+    // 2026-12-01: 176 of 231 (107 when the lunch was snapped too); the breakfast closes alone.
+    expect(snapped).toBeGreaterThanOrEqual(176);
+    const unlinked = unlinkMeal(
+      balanceDay(linkMeal(pair("overnight-oats", "haystacks"), "extra", "lunch"), MEALS, TABLE),
+      "extra",
+    );
+    const result = snap(unlinked);
+    for (const slot of ["lunch", "extra"] as const)
+      expect(mealIn(result.day, slot)).toEqual(mealIn(unlinked, slot));
   });
 
   it("leaves locked meals, eggs and walnuts as they are", () => {
