@@ -224,10 +224,30 @@ function restoreTemplate(v: unknown, table: IngredientTable): MealTemplate | nul
 }
 
 function restoreTemplateItem(v: unknown, table: IngredientTable): TemplateItem | null {
-  if (!isObject(v) || typeof v.ingredient !== "string" || !table.has(v.ingredient)) return null;
+  if (!isObject(v) || !isRow(v, table)) return null;
   const { ingredient, grams, role, min, max, fixed } = v;
-  if (!isGrams(grams) || !ROLES.includes(role as Role)) return null;
-  if (![min, max].every((b) => b === undefined || isGrams(b))) return null;
-  if (fixed !== undefined && typeof fixed !== "boolean") return null;
-  return { ingredient, grams, role: role as Role, min, max, fixed } as TemplateItem;
+  return limitsHold(grams as number, v)
+    ? ({ ingredient, grams, role, min, max, fixed } as TemplateItem)
+    : null;
+}
+
+/** A known food in one of the roles, with grams. */
+const isRow = (v: Record<string, unknown>, table: IngredientTable) =>
+  typeof v.ingredient === "string" &&
+  table.has(v.ingredient) &&
+  isGrams(v.grams) &&
+  ROLES.includes(v.role as Role);
+
+/** A fixed row has no bounds; any other row's grams sit within its bounds (each optional). */
+function limitsHold(grams: number, { min, max, fixed }: Record<string, unknown>): boolean {
+  if (fixed !== undefined && typeof fixed !== "boolean") return false;
+  return fixed ? min === undefined && max === undefined : within(grams, min, max);
+}
+
+const orElse = (v: unknown, otherwise: number) => (v === undefined ? otherwise : v);
+
+function within(grams: number, min: unknown, max: unknown): boolean {
+  const lo = orElse(min, 0);
+  const hi = orElse(max, grams);
+  return isGrams(lo) && isGrams(hi) && lo <= grams && grams <= hi;
 }

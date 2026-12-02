@@ -146,8 +146,23 @@ describe("saving a day", () => {
     empty.day.adhoc[0].items = [];
     const missing = json(encoded);
     missing.day.adhoc = [];
-    for (const value of [unprefixed, unknownFood, noRole, empty, missing])
-      expect(decode(value)).toBeNull();
+    const inverted = json(encoded);
+    Object.assign(inverted.day.adhoc[0].items[0], { min: 300, max: 60 });
+    const outside = json(encoded);
+    outside.day.adhoc[0].items[1].grams = 400;
+    const fixedWithBounds = json(encoded);
+    fixedWithBounds.day.adhoc[0].items[0].fixed = true;
+    const bad = [
+      unprefixed,
+      unknownFood,
+      noRole,
+      empty,
+      missing,
+      inverted,
+      outside,
+      fixedWithBounds,
+    ];
+    for (const value of bad) expect(decode(value)).toBeNull();
   });
 
   it("drops a save from a version it does not know", () => {
