@@ -144,6 +144,13 @@ For now: a specific app to plan the user's meals from this data
   user's count (like eggs) and fits the other rows around it; a pasted AI meal rounds to whole
   tortillas (over 4 is an error); a row swapped to tortillas takes the whole count nearest its
   carbs; household amounts show whole tortillas only.
+- 2026-12-03, eggs counted like tortillas (user): "Egg, whole (large)" (1 egg = 50 g) is picked as
+  a whole number of eggs with the tortilla stepper, grams still shown, and the planner keeps the
+  user's count (never rescales, snaps or drops it). One mechanism: eggs got the same per-food
+  whole count (`whole` + `range` in data/ingredients.json) as tortillas; the egg-only code paths
+  went. The user said "say 1-6"; the stepper stops at 3 (150 g) because of the standing rule of
+  at most 3 eggs a meal (open question: raise both to 6?). A pasted egg row rounds to whole eggs,
+  over 3 is an error.
 
 ## Realistic meals (2026-11-30)
 

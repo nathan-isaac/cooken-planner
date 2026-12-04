@@ -23,7 +23,6 @@ import {
 import { balanceDay } from "./generate.ts";
 import {
   ATWATER,
-  eggCount,
   MACROS,
   nutrientsOf,
   scale,
@@ -364,16 +363,11 @@ function roleErrors(
 }
 
 /** Grams beyond what one row of its kind may sanely hold: a pinch kept as given, eggs and tortillas whole. */
-function gramsErrors(row: Row, table: IngredientTable, where: string): PasteError[] {
+function gramsErrors(row: Row, where: string): PasteError[] {
   const { ingredient: ing, role, grams } = row;
   const count = countOf(ing);
   if (count && grams > (count.max + 0.5) * count.per)
     return [{ kind: "grams", detail: `${where}: ${grams} g is over ${count.max} ${count.unit}s.` }];
-  const eggs = ing.tags?.includes("egg") ? eggCount([{ ingredient: ing.id, grams }], table) : 0;
-  if (eggs > TARGETS.maxEggsPerMeal + 0.5)
-    return [
-      { kind: "grams", detail: `${where}: ${grams} g is over ${TARGETS.maxEggsPerMeal} eggs.` },
-    ];
   if (!neverScaled(ing) && !rangeOf(ing, role) && grams > LIMITS.keptGrams)
     return [
       {
@@ -410,7 +404,7 @@ function readItem(
   ];
   if (errors.length || !ing) return { errors };
   const row: Row = { ingredient: ing, role: v.role as Role, grams: v.grams as number };
-  return { row, errors: gramsErrors(row, table, where) };
+  return { row, errors: gramsErrors(row, where) };
 }
 
 /** An error for every ingredient after its first row. */
@@ -443,13 +437,8 @@ function readItems(
 function templateItem({ ingredient: ing, role, grams }: Row): TemplateItem {
   const range = rangeOf(ing, role);
   if (neverScaled(ing) || !range) {
-    const egg = ing.tags?.includes("egg") ? ing.units?.egg : undefined;
     const count = countOf(ing);
-    const kept = count
-      ? wholeGrams(count, grams)
-      : egg
-        ? Math.max(1, Math.round(grams / egg)) * egg
-        : grams;
+    const kept = count ? wholeGrams(count, grams) : grams;
     return { ingredient: ing.id, role, grams: kept, fixed: true };
   }
   const shape = Math.min(range.max, Math.max(range.min, Math.round(grams)));

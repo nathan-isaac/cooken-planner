@@ -75,7 +75,7 @@ function withinRatios(
  * liquid at the same volume), else the same main macro. Otherwise `to` matches
  * the row's main macro within its own role's bounds. Within those bounds, as
  * close as it gets to keeping the meal's ratios (rice at 1/4 to 1/3 of the
- * beans). Never 0 g, and a food that comes whole (tortillas) in whole pieces
+ * beans). Never 0 g, and a food that comes whole (eggs, tortillas) in whole pieces
  * within its own count.
  */
 export function matchSwap(

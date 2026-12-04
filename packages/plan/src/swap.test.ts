@@ -237,6 +237,28 @@ describe("swapping a row in a planned day", () => {
       expect(mealIn(result.day, "breakfast")).toEqual(mealIn(day, "breakfast"));
     }
   });
+
+  it("keeps the user's egg count when another row of the meal is swapped and the day re-fitted", () => {
+    const eggs = chooseMeal(
+      "breakfast",
+      MEALS.find((t) => t.id === "scrambled-eggs")!,
+      EMPTY_DAY,
+      MEALS,
+      TABLE,
+    );
+    const items = mealIn(eggs, "breakfast")!.items;
+    const two = setItems(
+      eggs,
+      "breakfast",
+      items.map((p) => (p.ingredient === "egg" ? { ...p, grams: 100 } : p)),
+    );
+    const apple = items.findIndex((p) => p.ingredient === "apple");
+    const result = swapInDay(two, true, "breakfast", apple, "banana", MEALS, TABLE);
+    expect(result.refitted).toBe(true);
+    const after = mealIn(result.day, "breakfast")!.items;
+    expect(after[apple]!.ingredient).toBe("banana");
+    expect(after.find((p) => p.ingredient === "egg")?.grams).toBe(100);
+  });
 });
 
 describe("re-fitting after swaps and adds", () => {

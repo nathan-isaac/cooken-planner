@@ -197,6 +197,18 @@ describe("what to change", () => {
     expect(to("black-beans-cooked")).toEqual([rice * 4]);
   });
 
+  it("keeps the user's egg count in every suggestion", () => {
+    const two = edit(planned, "breakfast", (items) =>
+      items.map((p) => (p.ingredient === "egg" ? { ...p, grams: 100 } : p)),
+    );
+    const off = edit(two, "lunch", (items) =>
+      items.map((p) => (p.ingredient === "olive-oil-ev" ? { ...p, grams: p.grams + 15 } : p)),
+    );
+    const all = suggest(off);
+    expect(all.length).toBeGreaterThan(0);
+    for (const s of all) expect(grams(s.day, "breakfast", "egg"), s.fix.kind).toBe(100);
+  });
+
   it("never suggests eggs, even for a meal without them", () => {
     const tofu = chooseMeal("breakfast", meal("tofu-scramble"), planned, MEALS, TABLE);
     const off = edit(tofu, "lunch", (items) =>

@@ -145,12 +145,11 @@ export function roleOf(ingredient: Ingredient): Role {
 }
 
 /**
- * Eggs and foods that come whole (tortillas) keep the count they have, and
+ * Foods that come whole (eggs, tortillas) keep the count they have, and
  * walnuts are the daily 1/4 cup: never scaled, never suggested.
  */
 export const neverScaled = (ingredient: Ingredient) =>
-  ingredient.whole !== undefined ||
-  (ingredient.tags?.some((t) => t === "egg" || t === "walnut") ?? false);
+  ingredient.whole !== undefined || (ingredient.tags?.includes("walnut") ?? false);
 
 /** How a food that comes whole is counted: its unit, grams of one, and how many a meal may hold. */
 export interface Count {

@@ -40,7 +40,7 @@ export interface Ingredient {
    */
   range?: Bounds;
   /**
-   * Comes only whole, counted in this one of its units (a tortilla): a row
+   * Comes only whole, counted in this one of its units (an egg, a tortilla): a row
    * holds a whole number of them, which the user picks within `range`; the
    * planner never splits or rescales it (see countOf).
    */

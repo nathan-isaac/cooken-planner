@@ -1,7 +1,7 @@
 import type { Count } from "@cooken/plan";
 
 /**
- * The amount of a food that comes whole (tortillas): a count the user steps
+ * The amount of a food that comes whole (eggs, tortillas): a count the user steps
  * between the food's bounds, never a part of one. Sized like the grams input
  * it replaces, so the column stays aligned.
  */

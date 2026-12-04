@@ -152,6 +152,20 @@ describe("reading a pasted answer", () => {
     expect(kinds(wrap(500))).toEqual(["grams"]);
   });
 
+  it("counts eggs whole: grams round to whole eggs of 50 g, more than 3 is an error", () => {
+    const eggs = (grams: number) =>
+      answer({ items: [...LUNCH, { ingredient: "egg", role: "protein", grams }] });
+    const row = (grams: number) => {
+      const result = paste(eggs(grams));
+      if (!result.ok) throw new Error(JSON.stringify(result.errors));
+      return mealIn(result.day, "lunch")!.items.find((p) => p.ingredient === "egg")?.grams;
+    };
+    expect(row(120)).toBe(100);
+    expect(row(20)).toBe(50);
+    expect(row(170)).toBe(150);
+    expect(kinds(eggs(180))).toEqual(["grams"]);
+  });
+
   it("keeps the pasted meal in the day across a save and reload, and drops pasted meals no longer eaten", () => {
     const first = paste(answer());
     if (!first.ok) throw new Error(JSON.stringify(first.errors));

@@ -17,7 +17,9 @@ import {
   setLocked,
   snapDay,
   TABLE,
+  TARGETS,
   unlinkMeal,
+  wholeGrams,
   withTemplate,
   type Day,
 } from "./index.ts";
@@ -111,6 +113,39 @@ describe("a food that comes whole", () => {
     const row = mealIn(fitted, "lunch")!.items.find((p) => p.ingredient === TORTILLA);
     expect(row?.grams).toBe(162);
     expect(mealIn(fitted, "lunch")!.items).not.toEqual(mealIn(two, "lunch")!.items);
+  });
+
+  it("counts eggs whole, 50 g each, 1 to 3 a meal (the day's egg limit), like tortillas", () => {
+    const count = countOf(TABLE.get("egg")!)!;
+    expect(count).toEqual({ unit: "egg", per: 50, min: 1, max: TARGETS.maxEggsPerMeal });
+    expect(count.max).toBe(3);
+    for (const [grams, eggs] of [
+      [20, 1],
+      [120, 2],
+      [140, 3],
+      [400, 3],
+    ] as const)
+      expect(wholeGrams(count, grams), `${grams} g`).toBe(eggs * 50);
+    expect(household({ ingredient: "egg", grams: 100 }, TABLE)).toEqual({ amount: 2, unit: "egg" });
+    // Every egg is counted the same way, so the egg check and the stepper agree.
+    for (const ing of TABLE.values())
+      if (ing.tags?.includes("egg")) expect(countOf(ing)?.unit, ing.id).toBe("egg");
+  });
+
+  it("keeps the user's egg count through a re-fit and snapping, the other rows fit around it", () => {
+    const day = pair("scrambled-eggs", "black-beans-rice");
+    const breakfast = mealIn(day, "breakfast")!;
+    for (const eggs of [1, 2]) {
+      const fewer = setItems(
+        day,
+        "breakfast",
+        breakfast.items.map((p) => (p.ingredient === "egg" ? { ...p, grams: eggs * 50 } : p)),
+      );
+      const fitted = snap(balanceDay(fewer, MEALS, TABLE)).day;
+      const egg = mealIn(fitted, "breakfast")!.items.find((p) => p.ingredient === "egg");
+      expect(egg?.grams, `${eggs} eggs`).toBe(eggs * 50);
+      expect(mealIn(fitted, "breakfast")!.items).not.toEqual(mealIn(fewer, "breakfast")!.items);
+    }
   });
 });
 
