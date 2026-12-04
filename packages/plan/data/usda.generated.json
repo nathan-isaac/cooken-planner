@@ -430,6 +430,18 @@
         "fiber": 2.5
       }
     },
+    "fn:75202011": {
+      "name": "Asparagus, fresh, cooked, no added fat",
+      "dataType": "fndds",
+      "fdcId": 2709834,
+      "per100g": {
+        "kcal": 21,
+        "protein": 2.36,
+        "carbs": 4.16,
+        "fat": 0.13,
+        "fiber": 2.3
+      }
+    },
     "sr:1112": {
       "name": "Whey, acid, fluid",
       "dataType": "sr_legacy",

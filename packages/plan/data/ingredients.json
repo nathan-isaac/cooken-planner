@@ -153,6 +153,12 @@
     "usda": "fn:72201211"
   },
   {
+    "id": "asparagus-cooked",
+    "name": "Asparagus, steamed",
+    "group": "vegetable",
+    "usda": "fn:75202011"
+  },
+  {
     "id": "zucchini",
     "name": "Zucchini, raw",
     "group": "vegetable",

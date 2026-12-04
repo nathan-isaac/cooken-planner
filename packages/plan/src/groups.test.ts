@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { filterSections, groupByMacro, INGREDIENTS } from "./index.ts";
+import { filterSections, groupByMacro, INGREDIENTS, TABLE } from "./index.ts";
 
 const groups = groupByMacro(INGREDIENTS);
 const groupOf = (id: string) => groups.find((g) => g.ingredients.some((i) => i.id === id))?.group;
@@ -72,6 +72,11 @@ describe("filtering the grouped ingredients", () => {
     expect(ids("rice brown")).toEqual(["brown-rice-cooked"]);
   });
 
+  it("finds steamed asparagus as aspa or asparagus", () => {
+    expect(ids("aspa")).toContain("asparagus-cooked");
+    expect(ids("asparagus")).toContain("asparagus-cooked");
+  });
+
   it("ranks exact and prefix matches before typo matches", () => {
     expect(ids("dates")[0]).toMatch(/^dates-/);
     expect(ids("salt")[0]).toBe("salt");
@@ -89,5 +94,18 @@ describe("filtering the grouped ingredients", () => {
 
   it("keeps everything as it is for an empty or blank query", () => {
     expect(filterSections(groups, "  ")).toEqual(groups);
+  });
+});
+
+describe("steamed asparagus", () => {
+  it("is the USDA food per 100 g", () => {
+    // FNDDS fn:75202011 "Asparagus, fresh, cooked, no added fat".
+    expect(TABLE.get("asparagus-cooked")?.per100g).toEqual({
+      kcal: 21,
+      protein: 2.36,
+      carbs: 4.16,
+      fat: 0.13,
+      fiber: 2.3,
+    });
   });
 });
