@@ -94,6 +94,12 @@ For now: a specific app to plan the user's meals from this data
   picked FNDDS fn:72201211 "Broccoli, fresh, cooked, no added fat", labelled "Broccoli, steamed" (id
   `broccoli-boiled` kept so saved days resolve). Per 100 g: 41 kcal, 2.67 g protein, 6.51 g carbs,
   0.35 g fat, 2.5 g fiber (boiled sr:11091 was 35 / 2.38 / 7.18 / 0.41 / 3.3).
+- 2026-12-03, asparagus added (task: searching "aspa" found nothing). FNDDS fn:75202011
+  "Asparagus, fresh, cooked, no added fat" (fdcId 2709834), labelled "Asparagus, steamed" (id
+  `asparagus-cooked`) to read next to "Broccoli, steamed". Per 100 g: 21 kcal, 2.36 g protein,
+  4.16 g carbs, 0.13 g fat, 2.3 g fiber. Vegetable role, no per-food range or household units,
+  same as broccoli. Not in any meal template yet. The catalog marks this FNDDS row
+  low_confidence=1 (broccoli's is 0); `pnpm usda` ignores the flag.
 - 2026-11-29, so carb-heavy breakfasts still fit around a locked lunch with the new seitan, the
   scrambled-eggs template's apple went from 200 g to 300 g.
 - 2026-11-29, after the switch to Statitrak's catalog values, the pinto-beans-rice template's
