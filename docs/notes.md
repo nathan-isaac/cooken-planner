@@ -151,6 +151,15 @@ For now: a specific app to plan the user's meals from this data
   went. The user said "say 1-6"; the stepper stops at 3 (150 g) because of the standing rule of
   at most 3 eggs a meal (open question: raise both to 6?). A pasted egg row rounds to whole eggs,
   over 3 is an error.
+- 2026-12-05, new homemade recipe (user): whole wheat pancakes, one batch 2 cups whole wheat flour,
+  2 tbsp sugar, 2 tsp baking powder, 1 tsp salt, 3 tbsp oil, 2 1/4 cups water. "Grams per pancake
+  vary", so they are logged in grams of the finished product (the user cuts a pancake to match).
+  Same process as seitan: batter by USDA household weights (240 g flour, 23.5 g sugar, 9.2 g baking
+  powder, 6.1 g salt, 42 g avocado oil, 533 g water = 853.8 g) over the cooked batch. **Estimate,
+  not weighed: 725 g cooked** (about 15% cooked off), one number at `cooked.grams` in
+  data/recipes.json; marked "est." until weighed. 187.4 kcal, P 5.0, C 27.1, F 6.7, fiber 3.5 per
+  100 g. "Whole wheat pancakes (homemade)", grain, 50-400 g a row (150 typical), found as
+  "pancake". Math: docs/recipes/pancakes.md.
 
 ## Realistic meals (2026-11-30)
 

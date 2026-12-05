@@ -88,5 +88,47 @@
     "cooked": {
       "grams": 900
     }
+  },
+  {
+    "id": "pancakes-whole-wheat-homemade",
+    "name": "Whole wheat pancakes (homemade)",
+    "group": "grain",
+    "aliases": ["pancake", "hotcakes", "flapjacks"],
+    "range": {
+      "min": 50,
+      "max": 400,
+      "grams": 150
+    },
+    "source": "Your pancake recipe, 2026-12-05: 2 cups whole wheat flour, 2 tbsp sugar, 2 tsp baking powder, 1 tsp salt, 3 tbsp oil (avocado), 2 1/4 cups water; cups to grams by USDA household weights (docs/recipes/pancakes.md)",
+    "batch": [
+      {
+        "ingredient": "whole-wheat-flour",
+        "grams": 240
+      },
+      {
+        "ingredient": "sugar",
+        "grams": 23.5
+      },
+      {
+        "ingredient": "baking-powder",
+        "grams": 9.2
+      },
+      {
+        "ingredient": "salt",
+        "grams": 6.1
+      },
+      {
+        "ingredient": "avocado-oil",
+        "grams": 42
+      },
+      {
+        "ingredient": "water",
+        "grams": 533
+      }
+    ],
+    "cooked": {
+      "grams": 725,
+      "estimate": "The cooked batch is not weighed yet: 725 g assumes about 15% of the 853.8 g batter cooks off as steam on the griddle. Weigh a whole cooked batch and put its grams here."
+    }
   }
 ]

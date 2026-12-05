@@ -55,4 +55,29 @@ describe("an ingredient made from a recipe", () => {
     expect(seitan.source.name).toBe("Your recipe");
     expect(seitan.source.description).toContain("2150 g cooked (weighed 2026-11-30)");
   });
+
+  it("makes whole wheat pancakes per 100 g of the cooked batch, estimated until it is weighed", () => {
+    // The user's batch (2026-12-05) in grams by USDA household weights.
+    const batch = {
+      "whole-wheat-flour": 240, // 2 cups, 120 g a cup (sr:20080)
+      sugar: 23.5, // 2 tbsp, 188 g a cup (fd:19335)
+      "baking-powder": 9.2, // 2 tsp, 4.6 g a tsp (sr:18369)
+      salt: 6.1, // 1 tsp, 6.1 g a tsp (fd:2047)
+      "avocado-oil": 42, // 3 tbsp, 14 g a tbsp (sr:4581)
+      water: 533, // 2 1/4 cups, 237 g a cup
+    };
+    const pancakes = TABLE.get("pancakes-whole-wheat-homemade")!;
+    const sum = (k: "kcal" | "protein" | "carbs" | "fat" | "fiber") =>
+      Object.entries(batch).reduce((n, [id, g]) => n + (per(id)[k] * g) / 100, 0);
+    const cooked = 725;
+    for (const k of ["kcal", "protein", "carbs", "fat", "fiber"] as const)
+      expect(pancakes.per100g[k], k).toBeCloseTo((sum(k) / cooked) * 100);
+    expect(pancakes.estimate).toMatch(/not weighed/);
+    expect(pancakes.source.description).toContain("853.8 g raw batch, 725 g cooked");
+    expect(pancakes.group).toBe("grain");
+    // Logged in grams of finished pancakes: no unit, no whole count.
+    expect(pancakes.whole).toBeUndefined();
+    expect(pancakes.units).toBeUndefined();
+    expect(pancakes.range).toEqual({ min: 50, max: 400, grams: 150 });
+  });
 });

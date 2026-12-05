@@ -7,6 +7,7 @@ import {
   type IngredientTable,
   type Portion,
 } from "./nutrition.ts";
+import type { Bounds } from "./realism.ts";
 
 /** A batch the user cooks (e.g. homemade seitan) that is then used as an ingredient. */
 export interface Recipe {
@@ -18,6 +19,8 @@ export interface Recipe {
   aliases?: string[];
   /** Grams per household unit of the finished batch, e.g. { cup: 240 }. */
   units?: Record<string, number>;
+  /** Grams a row of it may take when added or pasted, when its role's range does not suit it. */
+  range?: Bounds;
   /** Where the recipe comes from. */
   source: string;
   /** Everything that goes into the batch, by weight. */
@@ -59,6 +62,7 @@ export function ingredientFromRecipe(recipe: Recipe, table: IngredientTable): In
     group: recipe.group,
     ...(recipe.aliases ? { aliases: recipe.aliases } : {}),
     ...(recipe.units ? { units: recipe.units } : {}),
+    ...(recipe.range ? { range: recipe.range } : {}),
     per100g: scale(total, 100 / cooked.grams),
     ...(cooked.estimate ? { estimate: cooked.estimate } : {}),
     source: {

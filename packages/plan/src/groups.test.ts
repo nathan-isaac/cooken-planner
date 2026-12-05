@@ -66,6 +66,12 @@ describe("filtering the grouped ingredients", () => {
     expect(ids("burrito")).toContain("tortilla-flour-vista-hermosa");
   });
 
+  it("finds the homemade whole wheat pancakes as pancake or pancakes", () => {
+    expect(ids("pancake")[0]).toBe("pancakes-whole-wheat-homemade");
+    expect(ids("pancakes")[0]).toBe("pancakes-whole-wheat-homemade");
+    expect(ids("wheat")).toContain("pancakes-whole-wheat-homemade");
+  });
+
   it("forgives one typo in a longer word, and any word order", () => {
     expect(ids("brocoli")).toEqual(["broccoli-boiled"]);
     expect(ids("chiken")).toContain("chicken-breast-roasted");
