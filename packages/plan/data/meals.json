@@ -580,31 +580,11 @@
     "note": "whole wheat pancakes (2 c flour, 2 Tbsp sugar, 2 tsp baking powder, 1/2 tsp salt, 3 Tbsp avocado oil, 2 and 1/4 c water) with almond butter and unsweetened applesauce, with or without maple syrup",
     "items": [
       {
-        "ingredient": "whole-wheat-flour",
-        "grams": 50,
+        "ingredient": "pancakes-whole-wheat-homemade",
+        "grams": 150,
         "role": "grain",
-        "min": 20,
-        "max": 150
-      },
-      {
-        "ingredient": "sugar",
-        "grams": 2,
-        "role": "flavour",
-        "min": 1,
-        "max": 6
-      },
-      {
-        "ingredient": "baking-powder",
-        "grams": 2,
-        "role": "flavour",
-        "fixed": true
-      },
-      {
-        "ingredient": "avocado-oil",
-        "grams": 2,
-        "role": "fat",
-        "min": 1,
-        "max": 6
+        "min": 60,
+        "max": 400
       },
       {
         "ingredient": "vegan-protein-vanilla",
@@ -709,7 +689,7 @@
     "id": "pinto-beans-rice",
     "name": "Pinto beans and rice",
     "slot": "lunch",
-    "note": "beans (black or pinto) and rice; sautéed zucchini",
+    "note": "beans (black or pinto) and rice; saut\u00e9ed zucchini",
     "items": [
       {
         "ingredient": "pinto-beans-cooked",
@@ -1359,7 +1339,7 @@
     "id": "chicken-thighs",
     "name": "Chicken thighs",
     "slot": "lunch",
-    "note": "chicken thighs (no skins or bones); sautéed zucchini",
+    "note": "chicken thighs (no skins or bones); saut\u00e9ed zucchini",
     "items": [
       {
         "ingredient": "chicken-thigh-roasted",

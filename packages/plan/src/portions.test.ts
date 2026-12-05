@@ -175,8 +175,9 @@ describe("snapping a day to household portions", () => {
     const snapped = sweep(pairs.map(({ b, l }) => ({ day: pair(b, l), where: `${b} + ${l}` })));
     // 2026-11-30: 224 of 231 pairs snap; the other 7 keep their fitted grams.
     // 2026-12-01, seitan weighed (less dense, so bigger rows near the plate cap): 222;
-    // with 1/8 cup steps and oil in 1/2 tbsp: 229; rice at 1/4 to 1/3 of the beans: 229.
-    expect(snapped).toBeGreaterThanOrEqual(229);
+    // with 1/8 cup steps and oil in 1/2 tbsp: 229; rice at 1/4 to 1/3 of the beans: 229;
+    // 2026-12-05, the pancake breakfast of homemade pancakes instead of their batter: 230.
+    expect(snapped).toBeGreaterThanOrEqual(230);
   });
 
   it("snaps a meal eaten twice once, for both copies, when one closing row can make up for it", () => {

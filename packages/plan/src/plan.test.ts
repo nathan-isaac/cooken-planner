@@ -89,6 +89,21 @@ describe("generating a day", () => {
     }
   });
 
+  it("makes the pancake breakfast of finished pancakes in grams, not their batter (2026-12-05)", () => {
+    const items = meal("whole-wheat-pancakes").items.map((i) => i.ingredient);
+    expect(items).toContain("pancakes-whole-wheat-homemade");
+    for (const part of ["whole-wheat-flour", "sugar", "baking-powder", "avocado-oil"])
+      expect(items).not.toContain(part);
+    for (const l of lunches) {
+      const day = choose("lunch", l.id, choose("breakfast", "whole-wheat-pancakes", EMPTY_DAY));
+      const pancakes = at(day, "breakfast")!.items.find(
+        (p) => p.ingredient === "pancakes-whole-wheat-homemade",
+      );
+      expect(pancakes?.grams, l.id).toBeGreaterThanOrEqual(60);
+      expect(realistic(day).detail, l.id).toBe("ok");
+    }
+  });
+
   it("picking a meal fills the other slot when it is empty", () => {
     const day = choose("lunch", "haystacks", EMPTY_DAY);
     expect(at(day, "lunch")?.template).toBe("haystacks");

@@ -160,6 +160,11 @@ For now: a specific app to plan the user's meals from this data
   data/recipes.json; marked "est." until weighed. 187.4 kcal, P 5.0, C 27.1, F 6.7, fiber 3.5 per
   100 g. "Whole wheat pancakes (homemade)", grain, 50-400 g a row (150 typical), found as
   "pancake". Math: docs/recipes/pancakes.md.
+- 2026-12-05, the pancake breakfast uses the pancakes (user): the whole-wheat-pancakes template's
+  batter rows (flour 50 g, sugar 2, baking powder 2, avocado oil 2) became one row of the homemade
+  pancakes, 150 g (60-400; 50 g flour is about 150 g cooked), the toppings and sides as they were.
+  Sweep after: realistic 231 of 231 (was 231), on target 231 (231), snapped 230 (229); the fitted
+  pancake breakfast takes 117 g of pancakes (it was 27 g of flour, about 80 g of pancakes).
 
 ## Realistic meals (2026-11-30)
 
