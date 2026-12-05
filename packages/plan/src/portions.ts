@@ -29,9 +29,10 @@ import {
   capsOf,
   limitHolds,
   limitRange,
-  ratioLimits,
+  mealLimits,
+  otherSide,
   rowSpec,
-  type RatioLimit,
+  type MealLimit,
   type Role,
 } from "./realism.ts";
 import { TARGETS } from "./targets.ts";
@@ -201,7 +202,7 @@ function closeGrams(totals: Nutrients, r: Movable, band: Range): number {
 /** A ratio (rice to beans, data/realism.json) of a meal whose rows snap, and the meal's fitted grams. */
 interface Band {
   slot: Slot;
-  limit: RatioLimit;
+  limit: MealLimit;
   fitted: number[];
 }
 
@@ -210,7 +211,7 @@ function bandsOf(day: Day, rows: readonly Movable[], table: IngredientTable): Ba
   return owners(day)
     .filter((p) => slots.has(p.slot))
     .flatMap(({ meal }) =>
-      ratioLimits(meal.items, table).map((limit) => ({
+      mealLimits(meal.items, table).map((limit) => ({
         slot: meal.slot,
         limit,
         fitted: meal.items.map((p) => p.grams),
@@ -245,12 +246,8 @@ function bandRange(
   const r = order[k]!;
   let { min, max } = OPEN;
   for (const band of bands) {
-    const { part, of, base } = band.limit;
-    // A ratio's other side, or for a most in grams (2 scoops) the other rows it adds up.
-    const mates = base ? part.filter((i) => i !== r.index) : of;
-    const other = part.includes(r.index) ? mates : of.includes(r.index) ? part : undefined;
-    if (band.slot !== r.slot || !other || (!base && !other.length)) continue;
-    if (other.some((i) => later(band, order, k, i))) continue;
+    const other = band.slot === r.slot ? otherSide(band.limit, r.index) : undefined;
+    if (!other || other.some((i) => later(band, order, k, i))) continue;
     const range = limitRange(band.limit, gramsIn(band, order, grams), r.index);
     min = Math.max(min, range.min);
     max = Math.min(max, range.max);
@@ -399,8 +396,13 @@ function snapAround(
   keep: Keep,
   bands: readonly Band[],
 ): Day | undefined {
+  // A ratio's part side (rice) and the rows of a most in grams (powder) pick last, bounded by the rest.
   const isPart = (r: Movable) =>
-    bands.some((b) => b.slot === r.slot && b.limit.part.includes(r.index));
+    bands.some(
+      (b) =>
+        b.slot === r.slot &&
+        (b.limit.kind === "ratio" ? b.limit.part : b.limit.rows).includes(r.index),
+    );
   const free = rows.filter((r) => r !== close).sort((a, b) => kcalOf(b) - kcalOf(a));
   const both = new Map(free.map((r, i) => [r, i < DATA.snapRows]));
   const ordered = [...free.filter((r) => !isPart(r)), ...free.filter(isPart)];

@@ -45,8 +45,7 @@ describe("the meal list", () => {
 
   it("lets the fit reach every ratio over the whole range of its other side (rice to beans)", () => {
     for (const t of MEALS)
-      for (const { rule, part, of, base } of ratioLimits(t.items, TABLE)) {
-        if (base) continue; // protein powder's 2 scoops: a most in grams, not a ratio
+      for (const { rule, part, of } of ratioLimits(t.items, TABLE)) {
         const sum = (rows: number[], key: "min" | "max") =>
           rows.reduce((g, i) => g + (t.items[i]![key] ?? t.items[i]!.grams), 0);
         // Rice bounds cover the band at the fewest and the most beans; protein powder (a most,

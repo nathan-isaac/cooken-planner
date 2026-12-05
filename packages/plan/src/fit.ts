@@ -10,12 +10,14 @@ import {
   bandOf,
   limitHolds,
   limitRange,
-  ratioLimits,
+  limitRows,
+  mealLimits,
   roleOf,
   rowSpec,
   stiffnessOf,
   type MealCaps,
   type MealKind,
+  type MealLimit,
   type RatioLimit,
   type Role,
 } from "./realism.ts";
@@ -277,43 +279,55 @@ function move(d: Descent, i: number, by: number) {
   for (const k of d.touches[i]!) d.r[k] = d.r[k]! + d.rows[k]!.a[i]! * by;
 }
 
+/** A limit with each row index moved by `f` (a meal's rows into the day's, or back). */
+function shifted(limit: MealLimit, f: (i: number) => number): MealLimit {
+  return limit.kind === "ratio"
+    ? { ...limit, part: limit.part.map(f), of: limit.of.map(f) }
+    : { ...limit, rows: limit.rows.map(f) };
+}
+
 /**
- * The ratio limits (rice to beans, data/realism.json) of every meal as hard
- * constraints on the day's items, the rows brought into each band first: the
- * part side (rice) within its bounds, then the other (beans). A limit no row
- * can bring into its band (a locked meal) is left out.
+ * The limits of every meal (the ratios, rice to beans, and protein powder's 2
+ * scoops) as hard constraints on the day's items, the rows brought into each
+ * first: a ratio's part side (rice) within its bounds, then the other (beans);
+ * a most in grams by taking from its rows. A limit no row can bring into its
+ * band (a locked meal) is left out.
  */
 function hardLimits(
   meals: readonly FitMeal[],
   starts: readonly number[],
   x: number[],
   table: IngredientTable,
-): RatioLimit[] {
+): MealLimit[] {
   const items = meals.flatMap((m) => m.items);
-  const limits = meals.flatMap((m, j) => {
-    const shift = (rows: number[]) => rows.map((i) => i + starts[j]!);
-    return ratioLimits(m.items, table).map((l) => ({ ...l, part: shift(l.part), of: shift(l.of) }));
-  });
+  const limits = meals.flatMap((m, j) =>
+    mealLimits(m.items, table).map((l) => shifted(l, (i) => i + starts[j]!)),
+  );
+  const total = (rows: number[]) => rows.reduce((g, i) => g + x[i]!, 0);
+  /** Rows moved, each within its bounds, until their total is within lo-hi. */
+  const into = (rows: number[], lo: number, hi: number) => {
+    let left = clamp(total(rows), lo, hi) - total(rows);
+    for (const i of rows) {
+      const next = clamp(x[i]! + left, items[i]!.min, items[i]!.max);
+      left -= next - x[i]!;
+      x[i] = next;
+    }
+  };
   for (const l of limits) {
-    const into = (rows: number[], other: number[], lo: number, hi: number, add = 0) => {
-      const now = rows.reduce((g, i) => g + x[i]!, 0);
-      const base = add + other.reduce((g, i) => g + x[i]!, 0);
-      let left = clamp(now, lo * base, hi === Infinity ? Infinity : hi * base) - now;
-      for (const i of rows) {
-        const next = clamp(x[i]! + left, items[i]!.min, items[i]!.max);
-        left -= next - x[i]!;
-        x[i] = next;
-      }
-    };
+    if (l.kind === "grams") {
+      into(l.rows, -Infinity, l.max);
+      continue;
+    }
     const band = bandOf(l.rule);
-    into(l.part, l.of, band.lo, band.hi, l.base);
-    if (l.of.length) into(l.of, l.part, band.ofLo, band.ofHi);
+    into(l.part, band.lo * total(l.of), band.hi * total(l.of));
+    const p = total(l.part);
+    into(l.of, band.ofLo * p, band.ofHi === Infinity ? Infinity : band.ofHi * p);
   }
   return limits.filter((l) => limitHolds(l, x));
 }
 
 /** An item's bounds narrowed so every limit it is in still holds, never shutting out where it is. */
-function bounded(d: Descent, i: number, limits: readonly RatioLimit[]) {
+function bounded(d: Descent, i: number, limits: readonly MealLimit[]) {
   const item = d.items[i]!;
   const xi = d.x[i]!;
   let lo = item.min;
@@ -327,7 +341,7 @@ function bounded(d: Descent, i: number, limits: readonly RatioLimit[]) {
 }
 
 /** One coordinate step: the item to its best grams with the others held, within its bounds. */
-function step(d: Descent, i: number, limits: readonly RatioLimit[]) {
+function step(d: Descent, i: number, limits: readonly MealLimit[]) {
   const item = d.items[i]!;
   if (item.min === item.max) return;
   const xi = d.x[i]!;
@@ -347,7 +361,7 @@ function step(d: Descent, i: number, limits: readonly RatioLimit[]) {
 }
 
 /** The steps t (times each moving item's grams) that keep it in bounds and every limit held. */
-function stepRange(d: Descent, moving: readonly number[], limits: readonly RatioLimit[]) {
+function stepRange(d: Descent, moving: readonly number[], limits: readonly MealLimit[]) {
   let lo = -Infinity;
   let hi = Infinity;
   // a * t >= b, as a bound on t.
@@ -361,13 +375,17 @@ function stepRange(d: Descent, moving: readonly number[], limits: readonly Ratio
   }
   const sum = (rows: number[], only?: readonly number[]) =>
     rows.reduce((g, i) => (only && !only.includes(i) ? g : g + d.x[i]!), 0);
-  for (const { rule, part, of, base } of limits) {
+  for (const l of limits) {
+    if (l.kind === "grams") {
+      atLeast(-sum(l.rows, moving), sum(l.rows) - l.max);
+      continue;
+    }
+    const { rule, part, of } = l;
     const dp = sum(part, moving);
     const dO = sum(of, moving);
-    const o = base + sum(of);
     const { lo: min, hi: max } = bandOf(rule);
-    atLeast(dp - min * dO, min * o - sum(part));
-    atLeast(max * dO - dp, sum(part) - max * o);
+    atLeast(dp - min * dO, min * sum(of) - sum(part));
+    atLeast(max * dO - dp, sum(part) - max * sum(of));
   }
   return { lo: Math.min(lo, 0), hi: Math.max(hi, 0) };
 }
@@ -377,7 +395,7 @@ function stepRange(d: Descent, moving: readonly number[], limits: readonly Ratio
  * so their ratio stays), so the descent does not stall on the band's edge:
  * the best step along that line, within bounds and every limit.
  */
-function together(d: Descent, { moving, touched }: Hard, limits: readonly RatioLimit[]) {
+function together(d: Descent, { moving, touched }: Hard, limits: readonly MealLimit[]) {
   let slope = 0;
   let curve = 0;
   for (const i of moving) {
@@ -417,7 +435,7 @@ function rescale(d: Descent, j: number, from: number, to: number) {
  * side (beans) allows, else its largest moving other row. Rows that cannot
  * move keep their grams as they are (the walnuts split over copies: 14.5 g).
  */
-function roundedGrams(items: readonly FitItem[], x: readonly number[], limits: RatioLimit[]) {
+function roundedGrams(items: readonly FitItem[], x: readonly number[], limits: MealLimit[]) {
   const grams = items.map((item, i) => (item.min === item.max ? item.min : Math.round(x[i]!)));
   const largest = (rows: number[]) =>
     rows
@@ -425,7 +443,7 @@ function roundedGrams(items: readonly FitItem[], x: readonly number[], limits: R
       .sort((a, b) => grams[b]! - grams[a]!)
       .at(0);
   for (const l of limits)
-    for (const i of [largest(l.part), largest(l.of)]) {
+    for (const i of l.kind === "ratio" ? [largest(l.part), largest(l.of)] : [largest(l.rows)]) {
       if (i === undefined || limitHolds(l, grams)) continue;
       const { min, max } = limitRange(l, grams, i);
       const lo = Math.max(items[i]!.min, Math.ceil(min - 1e-9));
@@ -478,14 +496,13 @@ export function solve(
   const x = items.map((i) => clamp(i.shape, i.min, i.max));
   const limits = hardLimits(meals, starts, x, table);
   const touches = items.map((_, i) => rows.flatMap((row, k) => (row.a[i] ? [k] : [])));
-  const sides = (l: RatioLimit) => [...l.part, ...l.of];
-  const limitsOf = items.map((_, i) => limits.filter((l) => sides(l).includes(i)));
+  const limitsOf = items.map((_, i) => limits.filter((l) => limitRows(l).includes(i)));
   // Ratios also move as a whole (together), so they do not stall on their band's edge; a most
   // in grams (2 scoops) has no other side to stall against.
   const hard = limits
-    .filter((l) => !l.base)
+    .filter((l): l is RatioLimit => l.kind === "ratio")
     .map((limit): Hard => {
-      const moving = sides(limit).filter((i) => items[i]!.min < items[i]!.max);
+      const moving = limitRows(limit).filter((i) => items[i]!.min < items[i]!.max);
       return { limit, moving, touched: [...new Set(moving.flatMap((i) => touches[i]!))] };
     });
   const d: Descent = {
@@ -505,10 +522,9 @@ export function solve(
   }
   return meals.map((m, j) => {
     const at = starts[j]!;
-    const own = (rows: number[]) => rows.map((i) => i - at);
     const mine = limits
-      .filter((l) => owner[l.part[0]!] === j)
-      .map((l) => ({ ...l, part: own(l.part), of: own(l.of) }));
+      .filter((l) => owner[limitRows(l)[0]!] === j)
+      .map((l) => shifted(l, (i) => i - at));
     return roundedGrams(m.items, x.slice(at, ends[j]), mine);
   });
 }
