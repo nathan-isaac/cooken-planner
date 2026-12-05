@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import realism from "../data/realism.json";
-import { mealFromTemplate, MEALS, plausible, ratioLimits, TABLE, type Meal } from "./index.ts";
+import {
+  mealFromTemplate,
+  MEALS,
+  plausible,
+  ratioLimits,
+  ratioRange,
+  TABLE,
+  type Meal,
+} from "./index.ts";
 
 const template = (id: string) => MEALS.find((t) => t.id === id)!;
 const rules = (meal: Meal, dayKcal?: number) =>
@@ -37,7 +45,8 @@ describe("the meal list", () => {
 
   it("lets the fit reach every ratio over the whole range of its other side (rice to beans)", () => {
     for (const t of MEALS)
-      for (const { rule, part, of } of ratioLimits(t.items, TABLE)) {
+      for (const { rule, part, of, base } of ratioLimits(t.items, TABLE)) {
+        if (base) continue; // protein powder's 2 scoops: a most in grams, not a ratio
         const sum = (rows: number[], key: "min" | "max") =>
           rows.reduce((g, i) => g + (t.items[i]![key] ?? t.items[i]!.grams), 0);
         // Rice bounds cover the band at the fewest and the most beans; protein powder (a most,
@@ -139,6 +148,18 @@ describe("the realism gate", () => {
         for (const item of t.items)
           if (item.ingredient === powder)
             expect(item.max ?? item.grams, t.id).toBeLessThanOrEqual(70);
+    });
+
+    it("counts every powder row toward the 2 scoops: a row may take what the others leave", () => {
+      // 50 g in the yogurt and 15 g more is within 2 scoops; neither row is cut to half of them.
+      const rows = meal([
+        ["yogurt-whole-plain", 400],
+        [powder, 50],
+        [powder, 15],
+      ]).items;
+      expect(rules({ template: "adhoc:test", name: "test", items: rows })).not.toContain("powder");
+      expect(ratioRange(rows, 1, TABLE).max).toBe(55);
+      expect(ratioRange(rows, 2, TABLE).max).toBe(20);
     });
 
     it("never lets it be a bare row: it needs a shake's liquid or yogurt", () => {

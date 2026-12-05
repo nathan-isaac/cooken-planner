@@ -245,10 +245,12 @@ function bandRange(
   const r = order[k]!;
   let { min, max } = OPEN;
   for (const band of bands) {
-    const { part, of } = band.limit;
-    const other = part.includes(r.index) ? of : of.includes(r.index) ? part : [];
-    if (band.slot !== r.slot || !other.length || other.some((i) => later(band, order, k, i)))
-      continue;
+    const { part, of, base } = band.limit;
+    // A ratio's other side, or for a most in grams (2 scoops) the other rows it adds up.
+    const mates = base ? part.filter((i) => i !== r.index) : of;
+    const other = part.includes(r.index) ? mates : of.includes(r.index) ? part : undefined;
+    if (band.slot !== r.slot || !other || (!base && !other.length)) continue;
+    if (other.some((i) => later(band, order, k, i))) continue;
     const range = limitRange(band.limit, gramsIn(band, order, grams), r.index);
     min = Math.max(min, range.min);
     max = Math.min(max, range.max);

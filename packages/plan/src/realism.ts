@@ -79,6 +79,13 @@ export interface RatioRule {
   max: number;
 }
 
+/** A ratio's band in whole percent, "25-33%", or with no least "<most> 20%" ("at most", "over"). */
+export function bandText(rule: RatioRule, most: string): string {
+  const { lo, hi } = bandOf(rule);
+  const pc = (n: number) => Math.round(n * 100);
+  return lo > 0 ? `${pc(lo)}-${pc(hi)}%` : `${most} ${pc(hi)}%`;
+}
+
 /** A ratio's band as factors: `part` is lo-hi times `of`, and `of` ofLo-ofHi times `part`. */
 export function bandOf(rule: RatioRule): { lo: number; hi: number; ofLo: number; ofHi: number } {
   const lo = rule.min ?? 0;
@@ -117,10 +124,10 @@ export const RATIOS: readonly RatioRule[] = DATA.ratios;
 const sameFoods = (a: Foods, b: Foods) =>
   a.tag === b.tag && a.group === b.group && a.role === b.role;
 
-/** What protein powder may be mixed into: the other side of each of its ratios. */
-const CARRIERS: readonly Foods[] = RATIOS.filter((r) => sameFoods(r.part, POWDER.part)).map(
-  (r) => r.of,
-);
+/** What protein powder may be mixed into besides a shake's liquid: the other side of its other ratios (yogurt). */
+export const POWDER_CARRIERS: readonly Foods[] = RATIOS.filter(
+  (r) => sameFoods(r.part, POWDER.part) && !sameFoods(r.of, POWDER.shake),
+).map((r) => r.of);
 
 /** The most protein powder of this kind a meal may hold (2 scoops); none for any other food. */
 export function powderCap(ingredient: Ingredient): number | undefined {
@@ -277,41 +284,58 @@ export interface RatioLimit {
   rule: RatioRule;
   part: number[];
   of: number[];
+  /**
+   * Added to the `of` side's grams: 0 for a ratio; 1 for a most in grams on the
+   * `part` rows together (protein powder's 2 scoops: no `of` rows, `rule.max` the grams).
+   */
+  base: number;
 }
 
-/** The ratio rules (data/realism.json) a meal of these rows must keep: those with rows on both sides. */
+/**
+ * The limits a meal of these rows must keep: each ratio rule (data/realism.json)
+ * with rows on both sides, and its protein powder rows together at most 2 scoops
+ * (the smallest cap of any powder in it).
+ */
 export function ratioLimits(
   rows: readonly { ingredient: string }[],
   table: IngredientTable,
 ): RatioLimit[] {
-  return RATIOS.flatMap((rule) => {
-    const side = (foods: Foods) =>
-      rows.flatMap((r, i) => (isOf(foods, lookup(table, r.ingredient)) ? [i] : []));
+  const ings = rows.map((r) => lookup(table, r.ingredient));
+  const side = (foods: Foods) => ings.flatMap((ing, i) => (isOf(foods, ing) ? [i] : []));
+  const ratios = RATIOS.flatMap((rule) => {
     const part = side(rule.part);
     const of = side(rule.of);
-    return part.length && of.length ? [{ rule, part, of }] : [];
+    return part.length && of.length ? [{ rule, part, of, base: 0 }] : [];
   });
+  const powder = side(POWDER.part);
+  if (!powder.length) return ratios;
+  const cap = Math.min(...powder.map((i) => powderCap(ings[i]!)!));
+  const most = { part: POWDER.part, of: { label: `${POWDER.scoops} scoops` }, max: cap };
+  return [...ratios, { rule: most, part: powder, of: [], base: 1 }];
 }
 
 const sumOf = (rows: readonly number[], grams: readonly number[], skip?: number) =>
   rows.reduce((s, i) => (i === skip ? s : s + (grams[i] ?? 0)), 0);
 
 /** Whether a limit holds with the rows at `grams`. */
-export function limitHolds({ rule, part, of }: RatioLimit, grams: readonly number[]): boolean {
+export function limitHolds(
+  { rule, part, of, base }: RatioLimit,
+  grams: readonly number[],
+): boolean {
   const p = sumOf(part, grams);
-  const o = sumOf(of, grams);
+  const o = base + sumOf(of, grams);
   const { lo, hi } = bandOf(rule);
   return p >= lo * o - EPS && p <= hi * o + EPS;
 }
 
 /** The grams row `index` may take for one limit to hold, every other row at `grams`. */
 export function limitRange(
-  { rule, part, of }: RatioLimit,
+  { rule, part, of, base }: RatioLimit,
   grams: readonly number[],
   index: number,
 ): { min: number; max: number } {
   const p = sumOf(part, grams, index);
-  const o = sumOf(of, grams, index);
+  const o = base + sumOf(of, grams, index);
   const { lo, hi, ofLo, ofHi } = bandOf(rule);
   if (part.includes(index)) return { min: lo * o - p, max: hi * o - p };
   if (of.includes(index))
@@ -362,14 +386,13 @@ function rowProblems(meal: Meal, template: MealTemplate | undefined, table: Ingr
 
 function ratioProblems(meal: Meal, table: IngredientTable): Problem[] {
   const grams = meal.items.map((p) => p.grams);
+  // A most in grams (protein powder's 2 scoops) is told as such in powderProblems.
   return ratioLimits(meal.items, table).flatMap((limit): Problem[] => {
-    if (limitHolds(limit, grams)) return [];
+    if (limit.base || limitHolds(limit, grams)) return [];
     const { rule, part, of } = limit;
     const p = sumOf(part, grams);
     const o = sumOf(of, grams);
-    const { lo, hi } = bandOf(rule);
-    const band = lo > 0 ? `${Math.round(lo * 100)}-${pct(hi)}` : `over ${pct(hi)}`;
-    const detail = `${rule.part.label} ${g(p)} is ${pct(p / o)} of the ${rule.of.label} ${g(o)}, not ${band}`;
+    const detail = `${rule.part.label} ${g(p)} is ${pct(p / o)} of the ${rule.of.label} ${g(o)}, not ${bandText(rule, "over")}`;
     return [{ rule: "ratio", detail }];
   });
 }
@@ -391,10 +414,9 @@ function powderProblems(meal: Meal, table: IngredientTable): Problem[] {
       detail: `${label} ${g(grams)}, over ${POWDER.scoops} scoops (${g(cap)})`,
     });
   const { shake } = POWDER;
-  const others = CARRIERS.filter((c) => !sameFoods(c, shake));
   const wet = gramsOf(meal, shake, table);
-  const or = others.map((c) => c.label).join(" or ");
-  if (others.every((c) => gramsOf(meal, c, table) <= EPS) && wet < shake.min - EPS)
+  const or = POWDER_CARRIERS.map((c) => c.label).join(" or ");
+  if (POWDER_CARRIERS.every((c) => gramsOf(meal, c, table) <= EPS) && wet < shake.min - EPS)
     problems.push({
       rule: "carrier",
       detail:
@@ -409,8 +431,8 @@ function powderProblems(meal: Meal, table: IngredientTable): Problem[] {
 const gramsOf = (meal: Meal, foods: Foods, table: IngredientTable) =>
   meal.items.reduce((s, p) => (isOf(foods, lookup(table, p.ingredient)) ? s + p.grams : s), 0);
 
-/** A meal's liquid, by each food's usual role. */
-const LIQUID: Foods = { role: "liquid", label: "liquid" };
+/** A meal's liquid, by each food's usual role: what a shake is made of. */
+const LIQUID: Foods = POWDER.shake;
 
 function sizeProblems(meal: Meal, kind: MealKind, table: IngredientTable): Problem[] {
   const { maxGrams, liquid } = DATA.kinds[kind];

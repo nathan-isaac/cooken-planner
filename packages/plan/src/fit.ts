@@ -10,7 +10,6 @@ import {
   bandOf,
   limitHolds,
   limitRange,
-  powderCap,
   ratioLimits,
   roleOf,
   rowSpec,
@@ -141,17 +140,10 @@ export function fitItems(
   template: MealTemplate | undefined,
   table: IngredientTable,
 ): FitItem[] {
-  // Protein powder rows share one meal's 2 scoops: each may take an even part.
-  const caps = meal.items.map((p) => powderCap(lookup(table, p.ingredient)));
-  const powderRows = caps.filter((c) => c !== undefined).length;
-  return meal.items.map((p, i) => {
+  return meal.items.map((p) => {
     const { role, bounds } = rowSpec(p, template, table);
     if (!bounds) return kept(p);
-    const cap = caps[i];
-    const share = cap !== undefined && powderRows > 1 ? cap / powderRows : Infinity;
-    const max = Math.min(bounds.max, share);
-    const min = Math.min(bounds.min, max);
-    const shape = Math.min(bounds.grams, max);
+    const { grams: shape, min, max } = bounds;
     return { ingredient: p.ingredient, shape, min, max, stiffness: stiffnessOf(role, template) };
   });
 }
@@ -303,9 +295,9 @@ function hardLimits(
     return ratioLimits(m.items, table).map((l) => ({ ...l, part: shift(l.part), of: shift(l.of) }));
   });
   for (const l of limits) {
-    const into = (rows: number[], other: number[], lo: number, hi: number) => {
+    const into = (rows: number[], other: number[], lo: number, hi: number, add = 0) => {
       const now = rows.reduce((g, i) => g + x[i]!, 0);
-      const base = other.reduce((g, i) => g + x[i]!, 0);
+      const base = add + other.reduce((g, i) => g + x[i]!, 0);
       let left = clamp(now, lo * base, hi === Infinity ? Infinity : hi * base) - now;
       for (const i of rows) {
         const next = clamp(x[i]! + left, items[i]!.min, items[i]!.max);
@@ -314,8 +306,8 @@ function hardLimits(
       }
     };
     const band = bandOf(l.rule);
-    into(l.part, l.of, band.lo, band.hi);
-    into(l.of, l.part, band.ofLo, band.ofHi);
+    into(l.part, l.of, band.lo, band.hi, l.base);
+    if (l.of.length) into(l.of, l.part, band.ofLo, band.ofHi);
   }
   return limits.filter((l) => limitHolds(l, x));
 }
@@ -369,12 +361,13 @@ function stepRange(d: Descent, moving: readonly number[], limits: readonly Ratio
   }
   const sum = (rows: number[], only?: readonly number[]) =>
     rows.reduce((g, i) => (only && !only.includes(i) ? g : g + d.x[i]!), 0);
-  for (const { rule, part, of } of limits) {
+  for (const { rule, part, of, base } of limits) {
     const dp = sum(part, moving);
     const dO = sum(of, moving);
+    const o = base + sum(of);
     const { lo: min, hi: max } = bandOf(rule);
-    atLeast(dp - min * dO, min * sum(of) - sum(part));
-    atLeast(max * dO - dp, sum(part) - max * sum(of));
+    atLeast(dp - min * dO, min * o - sum(part));
+    atLeast(max * dO - dp, sum(part) - max * o);
   }
   return { lo: Math.min(lo, 0), hi: Math.max(hi, 0) };
 }
@@ -487,10 +480,14 @@ export function solve(
   const touches = items.map((_, i) => rows.flatMap((row, k) => (row.a[i] ? [k] : [])));
   const sides = (l: RatioLimit) => [...l.part, ...l.of];
   const limitsOf = items.map((_, i) => limits.filter((l) => sides(l).includes(i)));
-  const hard = limits.map((limit): Hard => {
-    const moving = sides(limit).filter((i) => items[i]!.min < items[i]!.max);
-    return { limit, moving, touched: [...new Set(moving.flatMap((i) => touches[i]!))] };
-  });
+  // Ratios also move as a whole (together), so they do not stall on their band's edge; a most
+  // in grams (2 scoops) has no other side to stall against.
+  const hard = limits
+    .filter((l) => !l.base)
+    .map((limit): Hard => {
+      const moving = sides(limit).filter((i) => items[i]!.min < items[i]!.max);
+      return { limit, moving, touched: [...new Set(moving.flatMap((i) => touches[i]!))] };
+    });
   const d: Descent = {
     items,
     owner,

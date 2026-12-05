@@ -179,7 +179,8 @@ For now: a specific app to plan the user's meals from this data
   29% protein, breakfast twice on target 203 (was 222), snapped 227 (was 230), lunch twice snapped
   198 (was 205). The gap fixed: a template row the powder was swapped into (the tofu row, 50-250 g)
   kept its own bounds, and with haystacks the re-fit took 74 g; every powder row is now capped at
-  2 scoops (rowSpec), and two powder rows in one meal share them in the fit, snap and fix. Sweeps
+  2 scoops (rowSpec), and a meal's powder rows together are one hard limit of at most 2 scoops
+  (a limit like the rice rule: the fit, snap, fix and swap keep it). Sweeps
   after: unchanged (231 realistic, 230 on target, 227 snapped, 203 and 198). The powder's ratios
   now sit in data/realism.json `ratios` with the rice rule (no `min`: only a most).
 - 2026-12-05, swap suggestions leave out a food the row's bounds would cut short of the row's
