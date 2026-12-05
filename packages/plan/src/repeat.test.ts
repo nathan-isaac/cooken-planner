@@ -110,8 +110,10 @@ describe("the same meal twice", () => {
     // 2026-11-30: 225 of 231 days with breakfast twice are on target (kcal range, +/-2 pts).
     // 2026-12-01: 220, as the user asked for a normal bowl of overnight oats (30-60 g oats,
     // at most 300 g soy milk); two such bowls in a day carry more carbs. Rice at 1/4 to 1/3
-    // of the beans and steamed broccoli: 222.
-    expect(linkedOn).toBeGreaterThanOrEqual(222);
+    // of the beans and steamed broccoli: 222. 2026-12-05, protein powder at most 2 scoops in a
+    // shake or yogurt: two pancake breakfasts (each at least 120 g pancakes, 240 g soy milk and
+    // 50 g tofu) leave too little of the day for protein; 20 of their 21 days miss it: 203.
+    expect(linkedOn).toBeGreaterThanOrEqual(203);
   });
 
   it("puts the walnuts in a meal eaten twice at half the 1/4 cup each", () => {

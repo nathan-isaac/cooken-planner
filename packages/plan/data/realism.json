@@ -28,6 +28,13 @@
     "flavour": { "match": "grams", "stiffness": 20 }
   },
   "setMealStiffness": 10,
+  "powder": {
+    "part": { "tag": "protein-powder", "label": "protein powder" },
+    "scoop": "serving",
+    "scoops": 2,
+    "liquid": { "min": 240, "per": 5, "label": "liquid" },
+    "yogurt": { "tag": "yogurt", "per": 4, "label": "yogurt" }
+  },
   "ratios": [
     {
       "part": { "tag": "rice", "label": "rice" },

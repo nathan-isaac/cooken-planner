@@ -24,7 +24,14 @@ export type IngredientGroup =
   | "other";
 
 /** What the weekly rules and the realism gate's ratios (data/realism.json) look for in a meal. */
-export type IngredientTag = "egg" | "chicken" | "fish" | "walnut" | "rice";
+export type IngredientTag =
+  | "egg"
+  | "chicken"
+  | "fish"
+  | "walnut"
+  | "rice"
+  | "protein-powder"
+  | "yogurt";
 
 export interface Ingredient {
   id: string;

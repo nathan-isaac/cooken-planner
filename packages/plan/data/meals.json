@@ -18,7 +18,7 @@
         "grams": 35,
         "role": "protein",
         "min": 14,
-        "max": 105
+        "max": 70
       },
       {
         "ingredient": "flaxseed",
@@ -437,7 +437,7 @@
         "ingredient": "soy-milk-unsweetened",
         "grams": 250,
         "role": "liquid",
-        "min": 200,
+        "min": 240,
         "max": 300
       },
       {
@@ -445,7 +445,7 @@
         "grams": 25,
         "role": "protein",
         "min": 10,
-        "max": 75
+        "max": 70
       },
       {
         "ingredient": "blueberries-frozen",
@@ -563,7 +563,7 @@
         "grams": 55,
         "role": "protein",
         "min": 20,
-        "max": 165
+        "max": 70
       },
       {
         "ingredient": "walnuts",
@@ -583,15 +583,29 @@
         "ingredient": "pancakes-whole-wheat-homemade",
         "grams": 150,
         "role": "grain",
-        "min": 60,
+        "min": 120,
         "max": 400
       },
       {
         "ingredient": "vegan-protein-vanilla",
-        "grams": 55,
+        "grams": 35,
         "role": "protein",
-        "min": 20,
-        "max": 165
+        "min": 14,
+        "max": 70
+      },
+      {
+        "ingredient": "soy-milk-unsweetened",
+        "grams": 300,
+        "role": "liquid",
+        "min": 240,
+        "max": 500
+      },
+      {
+        "ingredient": "tofu-firm",
+        "grams": 100,
+        "role": "protein",
+        "min": 50,
+        "max": 250
       },
       {
         "ingredient": "almond-butter",

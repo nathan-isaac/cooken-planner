@@ -40,7 +40,12 @@ describe("the meal list", () => {
       for (const { rule, part, of } of ratioLimits(t.items, TABLE)) {
         const sum = (rows: number[], key: "min" | "max") =>
           rows.reduce((g, i) => g + (t.items[i]![key] ?? t.items[i]!.grams), 0);
-        // Rice bounds cover the band at the fewest and the most beans.
+        // Rice bounds cover the band at the fewest and the most beans; protein powder (a most,
+        // no least) fits under its share of the fewest liquid or yogurt.
+        if (rule.min === 0) {
+          expect(sum(part, "min"), t.id).toBeLessThanOrEqual(rule.max * sum(of, "min"));
+          continue;
+        }
         expect(sum(part, "min"), t.id).toBeLessThanOrEqual(rule.min * sum(of, "min"));
         expect(sum(part, "max"), t.id).toBeGreaterThanOrEqual(rule.max * sum(of, "max"));
       }
@@ -104,6 +109,88 @@ describe("the realism gate", () => {
       rules({ ...salad, items: [...salad.items, { ingredient: "white-rice-cooked", grams }] });
     expect(rice(100)).toContain("ratio");
     expect(rice(45)).not.toContain("ratio");
+  });
+
+  describe("protein powder (2026-12-05)", () => {
+    const powder = "vegan-protein-vanilla";
+    // The label's serving is one scoop: 35 g, so 2 scoops are 70 g.
+    const scoop = TABLE.get(powder)!.units!.serving!;
+    const meal = (items: [string, number][]): Meal => ({
+      template: "adhoc:test",
+      name: "test",
+      items: items.map(([ingredient, grams]) => ({ ingredient, grams })),
+    });
+    const fruit: [string, number][] = [
+      ["banana", 100],
+      ["walnuts", 29],
+    ];
+
+    it("caps it at 2 scoops a meal, the label's 35 g each, in a shake or in yogurt", () => {
+      expect(scoop).toBe(35);
+      const shake = (g: number) =>
+        rules(meal([["soy-milk-unsweetened", 500], [powder, g], ...fruit]));
+      const bowl = (g: number) => rules(meal([["yogurt-whole-plain", 400], [powder, g], ...fruit]));
+      for (const check of [shake, bowl]) {
+        expect(check(70)).not.toContain("powder");
+        expect(check(71)).toContain("powder");
+      }
+      // Every meal on the list keeps its powder row within 2 scoops.
+      for (const t of MEALS)
+        for (const item of t.items)
+          if (item.ingredient === powder)
+            expect(item.max ?? item.grams, t.id).toBeLessThanOrEqual(70);
+    });
+
+    it("never lets it be a bare row: it needs a shake's liquid or yogurt", () => {
+      const pancakes: [string, number][] = [["pancakes-whole-wheat-homemade", 150], ...fruit];
+      expect(rules(meal([...pancakes, [powder, 35]]))).toContain("carrier");
+      expect(rules(meal([...pancakes, [powder, 35], ["soy-milk-unsweetened", 240]]))).not.toContain(
+        "carrier",
+      );
+      expect(rules(meal([...pancakes, [powder, 35], ["yogurt-whole-plain", 140]]))).not.toContain(
+        "carrier",
+      );
+      // A splash is no shake: under 240 g of liquid, with no yogurt.
+      expect(rules(meal([...pancakes, [powder, 20], ["soy-milk-unsweetened", 200]]))).toContain(
+        "carrier",
+      );
+    });
+
+    it("wants at least 5 g of liquid or 4 g of yogurt for each gram", () => {
+      const shake = (liquid: number, g: number) =>
+        rules(meal([["soy-milk-unsweetened", liquid], [powder, g], ...fruit]));
+      expect(shake(300, 60)).not.toContain("ratio");
+      expect(shake(300, 61)).toContain("ratio");
+      const bowl = (yogurt: number, g: number) =>
+        rules(meal([["yogurt-whole-plain", yogurt], [powder, g], ...fruit]));
+      expect(bowl(200, 50)).not.toContain("ratio");
+      expect(bowl(200, 51)).toContain("ratio");
+      const { problems } = plausible(
+        meal([
+          ["yogurt-whole-plain", 200],
+          [powder, 60],
+        ]),
+        MEALS,
+        TABLE,
+      );
+      expect(problems.find((p) => p.rule === "ratio")?.detail).toBe(
+        "protein powder 60 g is 30% of the yogurt 200 g, not over 25%",
+      );
+    });
+
+    it("fails the pancake breakfast the user got on 2026-12-05 (116 g of powder, 31 g of yogurt)", () => {
+      const got = meal([
+        ["pancakes-whole-wheat-homemade", 70],
+        [powder, 116],
+        ["almond-butter", 16],
+        ["flaxseed", 5],
+        ["applesauce-unsweetened", 31],
+        ["walnuts", 29],
+        ["blueberries-frozen", 58],
+        ["yogurt-whole-plain", 31],
+      ]);
+      expect(rules(got)).toEqual(expect.arrayContaining(["powder", "ratio"]));
+    });
   });
 
   it("checks a meal's share of the day's kcal only when given the day", () => {

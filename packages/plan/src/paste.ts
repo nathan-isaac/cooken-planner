@@ -42,6 +42,8 @@ import {
   neverScaled,
   countOf,
   wholeGrams,
+  POWDER,
+  powderCap,
   RATIOS,
   rangeOf,
   roleOf,
@@ -219,11 +221,24 @@ function rulesSection(table: IngredientTable) {
     "Each ingredient has a role; the planner keeps each row within its role's grams (or the food's own grams, listed with it):",
     ...roles,
     "Eggs come whole and walnuts are set by the planner.",
+    ...powderLines(table),
     ...RATIOS.map(
       (r) =>
-        `In a meal with both, ${r.part.label} weighs ${pct(r.min)}-${pct(r.max)}% of the ${r.of.label}${r.of.group ? ` (any ${r.of.group})` : ""} by cooked weight; the planner keeps it so.`,
+        `In a meal with both, ${r.part.label} weighs ${r.min > 0 ? `${pct(r.min)}-` : "at most "}${pct(r.max)}% of the ${r.of.label}${r.of.group ? ` (any ${r.of.group})` : ""} by cooked weight; the planner keeps it so.`,
     ),
   ];
+}
+
+/** How each protein powder is eaten: never bare, at most 2 scoops a meal (2026-12-05). */
+function powderLines(table: IngredientTable): string[] {
+  const { scoops, liquid, yogurt } = POWDER;
+  return eaten(table).flatMap((ing) => {
+    const cap = powderCap(ing);
+    if (cap === undefined) return [];
+    return [
+      `${ing.id} is mixed into something: a shake of at least ${liquid.min} g ${liquid.label} (${liquid.per} g for each gram of powder) or ${yogurt.label} (${yogurt.per} g for each gram); at most ${scoops} scoops (${cap} g) a meal.`,
+    ];
+  });
 }
 
 const unitsOf = (ing: Ingredient) =>

@@ -47,6 +47,8 @@ const LUNCH = [
   { ingredient: "broccoli-boiled", role: "veg", grams: 200 },
   { ingredient: "olive-oil-ev", role: "fat", grams: 10 },
   { ingredient: "soy-sauce", role: "flavour", grams: 15 },
+  // 2026-12-05: with protein powder capped at 2 scoops, tofu and beans alone leave the day short.
+  { ingredient: "seitan-homemade", role: "protein", grams: 150 },
 ];
 
 const answer = (over: Record<string, unknown> = {}, d = day, slot: Slot = "lunch") => ({
@@ -82,6 +84,34 @@ describe("the prompt for one meal", () => {
   it("states the user's rice rule: rice at 1/4 to 1/3 of the beans in a meal with both", () => {
     expect(buildPrompt(day, "lunch", templates, TABLE)).toContain(
       "In a meal with both, rice weighs 25-33% of the beans (any legume) by cooked weight",
+    );
+  });
+
+  it("states the powder rule: mixed into a shake or yogurt, at most 2 scoops (2026-12-05)", () => {
+    const prompt = buildPrompt(day, "lunch", templates, TABLE);
+    expect(prompt).toContain(
+      "vegan-protein-vanilla is mixed into something: a shake of at least 240 g liquid (5 g for each gram of powder) or yogurt (4 g for each gram); at most 2 scoops (70 g) a meal.",
+    );
+    expect(prompt).toContain(
+      "In a meal with both, protein powder weighs at most 20% of the liquid",
+    );
+    expect(prompt).toContain(
+      "In a meal with both, protein powder weighs at most 25% of the yogurt",
+    );
+  });
+
+  it("drops a pasted meal with bare protein powder", () => {
+    const bare = answer({
+      items: [
+        { ingredient: "pancakes-whole-wheat-homemade", role: "grain", grams: 150 },
+        { ingredient: "vegan-protein-vanilla", role: "protein", grams: 35 },
+        { ingredient: "blueberries-frozen", role: "fruit", grams: 100 },
+      ],
+    });
+    const result = paste(bare);
+    if (result.ok) throw new Error("a bare scoop of powder was accepted");
+    expect(result.errors.map((e) => e.detail)).toContainEqual(
+      expect.stringContaining("with nothing to mix it in (240 g liquid or yogurt)"),
     );
   });
 

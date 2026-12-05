@@ -11,6 +11,7 @@ import {
   newDay,
   setItems,
   setLocked,
+  swapInDay,
   swapMeal,
   TABLE,
   type Day,
@@ -56,18 +57,28 @@ describe("generating a day", () => {
   it(
     "balances any breakfast with any lunch from the list, nearly all of them realistic",
     () => {
+      // 2026-12-05, protein powder at most 2 scoops and mixed into a shake or yogurt: the
+      // pancake breakfast at its kcal cap and the garbanzos plate at its 1000 g cap cannot
+      // reach 30% protein, so the miss is reported (it took 104 g of dry powder before).
+      const misses: Record<string, string[]> = {
+        "whole-wheat-pancakes + garbanzos-rice": [
+          "macros: 29% / 33% / 38%",
+          "fiber-veg: 38 g fiber, 430 g vegetables",
+        ],
+      };
       let real = 0;
       for (const b of breakfasts)
         for (const l of lunches) {
           const day = choose("lunch", l.id, choose("breakfast", b.id, EMPTY_DAY));
-          expect(failing(day), `${b.id} + ${l.id}`).toEqual([]);
+          const where = `${b.id} + ${l.id}`;
+          expect(failing(day), where).toEqual(misses[where] ?? []);
           if (realistic(day).pass) real++;
         }
       // Sweep of all 231 pairs (2026-11-30): every one on target before and after the fit
       // learned per-meal scales and caps; realistic went from 57 to 226. 2026-12-01, seitan
       // weighed (2150 g a batch) and the plate cap at 1000 g: 229. Rice at 1/4 to 1/3 of
       // the beans, steamed broccoli, and the fit taking the first aim that leaves every meal
-      // realistic: 231. Never fewer.
+      // realistic: 231. Protein powder at most 2 scoops, in a shake or yogurt: 231. Never fewer.
       expect(real).toBeGreaterThanOrEqual(231);
     },
     SWEEP_TIMEOUT,
@@ -130,8 +141,11 @@ describe("locks", () => {
     // 2026-12-01, the rice rule (rice 1/4 to 1/3 of the beans): haystacks fitted around
     // scrambled eggs is 930 kcal at 41% carbs, its rice tied to its beans. Every overnight
     // oats bowl (at its floors and caps) still brings 25% carbs, so the day lands at 33%.
+    // 2026-12-05, protein powder at most 2 scoops and a fifth of its liquid: overnight oats lands
+    // at 29% protein, and the pancake breakfast (at least 120 g pancakes) at 28%.
     const misses: Record<string, string[]> = {
-      "overnight-oats around locked lunch": ["macros: 30% / 33% / 36%"],
+      "overnight-oats around locked lunch": ["macros: 29% / 34% / 38%"],
+      "whole-wheat-pancakes around locked lunch": ["macros: 28% / 34% / 38%"],
     };
     for (const [slot, other] of [
       ["lunch", "breakfast"],
@@ -192,6 +206,82 @@ describe("balancing", () => {
       0,
     );
     expect(failing(day)).toEqual([]);
+  });
+});
+
+describe("the pancake breakfast (2026-12-05)", () => {
+  const pancakes = meal("whole-wheat-pancakes");
+  const start = choose("lunch", "pinto-beans-rice", choose("breakfast", pancakes.id, EMPTY_DAY));
+  const grams = (day: Day, id: string) =>
+    at(day, "breakfast")!.items.find((p) => p.ingredient === id)?.grams ?? 0;
+
+  it("turns the user's breakfast of 116 g powder and half a pancake into a realistic one", () => {
+    // As the user got it: 70 g pancakes, 116 g dry powder and 31 g yogurt passed as realistic.
+    const got: [string, number][] = [
+      ["pancakes-whole-wheat-homemade", 70],
+      ["vegan-protein-vanilla", 116],
+      ["almond-butter", 16],
+      ["flaxseed", 5],
+      ["applesauce-unsweetened", 31],
+      ["walnuts", 29],
+      ["blueberries-frozen", 58],
+      ["yogurt-whole-plain", 31],
+    ];
+    const items = got.map(([ingredient, g]) => {
+      const row = pancakes.items.findIndex((t) => t.ingredient === ingredient);
+      return row < 0 ? { ingredient, grams: g } : { ingredient, grams: g, templateRow: row };
+    });
+    const user = setItems(start, "breakfast", items);
+    expect(realistic(user).pass).toBe(false);
+    const day = balanceDay(user, MEALS, TABLE);
+    expect(realistic(day).detail).toBe("ok");
+    expect(failing(day)).toEqual([]);
+    const powder = grams(day, "vegan-protein-vanilla");
+    expect(powder).toBeLessThanOrEqual(70);
+    expect(grams(day, "yogurt-whole-plain")).toBeGreaterThanOrEqual(4 * powder);
+    expect(grams(day, "pancakes-whole-wheat-homemade")).toBeGreaterThanOrEqual(120);
+  });
+
+  it("ships the protein as a shake on the side with tofu, at least one pancake, and every lunch keeps it realistic", () => {
+    const rows = pancakes.items.map((i) => i.ingredient);
+    expect(rows).toEqual(expect.arrayContaining(["soy-milk-unsweetened", "tofu-firm"]));
+    // One pancake is about 60-75 g (the 725 g batch makes 10-12 at 1/3 cup batter); 120 g is more.
+    expect(pancakes.items.find((i) => i.ingredient === "pancakes-whole-wheat-homemade")!.min).toBe(
+      120,
+    );
+    for (const l of lunches) {
+      const day = choose("lunch", l.id, choose("breakfast", pancakes.id, EMPTY_DAY));
+      expect(realistic(day).detail, l.id).toBe("ok");
+      const powder = grams(day, "vegan-protein-vanilla");
+      expect(powder, l.id).toBeLessThanOrEqual(70);
+      expect(grams(day, "soy-milk-unsweetened"), l.id).toBeGreaterThanOrEqual(
+        Math.max(240, 5 * powder),
+      );
+      expect(grams(day, "pancakes-whole-wheat-homemade"), l.id).toBeGreaterThanOrEqual(120);
+    }
+  });
+
+  it("moves the powder between the shake and yogurt by a swap, realistic both ways", () => {
+    const soy = at(start, "breakfast")!.items.findIndex(
+      (p) => p.ingredient === "soy-milk-unsweetened",
+    );
+    const yogurt = swapInDay(start, true, "breakfast", soy, "yogurt-whole-plain", MEALS, TABLE).day;
+    expect(realistic(yogurt).detail).toBe("ok");
+    expect(failing(yogurt)).toEqual([]);
+    expect(grams(yogurt, "yogurt-whole-plain")).toBeGreaterThanOrEqual(
+      4 * grams(yogurt, "vegan-protein-vanilla"),
+    );
+    const back = swapInDay(
+      yogurt,
+      true,
+      "breakfast",
+      soy,
+      "soy-milk-unsweetened",
+      MEALS,
+      TABLE,
+    ).day;
+    expect(realistic(back).detail).toBe("ok");
+    expect(grams(back, "soy-milk-unsweetened")).toBeGreaterThanOrEqual(240);
   });
 });
 

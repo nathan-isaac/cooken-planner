@@ -155,6 +155,26 @@ For now: a specific app to plan the user's meals from this data
   differs only in the beta-casein type and raw vs pasteurized barely changes macros, so it uses
   the same USDA row as "Whole milk 3.25%" (fd:1077), the same liquid role and 1 cup = 244 g.
   Found as "milk", "a2" or "raw". The user may send a farm label later to replace the values.
+- 2026-12-05, protein powder (user): the pancake breakfast came out as 70 g pancakes, 116 g dry
+  pea protein and 31 g yogurt, and "Realistic meals: ok" passed. Rule now: protein powder is never
+  a bare row. It is mixed into a shake (at least 240 g liquid and 5 g liquid per gram of powder)
+  or into yogurt (4 g yogurt per gram), and a meal holds at most 2 scoops (user: "for shakes and
+  for yogurt alike"; 2 x the label's 35 g serving = 70 g). Data: data/realism.json `powder`; the
+  ratios to liquid and yogurt join the rice rule as hard limits of the fit, snap, fix and swap;
+  the gate adds "powder" (over 2 scoops) and "carrier" (no yogurt and under 240 g liquid). A meal
+  with both a liquid and yogurt keeps both ratios. Yogurt got a range of 100-750 g a row.
+- 2026-12-05, the pancake breakfast (user): "The goal is to have at least one pancake. We could add
+  some tofu to breakfast if that helps." Pancakes at least 120 g (one pancake is about 60-75 g: the
+  725 g batch makes 10-12 at 1/3 cup batter; USDA's 6 in pancake is 77 g), the powder as a shake on
+  the side (soy milk 300 g, 240-500) and firm tofu (100 g, 50-250); swapping the soy milk for yogurt
+  stirs the powder into it. The day the user reported, balanced: pancakes 120 g, powder 57 g in
+  228 g yogurt, 985 kcal, protein 58 g; the day 1774 kcal, protein 135 g (30%), on target.
+- 2026-12-05, what the powder rule costs (sweeps): realistic pairs 231 of 231 (unchanged); on target
+  230 of 231 (pancakes + garbanzos misses 29% protein: the breakfast at its kcal cap, the plate at
+  its 1000 g cap; before, it took 104 g of powder); snapped 227 (was 230); breakfast twice on
+  target 203 (was 222: two pancake breakfasts leave too little of the day for protein, 20 of 21
+  miss it); lunch twice snapped 198 (was 205); overnight oats around the locked lunch now 29%
+  protein, the pancake breakfast there 28%.
 - 2026-12-05, swap suggestions leave out a food the row's bounds would cut short of the row's
   macro (found when adding A2 milk shifted a seeded swap test): in a re-fitted shake, halibut,
   chicken or seitan for the pea protein stopped at the row's 105 g cap, under half its protein,

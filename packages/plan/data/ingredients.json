@@ -73,6 +73,7 @@
     "id": "vegan-protein-vanilla",
     "name": "Vegan protein powder, vanilla (pea)",
     "group": "protein",
+    "tags": ["protein-powder"],
     "aliases": ["protein powder"],
     "per100g": {
       "kcal": 400,
@@ -878,6 +879,8 @@
     "id": "yogurt-whole-plain",
     "name": "Whole-milk plain yogurt",
     "group": "dairy",
+    "tags": ["yogurt"],
+    "range": { "min": 100, "max": 750, "grams": 245 },
     "usda": "fd:1116",
     "aliases": ["yoghurt"],
     "units": {

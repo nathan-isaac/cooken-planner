@@ -297,7 +297,7 @@ function hardLimits(
     const into = (rows: number[], other: number[], lo: number, hi: number) => {
       const now = rows.reduce((g, i) => g + x[i]!, 0);
       const base = other.reduce((g, i) => g + x[i]!, 0);
-      let left = clamp(now, lo * base, hi * base) - now;
+      let left = clamp(now, lo * base, hi === Infinity ? Infinity : hi * base) - now;
       for (const i of rows) {
         const next = clamp(x[i]! + left, items[i]!.min, items[i]!.max);
         left -= next - x[i]!;
@@ -305,7 +305,7 @@ function hardLimits(
       }
     };
     into(l.part, l.of, l.rule.min, l.rule.max);
-    into(l.of, l.part, 1 / l.rule.max, 1 / l.rule.min);
+    into(l.of, l.part, 1 / l.rule.max, l.rule.min > 0 ? 1 / l.rule.min : Infinity);
   }
   return limits.filter((l) => limitHolds(l, x));
 }

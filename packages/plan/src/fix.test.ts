@@ -184,7 +184,7 @@ describe("what to change", () => {
     // leave the band, so they stop at its edge instead of not being suggested at all.
     const shake = chooseMeal("breakfast", meal("protein-shake"), planned, MEALS, TABLE);
     const small = edit(shake, "breakfast", (items) =>
-      items.map((p) => ({ ...p, grams: Math.round(p.grams * 0.6) })),
+      items.map((p) => ({ ...p, grams: Math.round(p.grams * 0.7) })),
     );
     const day = lock(small, "breakfast");
     const rice = grams(day, "lunch", "brown-rice-cooked")!;
