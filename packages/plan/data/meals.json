@@ -689,7 +689,7 @@
     "id": "pinto-beans-rice",
     "name": "Pinto beans and rice",
     "slot": "lunch",
-    "note": "beans (black or pinto) and rice; saut\u00e9ed zucchini",
+    "note": "beans (black or pinto) and rice; sautéed zucchini",
     "items": [
       {
         "ingredient": "pinto-beans-cooked",
@@ -1339,7 +1339,7 @@
     "id": "chicken-thighs",
     "name": "Chicken thighs",
     "slot": "lunch",
-    "note": "chicken thighs (no skins or bones); saut\u00e9ed zucchini",
+    "note": "chicken thighs (no skins or bones); sautéed zucchini",
     "items": [
       {
         "ingredient": "chicken-thigh-roasted",

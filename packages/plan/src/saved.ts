@@ -169,13 +169,33 @@ function restoreDayMeal(
   return meal && ({ ...meal, slot: v.slot, locked: v.locked } satisfies OwnMeal);
 }
 
-function restoreRow(p: unknown, template: MealTemplate, table: IngredientTable): MealRow | null {
+function restoreRow(p: unknown, table: IngredientTable): MealRow | null {
   if (!isObject(p) || typeof p.ingredient !== "string" || !table.has(p.ingredient)) return null;
   if (!isGrams(p.grams)) return null;
   const row = p.templateRow;
   if (row === undefined) return { ingredient: p.ingredient, grams: p.grams };
-  if (!Number.isInteger(row) || !template.items[row as number]) return null;
+  if (!Number.isInteger(row) || (row as number) < 0) return null;
   return { ingredient: p.ingredient, grams: p.grams, templateRow: row as number };
+}
+
+/**
+ * Whether a saved meal's rows still point at the right rows of its template:
+ * each at a row the template has, no two at one, and a row whose food differs
+ * from its template row's (a swap keeps the row and its bounds) eats a food the
+ * template has nowhere else. Fails once the template's rows changed since the
+ * save (2026-12-05: the pancake breakfast's four batter rows became one).
+ */
+function tiedRight(items: readonly MealRow[], template: MealTemplate): boolean {
+  const rows = items.flatMap((p) => (p.templateRow === undefined ? [] : [p.templateRow]));
+  if (new Set(rows).size !== rows.length) return false;
+  return items.every((p) => {
+    if (p.templateRow === undefined) return true;
+    const own = template.items[p.templateRow];
+    if (!own) return false;
+    return (
+      own.ingredient === p.ingredient || !template.items.some((t) => t.ingredient === p.ingredient)
+    );
+  });
 }
 
 function restoreMeal(
@@ -186,20 +206,25 @@ function restoreMeal(
   if (!isObject(v) || typeof v.template !== "string" || typeof v.name !== "string") return null;
   const template = templates.find((t) => t.id === v.template);
   if (!template || !Array.isArray(v.items)) return null;
-  const items = v.items.map((p) => restoreRow(p, template, table));
+  const items = v.items.map((p) => restoreRow(p, table));
   if (items.some((p) => !p)) return null;
   const saved = { template: v.template, name: v.name, items: items as MealRow[] };
-  return saved.items.some((p) => p.templateRow !== undefined)
-    ? saved
-    : withTemplateRows(saved, template);
+  const tied = saved.items.some((p) => p.templateRow !== undefined);
+  return tied && tiedRight(saved.items, template) ? saved : withTemplateRows(saved, template);
 }
 
-/** Saves from before rows knew their template row: match them to it by ingredient. */
+/**
+ * Rows of a save from before rows knew their template row, or from before the
+ * template's rows changed: matched to it by ingredient; a row whose food the
+ * template lacks (a swapped-in or added food) is tied to none.
+ */
 function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
   const free = template.items.map((t, i) => ({ ingredient: t.ingredient, i }));
-  const items = meal.items.map((p) => {
-    const at = free.findIndex((t) => t.ingredient === p.ingredient);
-    return at < 0 ? p : { ...p, templateRow: free.splice(at, 1)[0]!.i };
+  const items = meal.items.map(({ ingredient, grams }): MealRow => {
+    const at = free.findIndex((t) => t.ingredient === ingredient);
+    return at < 0
+      ? { ingredient, grams }
+      : { ingredient, grams, templateRow: free.splice(at, 1)[0]!.i };
   });
   return { ...meal, items };
 }

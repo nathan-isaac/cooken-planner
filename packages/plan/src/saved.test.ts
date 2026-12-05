@@ -7,6 +7,7 @@ import {
   mealIn,
   MEALS,
   openSaved,
+  setItems,
   setLocked,
   TABLE,
   withTemplate,
@@ -108,6 +109,60 @@ describe("saving a day", () => {
   };
   const withBowl: Day = { ...withTemplate(generated, "extra", bowl), adhoc: [bowl] };
   const linked = linkMeal(generated, "extra", "breakfast");
+
+  it("keeps a swapped row on its template row (a swap keeps the row's bounds)", () => {
+    const pancakes = withTemplate(
+      generated,
+      "breakfast",
+      MEALS.find((t) => t.id === "whole-wheat-pancakes")!,
+    );
+    const items = mealIn(pancakes, "breakfast")!.items;
+    const blueberries = items.findIndex((p) => p.ingredient === "blueberries-frozen");
+    const swapped = setItems(
+      pancakes,
+      "breakfast",
+      items.map((p, i) => (i === blueberries ? { ...p, ingredient: "strawberries-frozen" } : p)),
+    );
+    expect(mealIn(swapped, "breakfast")!.items[blueberries]!.templateRow).toBeDefined();
+    const saved = { day: swapped, fitted: true, snapped: false };
+    expect(decode(json(encodeSaved(saved)))).toEqual(saved);
+  });
+
+  it("ties rows by food when the meal's template rows changed since the save (2026-12-05)", () => {
+    // The pancake breakfast as saved before its four batter rows became one row of pancakes.
+    const old = [
+      ["whole-wheat-flour", 27],
+      ["sugar", 2],
+      ["baking-powder", 2],
+      ["avocado-oil", 2],
+      ["vegan-protein-vanilla", 104],
+      ["almond-butter", 20],
+      ["flaxseed", 9],
+      ["applesauce-unsweetened", 18],
+      ["walnuts", 29],
+      ["blueberries-frozen", 78],
+    ] as const;
+    const template = MEALS.find((t) => t.id === "whole-wheat-pancakes")!;
+    const value = json(
+      encodeSaved({
+        day: withTemplate(generated, "breakfast", template),
+        fitted: true,
+        snapped: true,
+      }),
+    );
+    const breakfast = value.day.meals.find((m: { slot: string }) => m.slot === "breakfast");
+    breakfast.items = old.map(([ingredient, grams], templateRow) => ({
+      ingredient,
+      grams,
+      templateRow,
+    }));
+    const items = mealIn(decode(value)!.day, "breakfast")!.items;
+    expect(items.map((p) => [p.ingredient, p.grams])).toEqual(old);
+    for (const p of items) {
+      const at = template.items.findIndex((t) => t.ingredient === p.ingredient);
+      expect(p.templateRow, p.ingredient).toBe(at < 0 ? undefined : at);
+    }
+  });
 
   it("brings back every kind of day as it was", () => {
     for (const day of [EMPTY_DAY, generated, linked, withBowl, setLocked(linked, "extra", true)])

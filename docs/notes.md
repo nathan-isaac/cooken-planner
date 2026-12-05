@@ -165,6 +165,10 @@ For now: a specific app to plan the user's meals from this data
   pancakes, 150 g (60-400; 50 g flour is about 150 g cooked), the toppings and sides as they were.
   Sweep after: realistic 231 of 231 (was 231), on target 231 (231), snapped 230 (229); the fitted
   pancake breakfast takes 117 g of pancakes (it was 27 g of flour, about 80 g of pancakes).
+  The meal's note keeps the user's list as written (1/2 tsp salt); the recipe uses 1 tsp, from the
+  2026-12-05 message (docs/raw/2026-12-05-pancake-recipe.md). A day saved before a meal's template
+  rows changed reads back with its rows tied to the template by food (a food the template no
+  longer has is tied to none), instead of failing to open.
 
 ## Realistic meals (2026-11-30)
 
