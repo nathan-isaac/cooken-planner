@@ -90,7 +90,7 @@ describe("the prompt for one meal", () => {
   it("states the powder rule: mixed into a shake or yogurt, at most 2 scoops (2026-12-05)", () => {
     const prompt = buildPrompt(day, "lunch", templates, TABLE);
     expect(prompt).toContain(
-      "vegan-protein-vanilla is mixed into something: a shake of at least 240 g liquid (5 g for each gram of powder) or yogurt (4 g for each gram); at most 2 scoops (70 g) a meal.",
+      "vegan-protein-vanilla is mixed into something: a shake of at least 240 g liquid or yogurt, as the ratios below say; at most 2 scoops (70 g) a meal.",
     );
     expect(prompt).toContain(
       "In a meal with both, protein powder weighs at most 20% of the liquid",

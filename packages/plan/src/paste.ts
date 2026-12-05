@@ -42,9 +42,11 @@ import {
   neverScaled,
   countOf,
   wholeGrams,
+  bandOf,
   POWDER,
   powderCap,
   RATIOS,
+  type RatioRule,
   rangeOf,
   roleOf,
   roleRange,
@@ -193,7 +195,6 @@ function mealSection(
 
 function rulesSection(table: IngredientTable) {
   const { kcal, macros, macroTolerance, fiberMin, vegetablesMin, maxEggsPerMeal } = TARGETS;
-  const pct = (n: number) => Math.round(n * 100);
   const kinds = KINDS.map((k) => {
     const c = kindCaps(k, 1);
     const wet = c.liquid
@@ -224,19 +225,30 @@ function rulesSection(table: IngredientTable) {
     ...powderLines(table),
     ...RATIOS.map(
       (r) =>
-        `In a meal with both, ${r.part.label} weighs ${r.min > 0 ? `${pct(r.min)}-` : "at most "}${pct(r.max)}% of the ${r.of.label}${r.of.group ? ` (any ${r.of.group})` : ""} by cooked weight; the planner keeps it so.`,
+        `In a meal with both, ${r.part.label} weighs ${ratioBand(r)}% of the ${r.of.label}${r.of.group ? ` (any ${r.of.group})` : ""} by cooked weight; the planner keeps it so.`,
     ),
   ];
 }
 
+/** A share in whole percent. */
+const pct = (n: number) => Math.round(n * 100);
+
+/** A ratio's band in percent: "25-33", or "at most 20" with no least. */
+function ratioBand(rule: RatioRule): string {
+  const { lo, hi } = bandOf(rule);
+  return lo > 0 ? `${pct(lo)}-${pct(hi)}` : `at most ${pct(hi)}`;
+}
+
 /** How each protein powder is eaten: never bare, at most 2 scoops a meal (2026-12-05). */
 function powderLines(table: IngredientTable): string[] {
-  const { scoops, liquid, yogurt } = POWDER;
+  const { scoops, shake } = POWDER;
+  const carriers = RATIOS.filter((r) => r.part.tag === POWDER.part.tag && r.of.role !== shake.role);
+  const or = carriers.map((r) => ` or ${r.of.label}`).join("");
   return eaten(table).flatMap((ing) => {
     const cap = powderCap(ing);
     if (cap === undefined) return [];
     return [
-      `${ing.id} is mixed into something: a shake of at least ${liquid.min} g ${liquid.label} (${liquid.per} g for each gram of powder) or ${yogurt.label} (${yogurt.per} g for each gram); at most ${scoops} scoops (${cap} g) a meal.`,
+      `${ing.id} is mixed into something: a shake of at least ${shake.min} g ${shake.label}${or}, as the ratios below say; at most ${scoops} scoops (${cap} g) a meal.`,
     ];
   });
 }

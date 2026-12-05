@@ -42,7 +42,7 @@ describe("the meal list", () => {
           rows.reduce((g, i) => g + (t.items[i]![key] ?? t.items[i]!.grams), 0);
         // Rice bounds cover the band at the fewest and the most beans; protein powder (a most,
         // no least) fits under its share of the fewest liquid or yogurt.
-        if (rule.min === 0) {
+        if (rule.min === undefined) {
           expect(sum(part, "min"), t.id).toBeLessThanOrEqual(rule.max * sum(of, "min"));
           continue;
         }

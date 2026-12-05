@@ -11,6 +11,7 @@ import {
   newDay,
   setItems,
   setLocked,
+  snapDay,
   swapInDay,
   swapMeal,
   TABLE,
@@ -258,6 +259,38 @@ describe("the pancake breakfast (2026-12-05)", () => {
         Math.max(240, 5 * powder),
       );
       expect(grams(day, "pancakes-whole-wheat-homemade"), l.id).toBeGreaterThanOrEqual(120);
+    }
+  });
+
+  it("keeps powder swapped into another template row at 2 scoops (review t1796508584112)", () => {
+    // Swap the powder out, then the tofu row (50-250 g) to powder: with haystacks the re-fit
+    // took 74 g, held only by the soy milk's 1/5 (372 g), past 2 scoops (70 g).
+    const day0 = choose("lunch", "haystacks", choose("breakfast", pancakes.id, EMPTY_DAY));
+    const items = at(day0, "breakfast")!.items;
+    const powderRow = items.findIndex((p) => p.ingredient === "vegan-protein-vanilla");
+    const tofu = items.findIndex((p) => p.ingredient === "tofu-firm");
+    const out = swapInDay(day0, true, "breakfast", powderRow, "seitan-homemade", MEALS, TABLE).day;
+    const day = swapInDay(out, true, "breakfast", tofu, "vegan-protein-vanilla", MEALS, TABLE).day;
+    expect(at(day, "breakfast")!.items[tofu]!.ingredient).toBe("vegan-protein-vanilla");
+    expect(grams(day, "vegan-protein-vanilla")).toBeLessThanOrEqual(70);
+    expect(realistic(day).detail).toBe("ok");
+  });
+
+  it("keeps two powder rows of one meal at 2 scoops together through a re-fit and snapping", () => {
+    const bowl = choose("lunch", "pinto-beans-rice", choose("breakfast", "yogurt-bowl", EMPTY_DAY));
+    const added = setItems(bowl, "breakfast", [
+      ...at(bowl, "breakfast")!.items,
+      { ingredient: "vegan-protein-vanilla", grams: 60 },
+    ]);
+    const total = (day: Day) =>
+      at(day, "breakfast")!
+        .items.filter((p) => p.ingredient === "vegan-protein-vanilla")
+        .reduce((g, p) => g + p.grams, 0);
+    expect(total(added)).toBeGreaterThan(70);
+    const fitted = balanceDay(added, MEALS, TABLE);
+    for (const day of [fitted, snapDay(fitted, MEALS, TABLE).day]) {
+      expect(total(day)).toBeLessThanOrEqual(70);
+      expect(evaluateDay(day, MEALS, TABLE).meals.breakfast!.realism.problems).toEqual([]);
     }
   });
 

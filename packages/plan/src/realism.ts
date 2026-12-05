@@ -70,13 +70,19 @@ export interface Foods {
 
 /**
  * In a meal with both, the grams of `part` are `min` to `max` times the grams
- * of `of` (rice to beans); a `min` of 0 is only a most (protein powder to its liquid).
+ * of `of` (rice to beans); with no `min`, only a most (protein powder to its liquid).
  */
 export interface RatioRule {
   part: Foods;
   of: Foods;
-  min: number;
+  min?: number;
   max: number;
+}
+
+/** A ratio's band as factors: `part` is lo-hi times `of`, and `of` ofLo-ofHi times `part`. */
+export function bandOf(rule: RatioRule): { lo: number; hi: number; ofLo: number; ofHi: number } {
+  const lo = rule.min ?? 0;
+  return { lo, hi: rule.max, ofLo: 1 / rule.max, ofHi: lo > 0 ? 1 / lo : Infinity };
 }
 
 const DATA = realismJson as {
@@ -91,32 +97,30 @@ const DATA = realismJson as {
 };
 
 /**
- * Protein powder is mixed into something (2026-12-05): a shake of at least
- * `liquid.min` g with `liquid.per` g of liquid for each gram, or yogurt with
- * `yogurt.per` g for each gram; at most `scoops` of its `scoop` unit a meal.
+ * Protein powder is mixed into something (2026-12-05): one of the foods its
+ * ratios name (a shake's liquid, yogurt), a shake of at least `shake.min` g;
+ * at most `scoops` of its `scoop` unit a meal.
  */
 export interface PowderRule {
   part: Foods;
   scoop: string;
   scoops: number;
-  liquid: { min: number; per: number; label: string };
-  yogurt: { tag: IngredientTag; per: number; label: string };
+  shake: Foods & { min: number };
 }
 
 /** The protein powder rule as data/realism.json gives it. */
 export const POWDER: PowderRule = DATA.powder;
-const LIQUID: Foods = { role: "liquid", label: POWDER.liquid.label };
-const YOGURT: Foods = { tag: POWDER.yogurt.tag, label: POWDER.yogurt.label };
 
-/**
- * Ratios a meal with foods on both sides keeps: data/realism.json's (rice to
- * beans), then protein powder at most a fifth of its liquid and a quarter of its yogurt.
- */
-export const RATIOS: readonly RatioRule[] = [
-  ...DATA.ratios,
-  { part: POWDER.part, of: LIQUID, min: 0, max: 1 / POWDER.liquid.per },
-  { part: POWDER.part, of: YOGURT, min: 0, max: 1 / POWDER.yogurt.per },
-];
+/** Ratios a meal with foods on both sides keeps (rice to beans, protein powder to its liquid or yogurt). */
+export const RATIOS: readonly RatioRule[] = DATA.ratios;
+
+const sameFoods = (a: Foods, b: Foods) =>
+  a.tag === b.tag && a.group === b.group && a.role === b.role;
+
+/** What protein powder may be mixed into: the other side of each of its ratios. */
+const CARRIERS: readonly Foods[] = RATIOS.filter((r) => sameFoods(r.part, POWDER.part)).map(
+  (r) => r.of,
+);
 
 /** The most protein powder of this kind a meal may hold (2 scoops); none for any other food. */
 export function powderCap(ingredient: Ingredient): number | undefined {
@@ -166,20 +170,23 @@ export function kindOfRows(rows: readonly { role: Role; grams: number }[]): Meal
 /** The grams a row of this role may take when it is not a template's own row; none: it keeps its grams. */
 export const roleRange = (role: Role): Bounds | undefined => DATA.roles[role].added;
 
+/** Bounds no higher than 2 scoops for protein powder; as they are for any other food. */
+function capped(bounds: Bounds | undefined, ingredient: Ingredient): Bounds | undefined {
+  const cap = powderCap(ingredient);
+  if (!bounds || cap === undefined) return bounds;
+  return {
+    min: Math.min(bounds.min, cap),
+    max: Math.min(bounds.max, cap),
+    grams: Math.min(bounds.grams, cap),
+  };
+}
+
 /**
  * The grams a row of this food in this role may take when it is not a
  * template's own row; protein powder never over 2 scoops.
  */
-export function rangeOf(ingredient: Ingredient, role: Role): Bounds | undefined {
-  const range = ingredient.range ?? roleRange(role);
-  const cap = powderCap(ingredient);
-  if (!range || cap === undefined) return range;
-  return {
-    min: Math.min(range.min, cap),
-    max: Math.min(range.max, cap),
-    grams: Math.min(range.grams, cap),
-  };
-}
+export const rangeOf = (ingredient: Ingredient, role: Role): Bounds | undefined =>
+  capped(ingredient.range ?? roleRange(role), ingredient);
 
 /** How hard a re-fit holds a row of this role to its dish: flex rows only flex in a flexible meal. */
 export const stiffnessOf = (role: Role, template: MealTemplate | undefined): number =>
@@ -252,7 +259,7 @@ export function rowSpec(
   if (neverScaled(ing)) return { role, match };
   if (role !== t?.role) return { role, match, bounds: rangeOf(ing, role) };
   if (t.fixed || t.min === undefined || t.max === undefined) return { role, match };
-  return { role, match, bounds: { min: t.min, max: t.max, grams: t.grams } };
+  return { role, match, bounds: capped({ min: t.min, max: t.max, grams: t.grams }, ing) };
 }
 
 const EPS = 1e-6;
@@ -293,7 +300,8 @@ const sumOf = (rows: readonly number[], grams: readonly number[], skip?: number)
 export function limitHolds({ rule, part, of }: RatioLimit, grams: readonly number[]): boolean {
   const p = sumOf(part, grams);
   const o = sumOf(of, grams);
-  return p >= rule.min * o - EPS && p <= rule.max * o + EPS;
+  const { lo, hi } = bandOf(rule);
+  return p >= lo * o - EPS && p <= hi * o + EPS;
 }
 
 /** The grams row `index` may take for one limit to hold, every other row at `grams`. */
@@ -304,9 +312,10 @@ export function limitRange(
 ): { min: number; max: number } {
   const p = sumOf(part, grams, index);
   const o = sumOf(of, grams, index);
-  if (part.includes(index)) return { min: rule.min * o - p, max: rule.max * o - p };
+  const { lo, hi, ofLo, ofHi } = bandOf(rule);
+  if (part.includes(index)) return { min: lo * o - p, max: hi * o - p };
   if (of.includes(index))
-    return { min: p / rule.max - o, max: rule.min > 0 ? p / rule.min - o : Infinity };
+    return { min: ofLo * p - o, max: ofHi === Infinity ? Infinity : ofHi * p - o };
   return { min: -Infinity, max: Infinity };
 }
 
@@ -358,8 +367,8 @@ function ratioProblems(meal: Meal, table: IngredientTable): Problem[] {
     const { rule, part, of } = limit;
     const p = sumOf(part, grams);
     const o = sumOf(of, grams);
-    const band =
-      rule.min > 0 ? `${Math.round(rule.min * 100)}-${pct(rule.max)}` : `over ${pct(rule.max)}`;
+    const { lo, hi } = bandOf(rule);
+    const band = lo > 0 ? `${Math.round(lo * 100)}-${pct(hi)}` : `over ${pct(hi)}`;
     const detail = `${rule.part.label} ${g(p)} is ${pct(p / o)} of the ${rule.of.label} ${g(o)}, not ${band}`;
     return [{ rule: "ratio", detail }];
   });
@@ -370,31 +379,38 @@ function ratioProblems(meal: Meal, table: IngredientTable): Problem[] {
  * less liquid than a shake (the ratios to each carrier are ratio rules).
  */
 function powderProblems(meal: Meal, table: IngredientTable): Problem[] {
-  const rows = meal.items.map((p) => ({ ...p, ing: lookup(table, p.ingredient) }));
-  const powder = rows.filter((r) => isOf(POWDER.part, r.ing));
-  const grams = powder.reduce((s, r) => s + r.grams, 0);
+  const grams = gramsOf(meal, POWDER.part, table);
   if (grams <= EPS) return [];
   const problems: Problem[] = [];
-  const cap = Math.min(...powder.map((r) => powderCap(r.ing)!));
-  const label = POWDER.part.label;
+  const caps = meal.items.map((p) => powderCap(lookup(table, p.ingredient)) ?? Infinity);
+  const cap = Math.min(...caps);
+  const { label } = POWDER.part;
   if (grams > cap + EPS)
     problems.push({
       rule: "powder",
       detail: `${label} ${g(grams)}, over ${POWDER.scoops} scoops (${g(cap)})`,
     });
-  const of = (foods: Foods) =>
-    rows.filter((r) => isOf(foods, r.ing)).reduce((s, r) => s + r.grams, 0);
-  const wet = of(LIQUID);
-  if (of(YOGURT) <= EPS && wet < POWDER.liquid.min - EPS)
+  const { shake } = POWDER;
+  const others = CARRIERS.filter((c) => !sameFoods(c, shake));
+  const wet = gramsOf(meal, shake, table);
+  const or = others.map((c) => c.label).join(" or ");
+  if (others.every((c) => gramsOf(meal, c, table) <= EPS) && wet < shake.min - EPS)
     problems.push({
       rule: "carrier",
       detail:
         wet > EPS
-          ? `${label} ${g(grams)} in ${g(wet)} ${POWDER.liquid.label}, needs ${POWDER.liquid.min} g or ${POWDER.yogurt.label}`
-          : `${label} ${g(grams)} with nothing to mix it in (${POWDER.liquid.min} g ${POWDER.liquid.label} or ${POWDER.yogurt.label})`,
+          ? `${label} ${g(grams)} in ${g(wet)} ${shake.label}, needs ${shake.min} g or ${or}`
+          : `${label} ${g(grams)} with nothing to mix it in (${shake.min} g ${shake.label} or ${or})`,
     });
   return problems;
 }
+
+/** The grams of a meal's rows of these foods. */
+const gramsOf = (meal: Meal, foods: Foods, table: IngredientTable) =>
+  meal.items.reduce((s, p) => (isOf(foods, lookup(table, p.ingredient)) ? s + p.grams : s), 0);
+
+/** A meal's liquid, by each food's usual role. */
+const LIQUID: Foods = { role: "liquid", label: "liquid" };
 
 function sizeProblems(meal: Meal, kind: MealKind, table: IngredientTable): Problem[] {
   const { maxGrams, liquid } = DATA.kinds[kind];
@@ -403,9 +419,7 @@ function sizeProblems(meal: Meal, kind: MealKind, table: IngredientTable): Probl
   if (total > maxGrams + EPS)
     problems.push({ rule: "size", detail: `${g(total)} in all, over ${maxGrams} g for a ${kind}` });
   if (!liquid) return problems;
-  const wet = meal.items
-    .filter((p) => roleOf(lookup(table, p.ingredient)) === "liquid")
-    .reduce((s, p) => s + p.grams, 0);
+  const wet = gramsOf(meal, LIQUID, table);
   if (wet < liquid.min - EPS || wet < liquid.share * total - EPS)
     problems.push({
       rule: "liquid",

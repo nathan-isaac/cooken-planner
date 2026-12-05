@@ -7,8 +7,10 @@ import {
   type Portion,
 } from "./nutrition.ts";
 import {
+  bandOf,
   limitHolds,
   limitRange,
+  powderCap,
   ratioLimits,
   roleOf,
   rowSpec,
@@ -139,10 +141,17 @@ export function fitItems(
   template: MealTemplate | undefined,
   table: IngredientTable,
 ): FitItem[] {
-  return meal.items.map((p) => {
+  // Protein powder rows share one meal's 2 scoops: each may take an even part.
+  const caps = meal.items.map((p) => powderCap(lookup(table, p.ingredient)));
+  const powderRows = caps.filter((c) => c !== undefined).length;
+  return meal.items.map((p, i) => {
     const { role, bounds } = rowSpec(p, template, table);
     if (!bounds) return kept(p);
-    const { grams: shape, min, max } = bounds;
+    const cap = caps[i];
+    const share = cap !== undefined && powderRows > 1 ? cap / powderRows : Infinity;
+    const max = Math.min(bounds.max, share);
+    const min = Math.min(bounds.min, max);
+    const shape = Math.min(bounds.grams, max);
     return { ingredient: p.ingredient, shape, min, max, stiffness: stiffnessOf(role, template) };
   });
 }
@@ -304,8 +313,9 @@ function hardLimits(
         x[i] = next;
       }
     };
-    into(l.part, l.of, l.rule.min, l.rule.max);
-    into(l.of, l.part, 1 / l.rule.max, l.rule.min > 0 ? 1 / l.rule.min : Infinity);
+    const band = bandOf(l.rule);
+    into(l.part, l.of, band.lo, band.hi);
+    into(l.of, l.part, band.ofLo, band.ofHi);
   }
   return limits.filter((l) => limitHolds(l, x));
 }
@@ -362,8 +372,9 @@ function stepRange(d: Descent, moving: readonly number[], limits: readonly Ratio
   for (const { rule, part, of } of limits) {
     const dp = sum(part, moving);
     const dO = sum(of, moving);
-    atLeast(dp - rule.min * dO, rule.min * sum(of) - sum(part));
-    atLeast(rule.max * dO - dp, sum(part) - rule.max * sum(of));
+    const { lo: min, hi: max } = bandOf(rule);
+    atLeast(dp - min * dO, min * sum(of) - sum(part));
+    atLeast(max * dO - dp, sum(part) - max * sum(of));
   }
   return { lo: Math.min(lo, 0), hi: Math.max(hi, 0) };
 }
