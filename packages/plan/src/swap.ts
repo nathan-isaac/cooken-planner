@@ -25,6 +25,8 @@ export interface SwapMatch {
   grams: number;
   /** kcal of the new amount minus kcal of the old row. */
   kcalChange: number;
+  /** Its upper bound (the row's, or its own count) stopped it short of the amount that does the job. */
+  short: boolean;
 }
 
 /** Below this share of its kcal, a macro is a trace and matching on it would mean absurd amounts. */
@@ -76,7 +78,8 @@ function withinRatios(
  * the row's main macro within its own role's bounds. Within those bounds, as
  * close as it gets to keeping the meal's ratios (rice at 1/4 to 1/3 of the
  * beans). Never 0 g, and a food that comes whole (eggs, tortillas) in whole pieces
- * within its own count.
+ * within its own count. `short` when that upper bound held it under the amount
+ * that does the job (halibut for a shake's protein powder, at the row's cap).
  */
 export function matchSwap(
   meal: Meal,
@@ -93,11 +96,13 @@ export function matchSwap(
   const raw = sameJob && match === "grams" ? from.grams : sameMacro(from, to, table);
   const lo = Math.max(1, bounds?.min ?? 1);
   const count = countOf(to);
+  const top = count ? count.max * count.per : (bounds?.max ?? Infinity);
   const grams = count
     ? wholeGrams(count, raw)
-    : clamp(withinRatios(meal, index, to, raw, table), lo, bounds?.max ?? Infinity);
+    : clamp(withinRatios(meal, index, to, raw, table), lo, top);
   const oldKcal = (lookup(table, from.ingredient).per100g.kcal * from.grams) / 100;
-  return { ingredient: to, grams, kcalChange: (to.per100g.kcal * grams) / 100 - oldKcal };
+  const kcalChange = (to.per100g.kcal * grams) / 100 - oldKcal;
+  return { ingredient: to, grams, kcalChange, short: raw > top + 0.5 };
 }
 
 /** How far a match's amount is from the row's, as a ratio either way (1 = same grams). */
@@ -106,10 +111,10 @@ const amountGap = (m: SwapMatch, from: Portion) =>
 
 /**
  * Ingredients that can do the row's job (its role), matched. Never one already
- * in the meal, an egg or the walnuts, one the row's bounds would cut short of
- * the row's macro (halibut for a shake's protein powder, held at the row's cap),
- * or one that would break a realism rule the meal passes now. Same kind of food first (other grains for quinoa), then
- * the amount closest to the row's.
+ * in the meal, an egg or the walnuts, one its bounds stop short of the job
+ * (SwapMatch.short), or one that would break a realism rule the meal passes
+ * now. Same kind of food first (other grains for quinoa), then the amount
+ * closest to the row's.
  */
 export function swapSuggestions(
   meal: Meal,
@@ -130,19 +135,10 @@ export function swapSuggestions(
       (p) => passing.has(p.rule),
     );
   const kind = (m: SwapMatch) => (m.ingredient.group === old.group ? 0 : 1);
-  /** Matching the row's macro would take more than the row's bounds allow. */
-  const cutShort = (m: SwapMatch) => {
-    const { match, bounds } = rowSpec({ ...from, ingredient: m.ingredient.id }, template, table);
-    return (
-      match === "macro" &&
-      bounds !== undefined &&
-      sameMacro(from, m.ingredient, table) > bounds.max + 0.5
-    );
-  };
   return [...table.values()]
     .filter((i) => !here.has(i.id) && !i.recipeOnly && !neverScaled(i) && roleOf(i) === role)
     .map((i) => matchSwap(meal, index, i, templates, table))
-    .filter((m) => !cutShort(m))
+    .filter((m) => !m.short)
     .filter(keeps)
     .sort(
       (a, b) =>
