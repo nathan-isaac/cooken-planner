@@ -44,7 +44,7 @@ export function loadDay(): Loaded {
 export function saveDay(saved: SavedDay): void {
   if (!writable) return;
   try {
-    localStorage.setItem(KEY, JSON.stringify(encodeSaved(saved)));
+    localStorage.setItem(KEY, JSON.stringify(encodeSaved(saved, MEALS)));
   } catch {
     // Storage can be unavailable (private mode); the plan still works for this session.
   }

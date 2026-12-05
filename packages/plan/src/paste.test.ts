@@ -173,7 +173,7 @@ describe("reading a pasted answer", () => {
     if (!again.ok) throw new Error(JSON.stringify(again.errors));
     expect(again.day.adhoc.map((t) => t.name)).toEqual(["Tofu bowl"]);
     const saved = { day: again.day, fitted: true, snapped: again.snapped };
-    const stored = { current: JSON.stringify(encodeSaved(saved)), previous: null };
+    const stored = { current: JSON.stringify(encodeSaved(saved, templates)), previous: null };
     expect(openSaved(stored, templates, TABLE).saved).toEqual(saved);
   });
 
@@ -212,7 +212,7 @@ describe("reading a pasted answer", () => {
     expect(result.template.kind).toBe("soup");
     expect(paste(answer())).toMatchObject({ template: { kind: "plate" } });
     const saved = { day: result.day, fitted: true, snapped: result.snapped };
-    const stored = { current: JSON.stringify(encodeSaved(saved)), previous: null };
+    const stored = { current: JSON.stringify(encodeSaved(saved, templates)), previous: null };
     expect(openSaved(stored, templates, TABLE).saved).toEqual(saved);
   });
 

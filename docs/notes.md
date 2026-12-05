@@ -168,7 +168,9 @@ For now: a specific app to plan the user's meals from this data
   The meal's note keeps the user's list as written (1/2 tsp salt); the recipe uses 1 tsp, from the
   2026-12-05 message (docs/raw/2026-12-05-pancake-recipe.md). A day saved before a meal's template
   rows changed reads back with its rows tied to the template by food (a food the template no
-  longer has is tied to none), instead of failing to open.
+  longer has is tied to none), instead of failing to open. Saves now keep each meal's template
+  rows (its foods in order) to tell a changed template from a swapped row; saves without them
+  are judged by their rows.
 
 ## Realistic meals (2026-11-30)
 

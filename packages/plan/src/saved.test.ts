@@ -110,23 +110,50 @@ describe("saving a day", () => {
   const withBowl: Day = { ...withTemplate(generated, "extra", bowl), adhoc: [bowl] };
   const linked = linkMeal(generated, "extra", "breakfast");
 
-  it("keeps a swapped row on its template row (a swap keeps the row's bounds)", () => {
-    const pancakes = withTemplate(
-      generated,
-      "breakfast",
-      MEALS.find((t) => t.id === "whole-wheat-pancakes")!,
-    );
+  const pancakeTemplate = MEALS.find((t) => t.id === "whole-wheat-pancakes")!;
+  const pancakes = withTemplate(generated, "breakfast", pancakeTemplate);
+
+  it("keeps a swapped row on its template row, even swapped to a food the meal has (a swap keeps the row's bounds)", () => {
     const items = mealIn(pancakes, "breakfast")!.items;
-    const blueberries = items.findIndex((p) => p.ingredient === "blueberries-frozen");
+    const row = (id: string) => items.findIndex((p) => p.ingredient === id);
+    const to = { "blueberries-frozen": "walnuts", "applesauce-unsweetened": "strawberries-frozen" };
     const swapped = setItems(
       pancakes,
       "breakfast",
-      items.map((p, i) => (i === blueberries ? { ...p, ingredient: "strawberries-frozen" } : p)),
+      items.map((p) => {
+        const food = to[p.ingredient as keyof typeof to];
+        return food ? { ...p, ingredient: food } : p;
+      }),
     );
-    expect(mealIn(swapped, "breakfast")!.items[blueberries]!.templateRow).toBeDefined();
+    const after = mealIn(swapped, "breakfast")!.items;
+    expect(after[row("blueberries-frozen")]).toMatchObject({
+      ingredient: "walnuts",
+      templateRow: row("blueberries-frozen"),
+    });
     const saved = { day: swapped, fitted: true, snapped: false };
-    expect(decode(json(encodeSaved(saved)))).toEqual(saved);
+    expect(decode(json(encodeSaved(saved, MEALS)))).toEqual(saved);
   });
+
+  /** A save of the pancake breakfast with these rows, its template's rows as given (none: not said). */
+  function savedPancakes(rows: readonly (readonly [string, number])[], templateRows?: string[]) {
+    const value = json(encodeSaved({ day: pancakes, fitted: true, snapped: true }, MEALS));
+    const breakfast = value.day.meals.find((m: { slot: string }) => m.slot === "breakfast");
+    breakfast.items = rows.map(([ingredient, grams], templateRow) => ({
+      ingredient,
+      grams,
+      templateRow,
+    }));
+    if (templateRows) breakfast.rows = templateRows;
+    else delete breakfast.rows;
+    return mealIn(decode(value)!.day, "breakfast")!.items;
+  }
+  /** Each row tied to its food's row in the template, or to none when the template lacks it. */
+  const tiedByFood = (items: { ingredient: string; templateRow?: number }[]) => {
+    for (const p of items) {
+      const at = pancakeTemplate.items.findIndex((t) => t.ingredient === p.ingredient);
+      expect(p.templateRow, p.ingredient).toBe(at < 0 ? undefined : at);
+    }
+  };
 
   it("ties rows by food when the meal's template rows changed since the save (2026-12-05)", () => {
     // The pancake breakfast as saved before its four batter rows became one row of pancakes.
@@ -142,26 +169,24 @@ describe("saving a day", () => {
       ["walnuts", 29],
       ["blueberries-frozen", 78],
     ] as const;
-    const template = MEALS.find((t) => t.id === "whole-wheat-pancakes")!;
-    const value = json(
-      encodeSaved({
-        day: withTemplate(generated, "breakfast", template),
-        fitted: true,
-        snapped: true,
-      }),
-    );
-    const breakfast = value.day.meals.find((m: { slot: string }) => m.slot === "breakfast");
-    breakfast.items = old.map(([ingredient, grams], templateRow) => ({
-      ingredient,
-      grams,
-      templateRow,
-    }));
-    const items = mealIn(decode(value)!.day, "breakfast")!.items;
-    expect(items.map((p) => [p.ingredient, p.grams])).toEqual(old);
-    for (const p of items) {
-      const at = template.items.findIndex((t) => t.ingredient === p.ingredient);
-      expect(p.templateRow, p.ingredient).toBe(at < 0 ? undefined : at);
+    // Saved before saves named their template's rows, and after.
+    for (const templateRows of [undefined, old.map(([id]) => id)]) {
+      const items = savedPancakes(old, templateRows);
+      expect(items.map((p) => [p.ingredient, p.grams])).toEqual(old);
+      tiedByFood(items);
     }
+  });
+
+  it("ties rows by food when one template row changed in place since the save", () => {
+    // Saved when the template's first row was flour, every other row as now.
+    const current = pancakeTemplate.items.map((t) => [t.ingredient, t.grams] as const);
+    const rows = [["whole-wheat-flour", 50] as const, ...current.slice(1)];
+    const items = savedPancakes(
+      rows,
+      rows.map(([id]) => id),
+    );
+    expect(items[0]).toEqual({ ingredient: "whole-wheat-flour", grams: 50 });
+    tiedByFood(items);
   });
 
   it("brings back every kind of day as it was", () => {
@@ -171,15 +196,19 @@ describe("saving a day", () => {
         [true, false],
         [false, false],
       ] as const)
-        expect(decode(encodeSaved({ day, fitted, snapped }))).toEqual({ day, fitted, snapped });
+        expect(decode(encodeSaved({ day, fitted, snapped }, MEALS))).toEqual({
+          day,
+          fitted,
+          snapped,
+        });
   });
 
   it("drops a day whose copies have no meal to copy, or with a slot twice", () => {
-    const encoded = json(encodeSaved({ day: linked, fitted: true, snapped: true }));
+    const encoded = json(encodeSaved({ day: linked, fitted: true, snapped: true }, MEALS));
     const orphan = json(encoded);
     orphan.day.meals = orphan.day.meals.filter((m: { slot: string }) => m.slot !== "breakfast");
     const chained = json(
-      encodeSaved({ day: linkMeal(linked, "lunch", "extra"), fitted: true, snapped: true }),
+      encodeSaved({ day: linkMeal(linked, "lunch", "extra"), fitted: true, snapped: true }, MEALS),
     );
     chained.day.meals[1] = { slot: "lunch", link: "extra" };
     const twice = json(encoded);
@@ -190,7 +219,7 @@ describe("saving a day", () => {
   });
 
   it("drops a day with a made-up meal that does not check out", () => {
-    const encoded = json(encodeSaved({ day: withBowl, fitted: true, snapped: true }));
+    const encoded = json(encodeSaved({ day: withBowl, fitted: true, snapped: true }, MEALS));
     const unprefixed = json(encoded);
     unprefixed.day.adhoc[0].id = "bowl";
     const unknownFood = json(encoded);
@@ -222,13 +251,16 @@ describe("saving a day", () => {
 
   it("drops a save from a version it does not know", () => {
     expect(
-      decode({ ...json(encodeSaved({ day: generated, fitted: true, snapped: true })), v: 3 }),
+      decode({
+        ...json(encodeSaved({ day: generated, fitted: true, snapped: true }, MEALS)),
+        v: 3,
+      }),
     ).toBeNull();
   });
 });
 
 describe("opening the planner", () => {
-  const current = json(encodeSaved({ day: generated, fitted: true, snapped: true }));
+  const current = json(encodeSaved({ day: generated, fitted: true, snapped: true }, MEALS));
   const old = v1();
   const broken = json(current);
   broken.day.meals[0].template = "gone";

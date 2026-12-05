@@ -30,12 +30,16 @@ export interface SavedDay {
   snapped: boolean;
 }
 
-/** How a day is stored (version 2): the day as it is. */
+/**
+ * How a day is stored (version 2): the day as it is, each meal with the foods
+ * of its template's rows in order when saved (`rows`), so a meal whose template
+ * rows changed since is told apart from one with a row swapped.
+ */
 interface SavedV2 {
   v: 2;
   fitted: boolean;
   snapped: boolean;
-  day: Day;
+  day: { meals: (DayMeal & { rows?: string[] })[]; adhoc: readonly MealTemplate[] };
 }
 
 /** Version 1: breakfast and lunch by name, locks beside them. */
@@ -50,11 +54,19 @@ const isMainSlot = (v: unknown): v is MainSlot => MAIN_SLOTS.includes(v as MainS
 const isGrams = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 /** A value ready for JSON.stringify. */
-export function encodeSaved(saved: SavedDay): unknown {
+export function encodeSaved(saved: SavedDay, templates: readonly MealTemplate[]): unknown {
   const { day, fitted, snapped } = saved;
-  const value: SavedV2 = { v: 2, fitted, snapped, day };
+  const known = templatesOf(day, templates);
+  const meals = day.meals.map((m) => {
+    const template = isLinked(m) ? undefined : known.find((t) => t.id === m.template);
+    return template ? { ...m, rows: rowsOf(template) } : m;
+  });
+  const value: SavedV2 = { v: 2, fitted, snapped, day: { ...day, meals } };
   return value;
 }
+
+/** The foods of a template's rows, in order. */
+const rowsOf = (template: MealTemplate) => template.items.map((t) => t.ingredient);
 
 /** What the browser keeps: this version's save and the one from before v2, each null when absent. */
 export interface Stored {
@@ -179,11 +191,11 @@ function restoreRow(p: unknown, table: IngredientTable): MealRow | null {
 }
 
 /**
- * Whether a saved meal's rows still point at the right rows of its template:
- * each at a row the template has, no two at one, and a row whose food differs
- * from its template row's (a swap keeps the row and its bounds) eats a food the
- * template has nowhere else. Fails once the template's rows changed since the
- * save (2026-12-05: the pancake breakfast's four batter rows became one).
+ * For a save that does not say what its template's rows were: whether its rows
+ * still point at the right ones. Each at a row the template has, no two at
+ * one, and a row whose food differs from its template row's (a swap keeps the
+ * row and its bounds) eats a food the template has nowhere else. Fails for the
+ * pancake breakfast saved before 2026-12-05, when its four batter rows became one.
  */
 function tiedRight(items: readonly MealRow[], template: MealTemplate): boolean {
   const rows = items.flatMap((p) => (p.templateRow === undefined ? [] : [p.templateRow]));
@@ -209,14 +221,21 @@ function restoreMeal(
   const items = v.items.map((p) => restoreRow(p, table));
   if (items.some((p) => !p)) return null;
   const saved = { template: v.template, name: v.name, items: items as MealRow[] };
-  const tied = saved.items.some((p) => p.templateRow !== undefined);
-  return tied && tiedRight(saved.items, template) ? saved : withTemplateRows(saved, template);
+  const rows = v.rows;
+  const unchanged = Array.isArray(rows)
+    ? rows.length === template.items.length && rowsOf(template).every((id, i) => rows[i] === id)
+    : saved.items.some((p) => p.templateRow !== undefined) && tiedRight(saved.items, template);
+  if (!unchanged) return withTemplateRows(saved, template);
+  return saved.items.every((p) => p.templateRow === undefined || template.items[p.templateRow])
+    ? saved
+    : null;
 }
 
 /**
  * Rows of a save from before rows knew their template row, or from before the
  * template's rows changed: matched to it by ingredient; a row whose food the
- * template lacks (a swapped-in or added food) is tied to none.
+ * template lacks (a swapped-in or added food) is tied to none, so it takes the
+ * bounds of an added row.
  */
 function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
   const free = template.items.map((t, i) => ({ ingredient: t.ingredient, i }));
