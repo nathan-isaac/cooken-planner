@@ -106,8 +106,9 @@ const amountGap = (m: SwapMatch, from: Portion) =>
 
 /**
  * Ingredients that can do the row's job (its role), matched. Never one already
- * in the meal, an egg or the walnuts, or one that would break a realism rule
- * the meal passes now. Same kind of food first (other grains for quinoa), then
+ * in the meal, an egg or the walnuts, one the row's bounds would cut short of
+ * the row's macro (halibut for a shake's protein powder, held at the row's cap),
+ * or one that would break a realism rule the meal passes now. Same kind of food first (other grains for quinoa), then
  * the amount closest to the row's.
  */
 export function swapSuggestions(
@@ -129,9 +130,19 @@ export function swapSuggestions(
       (p) => passing.has(p.rule),
     );
   const kind = (m: SwapMatch) => (m.ingredient.group === old.group ? 0 : 1);
+  /** Matching the row's macro would take more than the row's bounds allow. */
+  const cutShort = (m: SwapMatch) => {
+    const { match, bounds } = rowSpec({ ...from, ingredient: m.ingredient.id }, template, table);
+    return (
+      match === "macro" &&
+      bounds !== undefined &&
+      sameMacro(from, m.ingredient, table) > bounds.max + 0.5
+    );
+  };
   return [...table.values()]
     .filter((i) => !here.has(i.id) && !i.recipeOnly && !neverScaled(i) && roleOf(i) === role)
     .map((i) => matchSwap(meal, index, i, templates, table))
+    .filter((m) => !cutShort(m))
     .filter(keeps)
     .sort(
       (a, b) =>

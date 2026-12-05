@@ -146,6 +146,22 @@ describe("swap suggestions", () => {
     }
   });
 
+  it("leave out what the row's limits would cut short of its job (fish for a shake's protein powder)", () => {
+    // 2026-12-05: in a planned shake, halibut, chicken or seitan for the pea protein stopped at
+    // the row's cap, under half its protein, and the re-fitted shake could no longer be realistic.
+    const shake = chooseMeal("breakfast", template("protein-shake"), EMPTY_DAY, MEALS, TABLE);
+    const berries = mealIn(shake, "breakfast")!.items.findIndex(
+      (p) => p.ingredient === "blueberries-frozen",
+    );
+    const day = swapInDay(shake, true, "breakfast", berries, "dates-deglet-noor", MEALS, TABLE).day;
+    const meal = mealIn(day, "breakfast")!;
+    const index = meal.items.findIndex((p) => p.ingredient === "vegan-protein-vanilla");
+    const protein = (id: string, grams: number) => (per(id).protein * grams) / 100;
+    const own = protein("vegan-protein-vanilla", meal.items[index]!.grams);
+    for (const s of swapSuggestions(meal, index, MEALS, TABLE))
+      expect(protein(s.ingredient.id, s.grams), s.ingredient.id).toBeGreaterThanOrEqual(own * 0.98);
+  });
+
   it("never offer a part of the user's recipes that is not eaten as it is", () => {
     const parts = ["vital-wheat-gluten", "chicken-style-seasoning", "water"];
     for (const t of MEALS) {

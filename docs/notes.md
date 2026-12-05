@@ -151,6 +151,15 @@ For now: a specific app to plan the user's meals from this data
   went. The user said "say 1-6"; the stepper stops at 3 (150 g) because of the standing rule of
   at most 3 eggs a meal (open question: raise both to 6?). A pasted egg row rounds to whole eggs,
   over 3 is an error.
+- 2026-12-05, new ingredient (user): "Raw A2 milk (whole)". An equivalence, not its own values: A2
+  differs only in the beta-casein type and raw vs pasteurized barely changes macros, so it uses
+  the same USDA row as "Whole milk 3.25%" (fd:1077), the same liquid role and 1 cup = 244 g.
+  Found as "milk", "a2" or "raw". The user may send a farm label later to replace the values.
+- 2026-12-05, swap suggestions leave out a food the row's bounds would cut short of the row's
+  macro (found when adding A2 milk shifted a seeded swap test): in a re-fitted shake, halibut,
+  chicken or seitan for the pea protein stopped at the row's 105 g cap, under half its protein,
+  and the re-fitted day could then not be both on target and realistic. Such foods can still be
+  picked from the full list.
 - 2026-12-05, new homemade recipe (user): whole wheat pancakes, one batch 2 cups whole wheat flour,
   2 tbsp sugar, 2 tsp baking powder, 1 tsp salt, 3 tbsp oil, 2 1/4 cups water. "Grams per pancake
   vary", so they are logged in grams of the finished product (the user cuts a pancake to match).

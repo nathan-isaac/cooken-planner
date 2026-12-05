@@ -72,6 +72,20 @@ describe("filtering the grouped ingredients", () => {
     expect(ids("wheat")).toContain("pancakes-whole-wheat-homemade");
   });
 
+  it("finds raw A2 milk as milk, a2 or raw, with whole milk's USDA values (2026-12-05)", () => {
+    for (const q of ["milk", "a2", "A2", "raw"]) expect(ids(q), q).toContain("milk-a2-raw-whole");
+    const a2 = TABLE.get("milk-a2-raw-whole")!;
+    const whole = TABLE.get("milk-whole")!;
+    expect(a2.per100g).toEqual(whole.per100g);
+    expect(a2.source).toEqual(whole.source);
+    expect([a2.group, a2.role, a2.units, a2.range]).toEqual([
+      whole.group,
+      whole.role,
+      whole.units,
+      whole.range,
+    ]);
+  });
+
   it("forgives one typo in a longer word, and any word order", () => {
     expect(ids("brocoli")).toEqual(["broccoli-boiled"]);
     expect(ids("chiken")).toContain("chicken-breast-roasted");

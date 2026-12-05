@@ -819,6 +819,17 @@
     }
   },
   {
+    "id": "milk-a2-raw-whole",
+    "name": "Raw A2 milk (whole)",
+    "group": "dairy",
+    "role": "liquid",
+    "usda": "fd:1077",
+    "aliases": ["a2 milk", "raw milk"],
+    "units": {
+      "cup": 244
+    }
+  },
+  {
     "id": "whey-liquid",
     "name": "Whey, liquid (from raw milk)",
     "group": "dairy",
