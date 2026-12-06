@@ -182,6 +182,11 @@ describe("reading a pasted answer", () => {
     expect(kinds(wrap(500))).toEqual(["grams"]);
   });
 
+  it("asks the AI for at most 3 eggs a meal (the user may pick up to 6 by hand)", () => {
+    const prompt = buildPrompt(day, "lunch", templates, TABLE);
+    expect(prompt).toContain("whole eggs only, 1-3 a meal");
+  });
+
   it("counts eggs whole: grams round to whole eggs of 50 g, more than 3 is an error", () => {
     const eggs = (grams: number) =>
       answer({ items: [...LUNCH, { ingredient: "egg", role: "protein", grams }] });

@@ -9,7 +9,7 @@ import {
   ratioRange,
   roleOf,
   rowSpec,
-  wholeGrams,
+  plannedGrams,
 } from "./realism.ts";
 import {
   ATWATER,
@@ -78,7 +78,7 @@ function withinRatios(
  * the row's main macro within its own role's bounds. Within those bounds, as
  * close as it gets to keeping the meal's ratios (rice at 1/4 to 1/3 of the
  * beans). Never 0 g, and a food that comes whole (eggs, tortillas) in whole pieces
- * within its own count. `short` when that upper bound held it under the amount
+ * the planner would pick (at most 3 eggs). `short` when that upper bound held it under the amount
  * that does the job (halibut for a shake's protein powder, at the row's cap).
  */
 export function matchSwap(
@@ -96,9 +96,9 @@ export function matchSwap(
   const raw = sameJob && match === "grams" ? from.grams : sameMacro(from, to, table);
   const lo = Math.max(1, bounds?.min ?? 1);
   const count = countOf(to);
-  const top = count ? count.max * count.per : (bounds?.max ?? Infinity);
+  const top = count ? count.planned * count.per : (bounds?.max ?? Infinity);
   const grams = count
-    ? wholeGrams(count, raw)
+    ? plannedGrams(count, raw)
     : clamp(withinRatios(meal, index, to, raw, table), lo, top);
   const oldKcal = (lookup(table, from.ingredient).per100g.kcal * from.grams) / 100;
   const kcalChange = (to.per100g.kcal * grams) / 100 - oldKcal;

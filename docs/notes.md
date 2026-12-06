@@ -203,6 +203,18 @@ For now: a specific app to plan the user's meals from this data
   and dill asparagus (150 g, 150-200, within its range), chicken breast carrots (150 g, 130-450).
   Those four days now pass. Sweeps: realistic 231, on target 230, breakfast twice 203 (all
   unchanged); snapped 228 (was 226); lunch twice snapped 198 (was 201).
+- 2026-12-06, the user accepted lunch twice snapped 198 (was 201) after the second vegetable.
+- 2026-12-06, pancakes weighed (user): the whole cooked batch is 796 g, replacing the 725 g estimate
+  (no longer "est."). Per 100 g: 170.7 kcal, P 4.5, C 24.7, F 6.1, fiber 3.2 (was 187.4, 5.0,
+  27.1, 6.7, 3.5). One pancake is 796 / 10-12 = about 66-80 g, so the 120 g floor stays above one.
+- 2026-12-06, eggs (user): "start with 3 but let the user select how many similar to the tortillas."
+  Every egg meal starts with 3 (all five already did). The stepper picks 1-6 (egg range 50-300 g);
+  the planner itself picks at most 3 a meal (the egg rule: a pasted AI meal over 3 is an error, a
+  row swapped to eggs takes at most 3; Count.planned). The daily "At most 3 eggs per meal" check
+  is gone: it could not tell the user's count from the planner's, and a count the user picks is
+  kept, never flagged nor clamped. Sweeps after both: realistic 231, on target 231 (pancakes +
+  garbanzos now meets, was 230), breakfast twice 203 (unchanged); snapped 227 (was 228), lunch
+  twice snapped 197 (was 198), both from the lighter pancakes.
 - 2026-12-05, swap suggestions leave out a food the row's bounds would cut short of the row's
   macro (found when adding A2 milk shifted a seeded swap test): in a re-fitted shake, halibut,
   chicken or seitan for the pea protein stopped at the row's 105 g cap, under half its protein,

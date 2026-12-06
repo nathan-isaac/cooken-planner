@@ -1,6 +1,7 @@
 import realismJson from "../data/realism.json";
 import type { Meal, MealRow, MealTemplate } from "./fit.ts";
 import { macroGroup } from "./groups.ts";
+import { TARGETS } from "./targets.ts";
 import {
   lookup,
   nutrientsOf,
@@ -235,8 +236,11 @@ export const neverScaled = (ingredient: Ingredient) =>
 export interface Count {
   unit: string;
   per: number;
+  /** The fewest and most the user may pick (the stepper). */
   min: number;
   max: number;
+  /** The most the planner itself picks (a pasted meal, a swap): eggs at most 3 a meal, the user's rule. */
+  planned: number;
 }
 
 /** The count of a food that comes whole (see Ingredient.whole); none for a food weighed in grams. */
@@ -249,12 +253,17 @@ export function countOf(ingredient: Ingredient): Count | undefined {
   const { range } = ingredient;
   const min = range ? Math.max(1, Math.round(range.min / per)) : 1;
   const max = range ? Math.max(min, Math.round(range.max / per)) : min;
-  return { unit, per, min, max };
+  const rule = ingredient.tags?.includes("egg") ? TARGETS.maxEggsPerMeal : max;
+  return { unit, per, min, max, planned: Math.max(min, Math.min(max, rule)) };
 }
 
-/** The grams of the whole count nearest these grams, within the count's bounds. */
+/** The grams of the whole count nearest these grams, within what the user may pick. */
 export const wholeGrams = ({ per, min, max }: Count, grams: number) =>
   Math.min(max, Math.max(min, Math.round(grams / per))) * per;
+
+/** The grams of the whole count nearest these grams that the planner itself would pick (at most 3 eggs). */
+export const plannedGrams = (count: Count, grams: number) =>
+  wholeGrams({ ...count, max: count.planned }, grams);
 
 /** What a meal row is: its role, how a swap matches it, and its bounds (none: it keeps its grams). */
 export interface RowSpec {

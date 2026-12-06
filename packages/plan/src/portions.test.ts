@@ -8,6 +8,7 @@ import {
   fitItems,
   household,
   linkMeal,
+  plannedGrams,
   mealIn,
   MEALS,
   owners,
@@ -93,7 +94,13 @@ describe("a food that comes whole", () => {
   });
 
   it("is counted in whole tortillas, 1 to 4 a meal, never a part of one", () => {
-    expect(countOf(TABLE.get(TORTILLA)!)).toEqual({ unit: "tortilla", per: 81, min: 1, max: 4 });
+    expect(countOf(TABLE.get(TORTILLA)!)).toEqual({
+      unit: "tortilla",
+      per: 81,
+      min: 1,
+      max: 4,
+      planned: 4,
+    });
     expect(countOf(TABLE.get("brown-rice-cooked")!)).toBeUndefined();
     expect(household({ ingredient: TORTILLA, grams: 243 }, TABLE)).toEqual({
       amount: 3,
@@ -115,17 +122,33 @@ describe("a food that comes whole", () => {
     expect(mealIn(fitted, "lunch")!.items).not.toEqual(mealIn(two, "lunch")!.items);
   });
 
-  it("counts eggs whole, 50 g each, 1 to 3 a meal (the day's egg limit), like tortillas", () => {
+  it("counts eggs whole, 50 g each: the user picks 1 to 6, the planner at most 3 (2026-12-06)", () => {
+    // User: "start with 3 but let the user select how many similar to the tortillas."
     const count = countOf(TABLE.get("egg")!)!;
-    expect(count).toEqual({ unit: "egg", per: 50, min: 1, max: TARGETS.maxEggsPerMeal });
-    expect(count.max).toBe(3);
+    expect(count).toEqual({
+      unit: "egg",
+      per: 50,
+      min: 1,
+      max: 6,
+      planned: TARGETS.maxEggsPerMeal,
+    });
+    expect(count.planned).toBe(3);
     for (const [grams, eggs] of [
       [20, 1],
       [120, 2],
       [140, 3],
-      [400, 3],
+      [260, 5],
+      [400, 6],
     ] as const)
       expect(wholeGrams(count, grams), `${grams} g`).toBe(eggs * 50);
+    for (const [grams, eggs] of [
+      [120, 2],
+      [400, 3],
+    ] as const)
+      expect(plannedGrams(count, grams), `planned ${grams} g`).toBe(eggs * 50);
+    // Every meal on the list starts with 3 eggs.
+    for (const t of MEALS)
+      for (const i of t.items) if (i.ingredient === "egg") expect(i.grams, t.id).toBe(150);
     expect(household({ ingredient: "egg", grams: 100 }, TABLE)).toEqual({ amount: 2, unit: "egg" });
     // Every egg is counted the same way, so the egg check and the stepper agree.
     for (const ing of TABLE.values())
@@ -180,8 +203,9 @@ describe("snapping a day to household portions", () => {
     // protein powder at most 2 scoops and at most a fifth of its liquid or a quarter of its
     // yogurt (overnight oats + sushi, pancakes + black beans or haystacks keep fitted grams): 227.
     // 2026-12-06, steamed broccoli at most 200 g and chia in the pancake breakfast: 226;
-    // a second vegetable in the four lunches broccoli was the only one of: 228.
-    expect(snapped).toBeGreaterThanOrEqual(228);
+    // a second vegetable in the four lunches broccoli was the only one of: 228; the pancake
+    // batch weighed (796 g, less dense than the 725 g estimate): 227.
+    expect(snapped).toBeGreaterThanOrEqual(227);
   });
 
   it("snaps a meal eaten twice once, for both copies, when one closing row can make up for it", () => {
@@ -215,8 +239,9 @@ describe("snapping a day to household portions", () => {
     // of the beans and steamed broccoli: 205. 2026-12-05, protein powder at most 2 scoops in a
     // shake or yogurt (the pancake breakfast with soy milk and tofu): 198. 2026-12-06, steamed
     // broccoli at most 200 g and chia in the pancake breakfast: 201; a second vegetable in the
-    // four lunches broccoli was the only one of: 198.
-    expect(snapped).toBeGreaterThanOrEqual(198);
+    // four lunches broccoli was the only one of: 198 (the user accepted it); the pancake batch
+    // weighed (796 g): 197.
+    expect(snapped).toBeGreaterThanOrEqual(197);
     const unlinked = unlinkMeal(
       balanceDay(linkMeal(pair("overnight-oats", "haystacks"), "extra", "lunch"), MEALS, TABLE),
       "extra",

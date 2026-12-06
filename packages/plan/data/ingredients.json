@@ -6,7 +6,7 @@
     "usda": "fd:1123",
     "tags": ["egg"],
     "whole": "egg",
-    "range": { "min": 50, "max": 150, "grams": 50 },
+    "range": { "min": 50, "max": 300, "grams": 150 },
     "units": {
       "egg": 50
     }

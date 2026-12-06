@@ -56,7 +56,7 @@ describe("an ingredient made from a recipe", () => {
     expect(seitan.source.description).toContain("2150 g cooked (weighed 2026-11-30)");
   });
 
-  it("makes whole wheat pancakes per 100 g of the cooked batch, estimated until it is weighed", () => {
+  it("makes whole wheat pancakes per 100 g of the cooked batch, as weighed (796 g, 2026-12-06)", () => {
     // The user's batch (2026-12-05) in grams by USDA household weights.
     const batch = {
       "whole-wheat-flour": 240, // 2 cups, 120 g a cup (sr:20080)
@@ -69,11 +69,14 @@ describe("an ingredient made from a recipe", () => {
     const pancakes = TABLE.get("pancakes-whole-wheat-homemade")!;
     const sum = (k: "kcal" | "protein" | "carbs" | "fat" | "fiber") =>
       Object.entries(batch).reduce((n, [id, g]) => n + (per(id)[k] * g) / 100, 0);
-    const cooked = 725;
+    const cooked = 796;
     for (const k of ["kcal", "protein", "carbs", "fat", "fiber"] as const)
       expect(pancakes.per100g[k], k).toBeCloseTo((sum(k) / cooked) * 100);
-    expect(pancakes.estimate).toMatch(/not weighed/);
-    expect(pancakes.source.description).toContain("853.8 g raw batch, 725 g cooked");
+    expect(pancakes.estimate).toBeUndefined();
+    expect(pancakes.source.name).toBe("Your recipe");
+    expect(pancakes.source.description).toContain(
+      "853.8 g raw batch, 796 g cooked (weighed 2026-12-06)",
+    );
     expect(pancakes.group).toBe("grain");
     // Logged in grams of finished pancakes: no unit, no whole count.
     expect(pancakes.whole).toBeUndefined();

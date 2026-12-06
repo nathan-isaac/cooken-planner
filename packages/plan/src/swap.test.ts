@@ -33,6 +33,12 @@ const match = ([meal, index]: [Meal, number], to: string) =>
   matchSwap(meal, index, TABLE.get(to)!, MEALS, TABLE);
 
 describe("matching a swapped ingredient", () => {
+  it("takes at most 3 eggs for a row swapped to eggs (the planner's limit; the user may pick 6)", () => {
+    const m = match(row("protein-shake", "vegan-protein-vanilla", 70), "egg");
+    expect(m.grams % 50).toBe(0);
+    expect(m.grams).toBe(150);
+  });
+
   it("takes whole tortillas for a row swapped to tortillas, the count nearest the carbs", () => {
     for (const grams of [60, 130, 400]) {
       const m = match(

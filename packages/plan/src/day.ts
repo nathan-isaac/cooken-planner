@@ -186,7 +186,8 @@ export function removeMeal(day: Day, slot: Slot): Day {
 }
 
 export interface Check {
-  id: "meals" | "kcal" | "macros" | "fiber-veg" | "walnuts" | "eggs" | "realistic";
+  // No eggs check (2026-12-06): the planner picks at most 3 a meal, the user may pick up to 6.
+  id: "meals" | "kcal" | "macros" | "fiber-veg" | "walnuts" | "realistic";
   label: string;
   pass: boolean;
   detail: string;
@@ -299,9 +300,6 @@ export function evaluateDay(
   const walnuts = gramsTagged(items, table, "walnut");
   const walnutMin = walnutTarget(table);
   const missing = MAIN_SLOTS.filter((slot) => !mealIn(day, slot));
-  const overEgged = eaten
-    .filter((p) => (meals[p.slot]?.eggs ?? 0) > TARGETS.maxEggsPerMeal + 1e-9)
-    .map((p) => p.slot);
   const { kcal } = TARGETS;
 
   const checks: Check[] = [
@@ -334,12 +332,6 @@ export function evaluateDay(
       label: "1/4 cup walnuts",
       pass: walnuts >= walnutMin - 1e-9,
       detail: `${Math.round(walnuts)} of ${walnutMin} g`,
-    },
-    {
-      id: "eggs",
-      label: "At most 3 eggs per meal",
-      pass: overEgged.length === 0,
-      detail: overEgged.length === 0 ? "ok" : `too many at ${overEgged.join(" and ")}`,
     },
     realistic,
   ];

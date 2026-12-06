@@ -41,7 +41,7 @@ import {
   kindOfRows,
   neverScaled,
   countOf,
-  wholeGrams,
+  plannedGrams,
   bandText,
   POWDER,
   POWDER_CARRIERS,
@@ -257,7 +257,7 @@ function foodsSection(templates: readonly MealTemplate[], table: IngredientTable
     const units = unitsOf(ing);
     const count = countOf(ing);
     const range = count
-      ? ` | whole ${count.unit}s only, ${count.min}-${count.max} a meal`
+      ? ` | whole ${count.unit}s only, ${count.min}-${count.planned} a meal`
       : ing.range
         ? ` | ${ing.range.min}-${ing.range.max} g a meal`
         : "";
@@ -384,8 +384,10 @@ function roleErrors(
 function gramsErrors(row: Row, where: string): PasteError[] {
   const { ingredient: ing, role, grams } = row;
   const count = countOf(ing);
-  if (count && grams > (count.max + 0.5) * count.per)
-    return [{ kind: "grams", detail: `${where}: ${grams} g is over ${count.max} ${count.unit}s.` }];
+  if (count && grams > (count.planned + 0.5) * count.per)
+    return [
+      { kind: "grams", detail: `${where}: ${grams} g is over ${count.planned} ${count.unit}s.` },
+    ];
   if (!neverScaled(ing) && !rangeOf(ing, role) && grams > LIMITS.keptGrams)
     return [
       {
@@ -456,7 +458,7 @@ function templateItem({ ingredient: ing, role, grams }: Row): TemplateItem {
   const range = rangeOf(ing, role);
   if (neverScaled(ing) || !range) {
     const count = countOf(ing);
-    const kept = count ? wholeGrams(count, grams) : grams;
+    const kept = count ? plannedGrams(count, grams) : grams;
     return { ingredient: ing.id, role, grams: kept, fixed: true };
   }
   const shape = Math.min(range.max, Math.max(range.min, Math.round(grams)));

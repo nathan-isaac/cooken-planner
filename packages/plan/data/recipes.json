@@ -127,8 +127,9 @@
       }
     ],
     "cooked": {
-      "grams": 725,
-      "estimate": "The cooked batch is not weighed yet: 725 g assumes about 15% of the 853.8 g batter cooks off as steam on the griddle. Weigh a whole cooked batch and put its grams here."
+      "grams": 796,
+      "weighed": "2026-12-06",
+      "note": "The whole cooked batch, weighed by the user; the 725 g estimate (about 15% cooked off) it replaces was low: about 7% cooked off."
     }
   }
 ]

@@ -58,15 +58,9 @@ describe("generating a day", () => {
   it(
     "balances any breakfast with any lunch from the list, nearly all of them realistic",
     () => {
-      // 2026-12-05, protein powder at most 2 scoops and mixed into a shake or yogurt: the
-      // pancake breakfast at its kcal cap and the garbanzos plate at its 1000 g cap cannot
-      // reach 30% protein, so the miss is reported (it took 104 g of dry powder before).
-      const misses: Record<string, string[]> = {
-        "whole-wheat-pancakes + garbanzos-rice": [
-          "macros: 29% / 33% / 38%",
-          "fiber-veg: 39 g fiber, 430 g vegetables",
-        ],
-      };
+      // 2026-12-05, protein powder at most 2 scoops: pancakes + garbanzos missed 30% protein;
+      // 2026-12-06, the pancake batch weighed (796 g, not the 725 g estimate): every pair meets.
+      const misses: Record<string, string[]> = {};
       let real = 0;
       for (const b of breakfasts)
         for (const l of lunches) {
@@ -383,10 +377,23 @@ describe("day checks", () => {
     expect(ids).toEqual(expect.arrayContaining(["meals", "kcal"]));
   });
 
-  it("more than 3 eggs in a meal fails", () => {
+  it("keeps the eggs the user picks, up to 6, through a re-fit: never flagged nor clamped (2026-12-06)", () => {
     const day = choose("breakfast", "scrambled-eggs", EMPTY_DAY);
-    at(day, "breakfast")!.items.find((p) => p.ingredient === "egg")!.grams = 200;
-    expect(failing(day).some((f) => f.startsWith("eggs"))).toBe(true);
+    for (const eggs of [4, 6]) {
+      const picked = setItems(
+        day,
+        "breakfast",
+        at(day, "breakfast")!.items.map((p) =>
+          p.ingredient === "egg" ? { ...p, grams: eggs * 50 } : p,
+        ),
+      );
+      const fitted = balanceDay(picked, MEALS, TABLE);
+      const egg = at(fitted, "breakfast")!.items.find((p) => p.ingredient === "egg");
+      expect(egg?.grams, `${eggs} eggs`).toBe(eggs * 50);
+      const { checks, meals } = evaluateDay(fitted, MEALS, TABLE);
+      expect(checks.map((c) => c.id)).not.toContain("eggs");
+      expect(meals.breakfast!.realism.problems.map((p) => p.detail).join()).not.toMatch(/egg/i);
+    }
   });
 });
 
