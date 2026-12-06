@@ -34,3 +34,7 @@ docs/screenshots/progress/
 
 # wrangler (local dev state, caches)
 .wrangler/
+
+# playwright
+playwright-report/
+blob-report/

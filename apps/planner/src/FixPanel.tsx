@@ -123,7 +123,7 @@ export function FixPanel({
                 </span>
                 <button
                   type="button"
-                  className="cursor-pointer rounded-lg border border-accent px-3 py-1 font-semibold text-accent hover:bg-accent hover:text-accent-ink"
+                  className="cursor-pointer rounded-lg border border-accent px-3 py-1 font-semibold text-accent pointer-coarse:min-h-11 pointer-coarse:px-4 hover:bg-accent hover:text-accent-ink"
                   onClick={() => onApply(s)}
                   aria-label={`Apply: ${KIND[s.fix.kind]} ${SLOT_LABEL[s.fix.slot]} ${describeFix(s.fix)}`}
                 >

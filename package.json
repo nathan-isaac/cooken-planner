@@ -13,9 +13,11 @@
     "test": "vp test run",
     "validate": "node scripts/usda-catalog.ts --check && vp check && tsc --noEmit -p . && vp test run && vp -C apps/planner build",
     "usda": "node scripts/usda-catalog.ts",
-    "deploy:dry": "wrangler deploy --dry-run"
+    "deploy:dry": "wrangler deploy --dry-run",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "^26.6.6",
     "typescript": "~7.0.2",
     "vite": "catalog:",

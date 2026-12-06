@@ -508,6 +508,15 @@ What changed:
 
 ## Tech
 
+- 2026-12-06, mobile pass (user: "run a pass to make sure it's mobile friendly"): on a narrow card
+  (a phone) each ingredient row is two lines (full name and kcal; macros, grams and buttons),
+  wide cards keep the table; every control 44 px to tap and every input 16 px on a touch screen
+  (no iOS zoom); the meal select drawn as a field (WebKit ignored its height); viewport-fit=cover
+  and interactive-widget=resizes-content; the paste dialog at the top on phones. `pnpm e2e` runs
+  Playwright checks on the production build (phones, iPhone in WebKit, iPad). Not in `pnpm
+  validate`: validate is the Cloudflare build command, whose image has no browser. Screenshots:
+  jarvis storage artifacts, cooken-planner/mobile-pass.
+
 - 2026-12-06, deploy (user): a static site on Cloudflare Workers static assets at plan.cooken.dev,
   built and deployed by Workers Builds from GitHub (repo root). cooken.dev is already on
   Cloudflare. wrangler.jsonc (assets only, Custom Domain), apps/planner/public/_headers,

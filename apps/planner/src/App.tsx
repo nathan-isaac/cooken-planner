@@ -134,7 +134,7 @@ export function App() {
   const batch = batchedSlots(day, MEALS);
 
   return (
-    <div className="mx-auto grid max-w-[1280px] gap-5 pt-7 pb-12 pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))]">
+    <div className="mx-auto grid max-w-[1280px] gap-5 pt-[max(28px,env(safe-area-inset-top,0px))] pr-[max(16px,env(safe-area-inset-right,0px))] pb-[calc(48px+env(safe-area-inset-bottom,0px))] pl-[max(16px,env(safe-area-inset-left,0px))]">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <h1 className="text-[30px] font-bold tracking-[-0.02em]">Cooken Planner</h1>
@@ -146,7 +146,7 @@ export function App() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="cursor-pointer rounded-full border border-line px-4 py-2.5 font-semibold hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:text-ink"
+            className="min-h-11 cursor-pointer rounded-full border border-line px-4 py-2.5 font-semibold hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:text-ink"
             disabled={past.length === 0}
             onClick={undo}
             title="Undo the last change (Ctrl+Z or ⌘Z)"
@@ -155,7 +155,7 @@ export function App() {
           </button>
           <button
             type="button"
-            className={`cursor-pointer rounded-full border px-4 py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`min-h-11 cursor-pointer rounded-full border px-4 py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
               met
                 ? "border-line hover:border-accent hover:text-accent"
                 : "border-accent text-accent hover:bg-accent hover:text-accent-ink"
@@ -168,7 +168,7 @@ export function App() {
           </button>
           <button
             type="button"
-            className="cursor-pointer rounded-full bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 cursor-pointer rounded-full bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             disabled={allLocked}
             onClick={() => planned(newDay(day, MEALS, TABLE))}
             title="Plan a different day, keeping locked meals"
@@ -189,7 +189,7 @@ export function App() {
           </span>
           <button
             type="button"
-            className="cursor-pointer font-semibold underline underline-offset-2"
+            className="-my-2.5 min-h-11 min-w-11 cursor-pointer px-1 font-semibold underline underline-offset-2"
             onClick={() => setSetAside(false)}
           >
             Dismiss
@@ -243,7 +243,7 @@ export function App() {
       {!hasExtra && (
         <button
           type="button"
-          className="cursor-pointer justify-self-start rounded-full border border-dashed border-line px-4 py-2 font-medium text-muted hover:border-accent hover:text-accent"
+          className="min-h-11 cursor-pointer justify-self-start rounded-full border border-dashed border-line px-4 py-2 font-medium text-muted hover:border-accent hover:text-accent"
           onClick={() => planned(addMeal("extra", day, MEALS, TABLE))}
           title="Add a third meal and re-fit the day around it"
         >
@@ -285,7 +285,7 @@ export function App() {
             <span>{notice}</span>
             <button
               type="button"
-              className="cursor-pointer font-semibold underline underline-offset-2"
+              className="-my-2.5 min-h-11 min-w-11 cursor-pointer px-1 font-semibold underline underline-offset-2"
               onClick={undo}
             >
               Undo

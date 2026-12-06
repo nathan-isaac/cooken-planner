@@ -128,7 +128,7 @@ function Preview({ day, slot, result }: { day: Day; slot: Slot; result: Accepted
 }
 
 const button =
-  "cursor-pointer rounded-lg border px-3.5 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-11 cursor-pointer rounded-lg border px-3.5 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Paste an AI's answer for one meal: the planner reads it strictly, shows
@@ -162,7 +162,7 @@ export function PasteDialog({
       ref={ref}
       aria-labelledby={`${id}-title`}
       onClose={onClose}
-      className="m-auto max-h-[calc(100dvh-32px)] w-[min(720px,calc(100vw-32px))] overflow-y-auto rounded-[14px] border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/40"
+      className="m-auto max-h-[calc(100dvh-32px)] w-[min(720px,calc(100vw-32px))] overflow-y-auto max-sm:mt-[max(16px,env(safe-area-inset-top,0px))] max-sm:mb-auto rounded-[14px] border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/40"
     >
       <form
         method="dialog"
@@ -182,7 +182,7 @@ export function PasteDialog({
           </h2>
           <button
             type="button"
-            className="grid size-7 flex-none cursor-pointer place-items-center rounded-md text-lg leading-none text-muted hover:bg-surface-2 hover:text-ink"
+            className="grid size-7 flex-none cursor-pointer place-items-center rounded-md text-lg pointer-coarse:-my-2 pointer-coarse:size-11 leading-none text-muted hover:bg-surface-2 hover:text-ink"
             aria-label="Close"
             onClick={() => ref.current?.close()}
           >
@@ -207,7 +207,7 @@ export function PasteDialog({
           rows={7}
           spellCheck={false}
           placeholder='{"v": 1, "dayHash": "…", "name": "…", "items": [ … ]}'
-          className="min-h-28 w-full resize-y rounded-lg border border-line bg-surface-2 px-3 py-2 font-mono text-[12.5px] leading-5 focus:border-accent focus:outline-none"
+          className="min-h-28 w-full resize-y rounded-lg border border-line bg-surface-2 px-3 py-2 font-mono text-[12.5px] leading-5 pointer-coarse:text-base focus:border-accent focus:outline-none"
         />
         {result && !result.ok && (
           <div role="alert" className="rounded-lg bg-fail-bg px-3.5 py-2.5 text-[12.5px] text-fail">

@@ -16,6 +16,7 @@ import {
   type MainSlot,
   type Meal,
   type MealTemplate,
+  type Nutrients,
   type Slot,
 } from "@cooken/plan";
 import { Fragment, useEffect, useState } from "react";
@@ -26,8 +27,17 @@ import { IngredientPicker, type PickerSection } from "./IngredientPicker.tsx";
 import { MacroBar } from "./MacroBar.tsx";
 import { grams, householdAmount, kcal, num, pct, ratio, SLOT_LABEL } from "./format.ts";
 
-/** Ingredient, grams, kcal, the macro columns and the row buttons. */
-const COLUMNS = 4 + MACRO_COLUMNS.length;
+/** Ingredient, macros (phones only), grams, kcal, the macro columns and the row buttons. */
+const COLUMNS = 5 + MACRO_COLUMNS.length;
+/**
+ * A row on a narrow card (a phone): name and kcal, then macros, grams and buttons; the grams and
+ * button columns keep one width so rows line up.
+ */
+const PHONE_ROW =
+  "@max-md:grid @max-md:grid-cols-[minmax(0,1fr)_6.5rem_5.75rem] @max-md:items-center @max-md:gap-x-1.5 @max-md:gap-y-0.5 @max-md:py-1.5";
+/** Swap and remove: small beside a wide table, 44 px on a phone or any touch screen. */
+const ROW_BUTTON =
+  "grid size-6 flex-none cursor-pointer place-items-center rounded-md text-muted disabled:invisible @max-md:size-11 pointer-coarse:size-11";
 const BY_MACRO: PickerSection[] = groupByMacro(INGREDIENTS).map((g) => ({
   key: g.group,
   label: g.label,
@@ -129,6 +139,37 @@ function MealOptions({ slot, templates }: { slot: Slot; templates: readonly Meal
           ))}
       {pasted.length > 0 && <optgroup label="Pasted for today">{pasted.map(option)}</optgroup>}
     </>
+  );
+}
+
+/** Protein, carbs and fat in grams (and a household amount), each kept on one line when it wraps. */
+function MacroLine({ totals, note }: { totals: Nutrients; note?: string | null }) {
+  const parts = [
+    `P ${num(totals.protein)}`,
+    `C ${num(totals.carbs)}`,
+    `F ${num(totals.fat)} g`,
+    ...(note ? [note] : []),
+  ];
+  return parts.map((part, i) => (
+    <Fragment key={part}>
+      {i > 0 && " · "}
+      <span className="whitespace-nowrap">{part}</span>
+    </Fragment>
+  ));
+}
+
+function ChevronIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -238,7 +279,7 @@ export function MealCard({
             {onRemove && (
               <button
                 type="button"
-                className="cursor-pointer text-[12.5px] text-muted underline-offset-2 hover:text-fail hover:underline"
+                className="-my-3 min-h-11 min-w-11 cursor-pointer px-1 text-[12.5px] text-muted underline-offset-2 hover:text-fail hover:underline"
                 onClick={onRemove}
                 title="Take the third meal out and re-fit the day"
               >
@@ -261,33 +302,37 @@ export function MealCard({
           <label htmlFor={`${id}-select`} className="sr-only">
             {SLOT_LABEL[slot]} meal
           </label>
-          <select
-            id={`${id}-select`}
-            className="min-w-0 flex-[1_1_220px] cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 font-display text-lg font-medium disabled:cursor-not-allowed disabled:opacity-70"
-            value={link ? `${SAME}${link}` : (meal?.template ?? "")}
-            disabled={locked}
-            onChange={(e) => {
-              const value = e.target.value;
-              if (value.startsWith(SAME)) onLink(value.slice(SAME.length) as Slot);
-              else if (value) onPick(value);
-            }}
-          >
-            {!meal && <option value="">Choose a {slotName(slot)}</option>}
-            <MealOptions slot={slot} templates={templates} />
-            {sameAs.length > 0 && (
-              <optgroup label="The same meal again">
-                {sameAs.map((s) => (
-                  <option key={s} value={`${SAME}${s}`}>
-                    Same as {slotName(s)}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
+          {/* Drawn as a field (WebKit ignores a native select's height), its own chevron. */}
+          <div className="relative min-w-0 flex-[1_1_220px]">
+            <select
+              id={`${id}-select`}
+              className="min-h-11 w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-line bg-surface py-2 pr-9 pl-3 font-display text-lg font-medium disabled:cursor-not-allowed disabled:opacity-70"
+              value={link ? `${SAME}${link}` : (meal?.template ?? "")}
+              disabled={locked}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value.startsWith(SAME)) onLink(value.slice(SAME.length) as Slot);
+                else if (value) onPick(value);
+              }}
+            >
+              {!meal && <option value="">Choose a {slotName(slot)}</option>}
+              <MealOptions slot={slot} templates={templates} />
+              {sameAs.length > 0 && (
+                <optgroup label="The same meal again">
+                  {sameAs.map((s) => (
+                    <option key={s} value={`${SAME}${s}`}>
+                      Same as {slotName(s)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            <ChevronIcon />
+          </div>
           <div className="flex gap-2">
             <button
               type="button"
-              className="cursor-pointer rounded-lg border border-line px-3 py-2 font-medium hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:text-ink"
+              className="min-h-11 cursor-pointer rounded-lg border border-line px-3 py-2 font-medium hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:text-ink"
               disabled={locked}
               onClick={onSwap}
               title="Swap in the next best-fitting meal"
@@ -297,7 +342,7 @@ export function MealCard({
             <button
               type="button"
               aria-pressed={locked}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 font-medium ${
+              className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 font-medium ${
                 locked
                   ? "border-accent bg-accent text-accent-ink"
                   : "border-line hover:border-accent hover:text-accent"
@@ -326,7 +371,7 @@ export function MealCard({
             </span>
             <button
               type="button"
-              className="flex-none cursor-pointer font-semibold text-accent underline-offset-2 hover:underline"
+              className="-my-3 min-h-11 min-w-11 flex-none cursor-pointer px-1 font-semibold text-accent underline-offset-2 hover:underline"
               onClick={onUnlink}
               title="Make this a copy of its own, to change it on its own"
             >
@@ -384,25 +429,43 @@ export function MealCard({
 
       {meal && (
         <div className="grid gap-3 p-4">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="text-left text-[11px] tracking-[0.06em] text-muted uppercase">
-                <th className="pb-1 font-semibold">Ingredient</th>
-                <th className="pb-1 text-right font-semibold">Grams</th>
-                <th className="pb-1 text-right font-semibold">kcal</th>
+          {/*
+            A table on a card wide enough for its columns; on a narrower card (a phone) each row
+            is two lines: the name and its kcal, then its macros, grams and buttons, every control
+            44 px to tap. The roles keep it a table for screen readers either way.
+          */}
+          <table role="table" className="w-full border-collapse @max-md:block">
+            <thead role="rowgroup" className="@max-md:sr-only">
+              <tr
+                role="row"
+                className="text-left text-[11px] tracking-[0.06em] text-muted uppercase"
+              >
+                <th role="columnheader" className="pb-1 font-semibold">
+                  Ingredient
+                </th>
+                <th role="columnheader" className="pb-1 text-right font-semibold">
+                  Grams
+                </th>
+                <th role="columnheader" className="pb-1 text-right font-semibold">
+                  kcal
+                </th>
                 {MACRO_COLUMNS.map((c) => (
-                  <th key={c.key} className={`pb-1 text-right font-semibold ${c.show}`}>
+                  <th
+                    key={c.key}
+                    role="columnheader"
+                    className={`pb-1 text-right font-semibold ${c.show}`}
+                  >
                     <abbr title={`${c.label}, grams`} className="no-underline">
                       {c.short}
                     </abbr>
                   </th>
                 ))}
-                <th className="pb-1">
+                <th role="columnheader" className="pb-1">
                   <span className="sr-only">Swap or remove</span>
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup" className="@max-md:block">
               {items.map((p, i) => {
                 const ing = TABLE.get(p.ingredient);
                 const name = ing?.name ?? p.ingredient;
@@ -413,13 +476,19 @@ export function MealCard({
                 const note = count ? `${num(p.grams)} g` : portion && householdAmount(portion);
                 return (
                   <Fragment key={`${p.ingredient}-${i}`}>
-                    <tr className="border-t border-line">
+                    <tr
+                      role="row"
+                      className={`border-t border-line @max-md:first:border-t-0 ${PHONE_ROW}`}
+                    >
                       <td
-                        className="w-full max-w-0 py-1 pr-3"
+                        role="cell"
+                        className="w-full max-w-0 py-1 pr-3 @max-md:col-span-2 @max-md:w-auto @max-md:max-w-none @max-md:p-0"
                         title={`${name}. Source: ${ing?.source.description}`}
                       >
                         <div className="flex min-w-0 items-center">
-                          <span className="truncate">{name}</span>
+                          <span className="truncate @max-md:line-clamp-2 @max-md:whitespace-normal">
+                            {name}
+                          </span>
                           {ing?.estimate && <EstimateBadge why={ing.estimate} />}
                           {note && (
                             <span className="ml-1.5 hidden flex-none text-[11.5px] whitespace-nowrap text-muted @md:inline">
@@ -427,11 +496,17 @@ export function MealCard({
                             </span>
                           )}
                         </div>
-                        <p className="text-[11.5px] leading-4 text-muted @md:hidden">
-                          P {num(row.protein)} · C {num(row.carbs)} · F {num(row.fat)} g
-                        </p>
                       </td>
-                      <td className="py-1 text-right whitespace-nowrap">
+                      <td
+                        role="cell"
+                        className="hidden text-[11.5px] leading-4 text-muted @max-md:col-start-1 @max-md:row-start-2 @max-md:block"
+                      >
+                        <MacroLine totals={row} note={note} />
+                      </td>
+                      <td
+                        role="cell"
+                        className="py-1 text-right whitespace-nowrap @max-md:col-start-2 @max-md:row-start-2 @max-md:p-0"
+                      >
                         {count ? (
                           <CountStepper
                             id={`${id}-g-${i}`}
@@ -454,17 +529,17 @@ export function MealCard({
                             onChange={(e) =>
                               setGrams(i, Math.max(0, Math.round(Number(e.target.value) || 0)))
                             }
-                            className="w-[68px] rounded-md border border-transparent bg-surface-2 px-2 py-0.5 text-right hover:border-line focus:border-line disabled:bg-transparent"
+                            className="w-[68px] rounded-md border border-transparent bg-surface-2 px-2 py-0.5 text-right hover:border-line focus:border-line disabled:bg-transparent pointer-coarse:h-11 pointer-coarse:text-base"
                           />
                         )}
                         <span className={`ml-1 text-muted ${count ? "invisible" : ""}`}>g</span>
-                        {note && (
-                          <p className="pr-[18px] text-[11.5px] leading-4 text-muted @md:hidden">
-                            {note}
-                          </p>
-                        )}
                       </td>
-                      <td className="min-w-12 py-1 pl-3 text-right text-muted">{kcal(row.kcal)}</td>
+                      <td
+                        role="cell"
+                        className="min-w-12 py-1 pl-3 text-right text-muted @max-md:col-start-3 @max-md:row-start-1 @max-md:min-w-0 @max-md:p-0"
+                      >
+                        {kcal(row.kcal)}
+                      </td>
                       {MACRO_COLUMNS.map((c) => (
                         <MacroCell
                           key={c.key}
@@ -473,8 +548,11 @@ export function MealCard({
                           of={report?.totals[c.key] ?? 0}
                         />
                       ))}
-                      <td className="py-1 pl-1">
-                        <div className="flex items-center gap-0.5">
+                      <td
+                        role="cell"
+                        className="py-1 pl-1 @max-md:col-start-3 @max-md:row-start-2 @max-md:p-0"
+                      >
+                        <div className="flex items-center justify-end gap-0.5">
                           <button
                             id={`${id}-swap-${i}`}
                             type="button"
@@ -483,7 +561,7 @@ export function MealCard({
                             aria-expanded={swapping === i}
                             disabled={locked}
                             onClick={() => setSwapping(swapping === i ? null : i)}
-                            className={`grid size-6 cursor-pointer place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-accent disabled:invisible ${
+                            className={`${ROW_BUTTON} hover:bg-surface-2 hover:text-accent ${
                               swapping === i ? "bg-surface-2 text-accent" : ""
                             }`}
                           >
@@ -492,7 +570,7 @@ export function MealCard({
                           <button
                             type="button"
                             title="Remove"
-                            className="grid size-6 cursor-pointer place-items-center rounded-md text-base leading-none text-muted hover:bg-fail-bg hover:text-fail disabled:invisible"
+                            className={`${ROW_BUTTON} text-base leading-none hover:bg-fail-bg hover:text-fail`}
                             aria-label={`Remove ${name}`}
                             disabled={locked}
                             onClick={() => onItems(items.filter((_, j) => j !== i))}
@@ -503,8 +581,8 @@ export function MealCard({
                       </td>
                     </tr>
                     {swapping === i && !locked && (
-                      <tr>
-                        <td colSpan={COLUMNS} className="pt-1 pb-2">
+                      <tr role="row" className="@max-md:block">
+                        <td role="cell" colSpan={COLUMNS} className="pt-1 pb-2 @max-md:block">
                           <IngredientPicker
                             id={`${id}-swap-${i}-picker`}
                             mode="swap"
@@ -523,25 +601,36 @@ export function MealCard({
               })}
             </tbody>
             {report && items.length > 1 && (
-              <tfoot>
-                <tr className="border-t-2 border-line font-semibold">
-                  <th scope="row" className="py-1.5 pr-3 text-left">
+              <tfoot role="rowgroup" className="@max-md:block">
+                <tr role="row" className={`border-t-2 border-line font-semibold ${PHONE_ROW}`}>
+                  <th
+                    role="rowheader"
+                    scope="row"
+                    className="py-1.5 pr-3 text-left @max-md:col-start-1 @max-md:row-start-1 @max-md:p-0"
+                  >
                     Total
                     <p className="text-[11.5px] leading-4 font-normal text-muted @md:hidden">
-                      P {num(report.totals.protein)} · C {num(report.totals.carbs)} · F{" "}
-                      {num(report.totals.fat)} g
+                      <MacroLine totals={report.totals} />
                     </p>
                   </th>
-                  <td className="py-1.5 pr-[22px] text-right">
+                  <td
+                    role="cell"
+                    className="py-1.5 pr-[22px] text-right @max-md:col-start-2 @max-md:row-start-1 @max-md:py-0"
+                  >
                     {num(items.reduce((g, p) => g + p.grams, 0))}
                   </td>
-                  <td className="py-1.5 pl-3 text-right">{kcal(report.totals.kcal)}</td>
+                  <td
+                    role="cell"
+                    className="py-1.5 pl-3 text-right @max-md:col-start-3 @max-md:row-start-1 @max-md:p-0"
+                  >
+                    {kcal(report.totals.kcal)}
+                  </td>
                   {MACRO_COLUMNS.map((c) => (
-                    <td key={c.key} className={`py-1.5 pl-2 text-right ${c.show}`}>
+                    <td key={c.key} role="cell" className={`py-1.5 pl-2 text-right ${c.show}`}>
                       {num(report.totals[c.key])}
                     </td>
                   ))}
-                  <td />
+                  <td role="cell" className="@max-md:hidden" />
                 </tr>
               </tfoot>
             )}
@@ -578,7 +667,7 @@ function AskAi({
     return () => clearTimeout(t);
   }, [copied]);
   const small =
-    "cursor-pointer rounded-lg border border-line px-2.5 py-1 font-medium text-ink hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:text-ink";
+    "cursor-pointer rounded-lg border border-line px-2.5 py-1 font-medium text-ink pointer-coarse:min-h-11 pointer-coarse:px-3.5 hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:text-ink";
   const why = locked ? `Unlock this ${slotName(slot)} to ask an AI for a new one` : undefined;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-4 py-3 text-[12.5px] text-muted">

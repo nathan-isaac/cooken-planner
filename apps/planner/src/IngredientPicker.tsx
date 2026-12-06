@@ -134,7 +134,7 @@ export function IngredientPicker({
         onClick={() => setOpen(true)}
         onBlur={close}
         onKeyDown={onKeyDown}
-        className={`w-full rounded-lg border bg-surface px-3 py-2 placeholder:text-muted ${
+        className={`w-full rounded-lg border bg-surface px-3 py-2 placeholder:text-muted pointer-coarse:min-h-11 pointer-coarse:text-base ${
           open ? "border-accent" : "cursor-pointer border-dashed border-line"
         }`}
       />
@@ -177,7 +177,7 @@ export function IngredientPicker({
                       aria-selected={isActive}
                       onMouseMove={() => setActive(index)}
                       onClick={() => pick(option)}
-                      className={`flex cursor-pointer justify-between gap-3 px-3 py-1.5 ${
+                      className={`flex cursor-pointer justify-between gap-3 px-3 py-1.5 pointer-coarse:min-h-11 pointer-coarse:items-center ${
                         isActive ? "bg-surface-2 text-accent" : ""
                       }`}
                     >
