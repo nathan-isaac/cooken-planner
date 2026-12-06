@@ -40,6 +40,17 @@ async function audit(page: Page) {
         .filter((e) => e.matches("input, select, textarea"))
         .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16)
         .map((e) => `${name(e)} ${getComputedStyle(e).fontSize}`),
+      // A row exposes as many cells as its table has column headers (screen readers pair them).
+      cells: [...document.querySelectorAll("table")].flatMap((table) => {
+        const exposed = (row: Element) =>
+          [...row.children].filter((c) => getComputedStyle(c).display !== "none").length;
+        const head = table.querySelector("thead tr");
+        const columns = head ? exposed(head) : 0;
+        return [...table.querySelectorAll("tbody tr, tfoot tr")]
+          .filter((row) => !row.querySelector("[colspan]"))
+          .filter((row) => exposed(row) !== columns)
+          .map((row) => `${name(row)}: ${exposed(row)} cells, ${columns} headers`);
+      }),
       keypad: [...document.querySelectorAll<HTMLInputElement>("input[type=number]")]
         .filter(shown)
         .filter((e) => e.inputMode !== "numeric" && e.inputMode !== "decimal")
@@ -55,6 +66,7 @@ async function expectFits(page: Page) {
   expect(a.small, "smaller than 44 px to tap").toEqual([]);
   expect(a.tiny, "under 16 px (iOS zooms in)").toEqual([]);
   expect(a.keypad, "no number keypad").toEqual([]);
+  expect(a.cells, "cells not under their headers").toEqual([]);
 }
 
 test.beforeEach(async ({ page }) => {

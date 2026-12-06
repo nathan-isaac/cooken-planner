@@ -443,6 +443,10 @@ export function MealCard({
                 <th role="columnheader" className="pb-1 font-semibold">
                   Ingredient
                 </th>
+                {/* The phone row's macro line is a cell of its own: its header shows with it. */}
+                <th role="columnheader" className="hidden @max-md:table-cell">
+                  Macros
+                </th>
                 <th role="columnheader" className="pb-1 text-right font-semibold">
                   Grams
                 </th>
@@ -609,10 +613,13 @@ export function MealCard({
                     className="py-1.5 pr-3 text-left @max-md:col-start-1 @max-md:row-start-1 @max-md:p-0"
                   >
                     Total
-                    <p className="text-[11.5px] leading-4 font-normal text-muted @md:hidden">
-                      <MacroLine totals={report.totals} />
-                    </p>
                   </th>
+                  <td
+                    role="cell"
+                    className="hidden text-[11.5px] leading-4 font-normal text-muted @max-md:col-start-1 @max-md:row-start-2 @max-md:block"
+                  >
+                    <MacroLine totals={report.totals} />
+                  </td>
                   <td
                     role="cell"
                     className="py-1.5 pr-[22px] text-right @max-md:col-start-2 @max-md:row-start-1 @max-md:py-0"
@@ -630,7 +637,7 @@ export function MealCard({
                       {num(report.totals[c.key])}
                     </td>
                   ))}
-                  <td role="cell" className="@max-md:hidden" />
+                  <td role="cell" className="@max-md:col-start-3 @max-md:row-start-2" />
                 </tr>
               </tfoot>
             )}
