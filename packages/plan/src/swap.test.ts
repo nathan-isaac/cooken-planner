@@ -186,13 +186,14 @@ describe("swap suggestions", () => {
       );
       expect(plausible({ ...meal, items }, MEALS, TABLE).pass, s.ingredient.id).toBe(true);
     }
-    // Yogurt can do the protein's job, but at the most the row allows the shake falls under the protein floor.
+    // Yogurt can do the protein's job, but within its own range (at least 100 g) the shake is no
+    // longer half liquid.
     const yogurt = match([meal, index], "yogurt-whole-plain");
     const items = meal.items.map((p, i) =>
       i === index ? { ...p, ingredient: "yogurt-whole-plain", grams: yogurt.grams } : p,
     );
     expect(plausible({ ...meal, items }, MEALS, TABLE).problems.map((p) => p.rule)).toContain(
-      "protein",
+      "liquid",
     );
     expect(list.map((s) => s.ingredient.id)).not.toContain("yogurt-whole-plain");
   });

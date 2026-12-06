@@ -181,6 +181,20 @@ export function kindOfRows(rows: readonly { role: Role; grams: number }[]): Meal
 export const roleRange = (role: Role): Bounds | undefined => DATA.roles[role].added;
 
 /** Bounds no higher than 2 scoops for protein powder; as they are for any other food. */
+/**
+ * A template row's bounds within its food's own range, when it has one (a
+ * vegetable swapped into a bigger row: broccoli for 400-1200 g of zucchini);
+ * the food's range when they do not meet.
+ */
+function withinRange(bounds: Bounds, ingredient: Ingredient): Bounds {
+  const range = ingredient.range;
+  if (!range) return bounds;
+  if (bounds.max < range.min || bounds.min > range.max) return range;
+  const min = Math.max(bounds.min, range.min);
+  const max = Math.min(bounds.max, range.max);
+  return { min, max, grams: Math.min(max, Math.max(min, bounds.grams)) };
+}
+
 function capped(bounds: Bounds | undefined, ingredient: Ingredient): Bounds | undefined {
   const cap = powderCap(ingredient);
   if (!bounds || cap === undefined) return bounds;
@@ -252,7 +266,8 @@ export interface RowSpec {
 /**
  * A meal row's role and bounds. A row fills its template row by position: it
  * takes that row's role and absolute bounds while its ingredient can do that
- * job (soy milk swapped for whey stays the shake's liquid). Otherwise, and for
+ * job (soy milk swapped for whey stays the shake's liquid), within the food's
+ * own range when it has one (see withinRange). Otherwise, and for
  * rows the user added, the ingredient's own role and its range (see rangeOf). Never
  * from the row's current grams, so re-fitting cannot drift.
  */
@@ -269,7 +284,8 @@ export function rowSpec(
   if (neverScaled(ing)) return { role, match };
   if (role !== t?.role) return { role, match, bounds: rangeOf(ing, role) };
   if (t.fixed || t.min === undefined || t.max === undefined) return { role, match };
-  return { role, match, bounds: capped({ min: t.min, max: t.max, grams: t.grams }, ing) };
+  const own = withinRange({ min: t.min, max: t.max, grams: t.grams }, ing);
+  return { role, match, bounds: capped(own, ing) };
 }
 
 const EPS = 1e-6;

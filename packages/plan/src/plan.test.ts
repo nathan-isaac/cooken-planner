@@ -64,7 +64,7 @@ describe("generating a day", () => {
       const misses: Record<string, string[]> = {
         "whole-wheat-pancakes + garbanzos-rice": [
           "macros: 29% / 33% / 38%",
-          "fiber-veg: 38 g fiber, 430 g vegetables",
+          "fiber-veg: 39 g fiber, 430 g vegetables",
         ],
       };
       let real = 0;
@@ -146,7 +146,20 @@ describe("locks", () => {
     // at 29% protein, and the pancake breakfast (at least 120 g pancakes) at 28%.
     const misses: Record<string, string[]> = {
       "overnight-oats around locked lunch": ["macros: 29% / 34% / 38%"],
-      "whole-wheat-pancakes around locked lunch": ["macros: 28% / 34% / 38%"],
+      "whole-wheat-pancakes around locked lunch": ["macros: 27% / 34% / 39%"],
+      // 2026-12-06, steamed broccoli at most 200 g (the user's number; it stretched to 750 g):
+      // around the locked eggs, a lunch whose only vegetable is broccoli no longer makes up a
+      // pound of vegetables, nor 40 g fiber.
+      "black-beans-rice around locked breakfast": [
+        "macros: 29% / 32% / 38%",
+        "fiber-veg: 36 g fiber, 425 g vegetables",
+      ],
+      "seitan-steaks-rice around locked breakfast": [
+        "macros: 29% / 32% / 38%",
+        "fiber-veg: 36 g fiber, 425 g vegetables",
+      ],
+      "salmon-garlic-dill around locked breakfast": ["fiber-veg: 38 g fiber, 434 g vegetables"],
+      "baked-chicken-breast around locked breakfast": ["fiber-veg: 38 g fiber, 431 g vegetables"],
     };
     for (const [slot, other] of [
       ["lunch", "breakfast"],
@@ -315,6 +328,22 @@ describe("the pancake breakfast (2026-12-05)", () => {
     ).day;
     expect(realistic(back).detail).toBe("ok");
     expect(grams(back, "soy-milk-unsweetened")).toBeGreaterThanOrEqual(240);
+  });
+});
+
+describe("vegetables swapped into a meal (2026-12-06)", () => {
+  it("keeps steamed broccoli swapped in for the pinto lunch's zucchini at 200 g at most, the day realistic", () => {
+    // The user swapped 400 g zucchini for broccoli and had to type 200 g by hand: the row demanded
+    // 400-1200 g, and the hand edit left the lunch at 39% of the day, unbalanced.
+    for (const b of breakfasts) {
+      const start = choose("lunch", "pinto-beans-rice", choose("breakfast", b.id, EMPTY_DAY));
+      const zucchini = at(start, "lunch")!.items.findIndex((p) => p.ingredient === "zucchini");
+      const day = swapInDay(start, true, "lunch", zucchini, "broccoli-boiled", MEALS, TABLE).day;
+      const broccoli = at(day, "lunch")!.items[zucchini]!;
+      expect(broccoli.ingredient, b.id).toBe("broccoli-boiled");
+      expect(broccoli.grams, b.id).toBeLessThanOrEqual(200);
+      expect(realistic(day).detail, b.id).toBe("ok");
+    }
   });
 });
 

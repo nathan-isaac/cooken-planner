@@ -153,12 +153,14 @@
     "id": "broccoli-boiled",
     "name": "Broccoli, steamed",
     "group": "vegetable",
+    "range": { "min": 50, "max": 200, "grams": 150 },
     "usda": "fn:72201211"
   },
   {
     "id": "asparagus-cooked",
     "name": "Asparagus, steamed",
     "group": "vegetable",
+    "range": { "min": 50, "max": 200, "grams": 150 },
     "usda": "fn:75202011"
   },
   {

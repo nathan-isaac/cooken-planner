@@ -389,7 +389,7 @@
         "grams": 100,
         "role": "veg",
         "min": 100,
-        "max": 300
+        "max": 200
       },
       {
         "ingredient": "tomato-cherry",
@@ -622,6 +622,13 @@
         "max": 30
       },
       {
+        "ingredient": "chia-seeds",
+        "grams": 15,
+        "role": "seed",
+        "min": 6,
+        "max": 45
+      },
+      {
         "ingredient": "applesauce-unsweetened",
         "grams": 20,
         "role": "fruit",
@@ -672,10 +679,10 @@
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250,
+        "grams": 200,
         "role": "veg",
-        "min": 250,
-        "max": 750
+        "min": 200,
+        "max": 200
       },
       {
         "ingredient": "olive-oil-ev",
@@ -795,7 +802,7 @@
         "grams": 150,
         "role": "veg",
         "min": 150,
-        "max": 450
+        "max": 200
       },
       {
         "ingredient": "olive-oil-ev",
@@ -841,10 +848,10 @@
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250,
+        "grams": 200,
         "role": "veg",
-        "min": 250,
-        "max": 750
+        "min": 200,
+        "max": 200
       },
       {
         "ingredient": "avocado-oil",
@@ -992,10 +999,10 @@
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250,
+        "grams": 200,
         "role": "veg",
-        "min": 250,
-        "max": 750
+        "min": 200,
+        "max": 200
       },
       {
         "ingredient": "lemon-juice",
@@ -1336,10 +1343,10 @@
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250,
+        "grams": 200,
         "role": "veg",
-        "min": 250,
-        "max": 750
+        "min": 200,
+        "max": 200
       },
       {
         "ingredient": "garlic",
@@ -1608,10 +1615,10 @@
       },
       {
         "ingredient": "broccoli-boiled",
-        "grams": 250,
+        "grams": 200,
         "role": "veg",
-        "min": 250,
-        "max": 750
+        "min": 200,
+        "max": 200
       }
     ]
   },
@@ -1751,7 +1758,7 @@
         "grams": 200,
         "role": "veg",
         "min": 200,
-        "max": 600
+        "max": 200
       }
     ]
   },
@@ -1868,7 +1875,7 @@
         "grams": 150,
         "role": "veg",
         "min": 150,
-        "max": 450
+        "max": 200
       },
       {
         "ingredient": "carrot",
@@ -1951,7 +1958,7 @@
         "grams": 150,
         "role": "veg",
         "min": 100,
-        "max": 450
+        "max": 200
       },
       {
         "ingredient": "seitan-homemade",

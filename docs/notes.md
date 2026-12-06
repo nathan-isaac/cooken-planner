@@ -183,6 +183,19 @@ For now: a specific app to plan the user's meals from this data
   (a limit like the rice rule: the fit, snap, fix and swap keep it). Sweeps
   after: unchanged (231 realistic, 230 on target, 227 snapped, 203 and 198). The powder's ratios
   now sit in data/realism.json `ratios` with the rice rule (no `min`: only a most).
+- 2026-12-06, steamed broccoli (user bug): the pinto lunch said "Broccoli, steamed 200 g, not
+  400-1200 g". User: "This is wrong. The max should be around 200 grams." Cause: a food swapped
+  into a template row took that row's bounds (zucchini, 400-1200 g: a vegetable row keeps at least
+  its recipe grams), and broccoli had no range of its own; several lunches also shipped broccoli at
+  250 g, up to 750 g. Now steamed broccoli and asparagus are 50-200 g a row (150 typical), a row's
+  template bounds are kept within its food's own range (the food's range when they do not meet),
+  and every broccoli row is at most 200 g. The lunch at 39% of the day came from the hand edit the
+  bounds forced (a hand edit stops the re-fit); a swap now re-fits to a realistic lunch. To keep
+  40 g fiber without stretching broccoli, the pancake breakfast got chia seeds (15 g, 6-45).
+  Sweeps: realistic 231 (unchanged), on target 230 (unchanged), snapped 226 (was 227), breakfast
+  twice 203 (unchanged), lunch twice snapped 201 (was 198). Around the locked scrambled eggs,
+  black beans, seitan steaks, salmon and chicken breast (broccoli their only vegetable) now miss
+  40 g fiber / a pound of vegetables by 2-4 g, and the pancake breakfast there is at 27% protein.
 - 2026-12-05, swap suggestions leave out a food the row's bounds would cut short of the row's
   macro (found when adding A2 milk shifted a seeded swap test): in a re-fitted shake, halibut,
   chicken or seitan for the pea protein stopped at the row's 105 g cap, under half its protein,

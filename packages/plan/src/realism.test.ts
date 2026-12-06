@@ -6,6 +6,7 @@ import {
   plausible,
   ratioLimits,
   ratioRange,
+  rowSpec,
   TABLE,
   type Meal,
 } from "./index.ts";
@@ -211,6 +212,31 @@ describe("the realism gate", () => {
       ]);
       expect(rules(got)).toEqual(expect.arrayContaining(["powder", "ratio"]));
     });
+  });
+
+  it("bounds a vegetable swapped into a row by its own range (2026-12-05, broccoli for zucchini)", () => {
+    // The user's pinto beans and rice: zucchini (400-1200 g) swapped for 200 g steamed broccoli,
+    // onion for carrots. The broccoli took the zucchini row's 400-1200 g.
+    const pinto = template("pinto-beans-rice");
+    const row = (id: string) => pinto.items.findIndex((i) => i.ingredient === id);
+    const lunch: Meal = {
+      template: pinto.id,
+      name: pinto.name,
+      items: [
+        { ingredient: "pinto-beans-cooked", grams: 70, templateRow: row("pinto-beans-cooked") },
+        { ingredient: "brown-rice-cooked", grams: 18, templateRow: row("brown-rice-cooked") },
+        { ingredient: "seitan-homemade", grams: 319, templateRow: row("seitan-homemade") },
+        { ingredient: "broccoli-boiled", grams: 200, templateRow: row("zucchini") },
+        { ingredient: "olive-oil-ev", grams: 13, templateRow: row("olive-oil-ev") },
+        { ingredient: "carrot", grams: 100, templateRow: row("onion-yellow") },
+      ],
+    };
+    const { problems } = plausible(lunch, MEALS, TABLE);
+    expect(problems.map((p) => p.detail)).not.toContainEqual(
+      expect.stringContaining("Broccoli, steamed 200 g"),
+    );
+    expect(rowSpec(lunch.items[3]!, pinto, TABLE).bounds).toMatchObject({ min: 50, max: 200 });
+    expect(rules(withGrams(lunch, "broccoli-boiled", 250))).toContain("row");
   });
 
   it("checks a meal's share of the day's kcal only when given the day", () => {
