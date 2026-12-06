@@ -31,3 +31,6 @@ docs/screenshots/progress/
 
 # worktrees
 .worktrees/
+
+# wrangler (local dev state, caches)
+.wrangler/

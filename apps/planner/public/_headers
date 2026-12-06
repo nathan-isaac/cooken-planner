@@ -1,0 +1,16 @@
+# Workers static assets headers (copied into dist by the build; docs/deploy.md).
+# Hashed build output never changes under its name: cache it for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The page itself always revalidates (ETag), so a deploy shows up on the next load
+# (/index.html redirects here).
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Everything: only this site's own scripts; Google Fonts for the two typefaces.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

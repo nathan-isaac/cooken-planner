@@ -508,6 +508,12 @@ What changed:
 
 ## Tech
 
+- 2026-12-06, deploy (user): a static site on Cloudflare Workers static assets at plan.cooken.dev,
+  built and deployed by Workers Builds from GitHub (repo root). cooken.dev is already on
+  Cloudflare. wrangler.jsonc (assets only, Custom Domain), apps/planner/public/_headers,
+  .node-version 24, wrangler pinned, `pnpm deploy:dry`; .wrangler/ ignored. Dashboard steps and
+  the localStorage move (no export/import yet): docs/deploy.md.
+
 - pnpm monorepo, Vite+ (`vp`), TypeScript 7, React 19.
 - Styling: Tailwind CSS v4 via `@tailwindcss/vite` (user's choice, 2026-11-28). Palette tokens are CSS
   variables in `apps/planner/src/style.css` (light + dark), exposed to utilities with `@theme inline`.

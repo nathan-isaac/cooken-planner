@@ -1,0 +1,14 @@
+{
+  // Cooken Planner as a static site on Workers static assets, built and deployed by Workers Builds
+  // (docs/deploy.md). Assets only: no Worker script.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cooken-planner",
+  "compatibility_date": "2026-12-06",
+  "assets": {
+    // Built by `pnpm validate` (its last step): a red build leaves nothing here to deploy.
+    "directory": "./apps/planner/dist",
+    // No not_found_handling: the app is one page at / with no client routes, so an unknown path
+    // is a plain 404 rather than the app.
+  },
+  "routes": [{ "pattern": "plan.cooken.dev", "custom_domain": true }],
+}

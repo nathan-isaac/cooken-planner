@@ -12,13 +12,15 @@
     "check": "vp check",
     "test": "vp test run",
     "validate": "node scripts/usda-catalog.ts --check && vp check && tsc --noEmit -p . && vp test run && vp -C apps/planner build",
-    "usda": "node scripts/usda-catalog.ts"
+    "usda": "node scripts/usda-catalog.ts",
+    "deploy:dry": "wrangler deploy --dry-run"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "typescript": "~7.0.2",
     "vite": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "wrangler": "4.168.0"
   },
   "engines": {
     "node": ">=24"
