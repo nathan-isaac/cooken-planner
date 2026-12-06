@@ -179,8 +179,9 @@ describe("snapping a day to household portions", () => {
     // 2026-12-05, the pancake breakfast of homemade pancakes instead of their batter: 230;
     // protein powder at most 2 scoops and at most a fifth of its liquid or a quarter of its
     // yogurt (overnight oats + sushi, pancakes + black beans or haystacks keep fitted grams): 227.
-    // 2026-12-06, steamed broccoli at most 200 g and chia in the pancake breakfast: 226.
-    expect(snapped).toBeGreaterThanOrEqual(226);
+    // 2026-12-06, steamed broccoli at most 200 g and chia in the pancake breakfast: 226;
+    // a second vegetable in the four lunches broccoli was the only one of: 228.
+    expect(snapped).toBeGreaterThanOrEqual(228);
   });
 
   it("snaps a meal eaten twice once, for both copies, when one closing row can make up for it", () => {
@@ -213,8 +214,9 @@ describe("snapping a day to household portions", () => {
     // noodle soup with at least 60 g noodles (the user's calls): 192; rice at 1/4 to 1/3
     // of the beans and steamed broccoli: 205. 2026-12-05, protein powder at most 2 scoops in a
     // shake or yogurt (the pancake breakfast with soy milk and tofu): 198. 2026-12-06, steamed
-    // broccoli at most 200 g and chia in the pancake breakfast: 201.
-    expect(snapped).toBeGreaterThanOrEqual(201);
+    // broccoli at most 200 g and chia in the pancake breakfast: 201; a second vegetable in the
+    // four lunches broccoli was the only one of: 198.
+    expect(snapped).toBeGreaterThanOrEqual(198);
     const unlinked = unlinkMeal(
       balanceDay(linkMeal(pair("overnight-oats", "haystacks"), "extra", "lunch"), MEALS, TABLE),
       "extra",

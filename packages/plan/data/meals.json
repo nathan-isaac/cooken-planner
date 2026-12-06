@@ -685,6 +685,13 @@
         "max": 200
       },
       {
+        "ingredient": "zucchini",
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
+        "max": 450
+      },
+      {
         "ingredient": "olive-oil-ev",
         "grams": 32,
         "role": "fat",
@@ -854,6 +861,13 @@
         "max": 200
       },
       {
+        "ingredient": "carrot",
+        "grams": 150,
+        "role": "veg",
+        "min": 130,
+        "max": 450
+      },
+      {
         "ingredient": "avocado-oil",
         "grams": 32,
         "role": "fat",
@@ -1002,6 +1016,13 @@
         "grams": 200,
         "role": "veg",
         "min": 200,
+        "max": 200
+      },
+      {
+        "ingredient": "asparagus-cooked",
+        "grams": 150,
+        "role": "veg",
+        "min": 150,
         "max": 200
       },
       {
@@ -1347,6 +1368,13 @@
         "role": "veg",
         "min": 200,
         "max": 200
+      },
+      {
+        "ingredient": "carrot",
+        "grams": 150,
+        "role": "veg",
+        "min": 130,
+        "max": 450
       },
       {
         "ingredient": "garlic",

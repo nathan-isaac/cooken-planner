@@ -147,19 +147,8 @@ describe("locks", () => {
     const misses: Record<string, string[]> = {
       "overnight-oats around locked lunch": ["macros: 29% / 34% / 38%"],
       "whole-wheat-pancakes around locked lunch": ["macros: 27% / 34% / 39%"],
-      // 2026-12-06, steamed broccoli at most 200 g (the user's number; it stretched to 750 g):
-      // around the locked eggs, a lunch whose only vegetable is broccoli no longer makes up a
-      // pound of vegetables, nor 40 g fiber.
-      "black-beans-rice around locked breakfast": [
-        "macros: 29% / 32% / 38%",
-        "fiber-veg: 36 g fiber, 425 g vegetables",
-      ],
-      "seitan-steaks-rice around locked breakfast": [
-        "macros: 29% / 32% / 38%",
-        "fiber-veg: 36 g fiber, 425 g vegetables",
-      ],
-      "salmon-garlic-dill around locked breakfast": ["fiber-veg: 38 g fiber, 434 g vegetables"],
-      "baked-chicken-breast around locked breakfast": ["fiber-veg: 38 g fiber, 431 g vegetables"],
+      // 2026-12-06: with broccoli at most 200 g, black beans, seitan steaks, salmon and chicken
+      // breast missed 40 g fiber around the locked eggs until each got a second vegetable.
     };
     for (const [slot, other] of [
       ["lunch", "breakfast"],
@@ -328,6 +317,28 @@ describe("the pancake breakfast (2026-12-05)", () => {
     ).day;
     expect(realistic(back).detail).toBe("ok");
     expect(grams(back, "soy-milk-unsweetened")).toBeGreaterThanOrEqual(240);
+  });
+});
+
+describe("a second vegetable (2026-12-06)", () => {
+  it("lets the lunches broccoli was the only vegetable of make 40 g fiber or a pound around the locked eggs", () => {
+    // User: "add a vegetable to those lunches"; broccoli stays at most 200 g.
+    const eggs = lock(choose("breakfast", "scrambled-eggs", EMPTY_DAY), "breakfast");
+    for (const l of [
+      "black-beans-rice",
+      "seitan-steaks-rice",
+      "salmon-garlic-dill",
+      "baked-chicken-breast",
+    ]) {
+      const vegetables = meal(l).items.filter(
+        (i) => TABLE.get(i.ingredient)!.group === "vegetable",
+      );
+      expect(vegetables.length, l).toBeGreaterThanOrEqual(2);
+      const day = choose("lunch", l, eggs);
+      const fiber = evaluateDay(day, MEALS, TABLE).checks.find((c) => c.id === "fiber-veg")!;
+      expect(fiber.pass, `${l}: ${fiber.detail}`).toBe(true);
+      expect(realistic(day).detail, l).toBe("ok");
+    }
   });
 });
 

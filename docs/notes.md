@@ -196,6 +196,13 @@ For now: a specific app to plan the user's meals from this data
   twice 203 (unchanged), lunch twice snapped 201 (was 198). Around the locked scrambled eggs,
   black beans, seitan steaks, salmon and chicken breast (broccoli their only vegetable) now miss
   40 g fiber / a pound of vegetables by 2-4 g, and the pancake breakfast there is at 27% protein.
+- 2026-12-06, a second vegetable (user: "add a vegetable to those lunches"): the four lunches
+  broccoli was the only vegetable of, which missed 40 g fiber / a pound of vegetables around the
+  locked scrambled eggs, got one that suits the dish: black beans and rice zucchini (150 g,
+  150-450, as in the pinto version), seitan steaks carrots (150 g, 130-450), salmon with garlic
+  and dill asparagus (150 g, 150-200, within its range), chicken breast carrots (150 g, 130-450).
+  Those four days now pass. Sweeps: realistic 231, on target 230, breakfast twice 203 (all
+  unchanged); snapped 228 (was 226); lunch twice snapped 198 (was 201).
 - 2026-12-05, swap suggestions leave out a food the row's bounds would cut short of the row's
   macro (found when adding A2 milk shifted a seeded swap test): in a re-fitted shake, halibut,
   chicken or seitan for the pea protein stopped at the row's 105 g cap, under half its protein,
