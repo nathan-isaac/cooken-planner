@@ -28,7 +28,8 @@ to GitHub first.
 3. **Build settings** (later under the Worker's **Settings > Build**):
    - **Git branch**: `main`
    - **Build command**: `pnpm install --frozen-lockfile && pnpm validate`
-   - **Deploy command**: `pnpm exec wrangler deploy`
+   - **Deploy command**: `pnpm exec wrangler deploy` (the default `npx wrangler deploy` works too:
+     both run the pinned wrangler from `node_modules`)
    - **Preview command** (non-production branches): `pnpm exec wrangler preview`
    - **Root directory**: leave empty (the repo root holds `wrangler.jsonc` and the pnpm workspace)
    - **Build variables**: none needed. Node comes from `.node-version` and pnpm from
@@ -50,6 +51,19 @@ then the Vite build, in that order. Workers Builds runs the build command, then 
 command; its docs do not spell out that a failed build skips the deploy. It does not matter here:
 each build is a fresh clone, where `apps/planner/dist` exists only once every earlier step passed,
 so a deploy after a red build has no assets directory to upload and fails too.
+
+## Troubleshooting
+
+- "The Cloudflare application detection logic has been run in the root of a workspace instead of
+  targeting a specific project": wrangler found no config and tried to guess the app, which it
+  refuses to do at a pnpm workspace root. The first build (from `1ca6f13`, before
+  `wrangler.jsonc`) failed this way with `npx wrangler deploy` (wrangler 4.171.0). With
+  `wrangler.jsonc` at the repo root, wrangler reads it and never guesses: checked from a clean
+  clone on Node 24.22.1 with `pnpm install --frozen-lockfile`, `pnpm validate`, then
+  `npx wrangler deploy --dry-run`, with the pinned wrangler and with 4.171.0. Keep **Root
+  directory** empty so the build runs where `wrangler.jsonc` is.
+- "The name in your Wrangler configuration file ... must match the name of your Worker": the
+  Worker in the dashboard must be called `cooken-planner`.
 
 ## Locally
 
