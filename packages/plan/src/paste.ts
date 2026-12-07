@@ -475,8 +475,18 @@ function listOf(day: Day, slot: Slot, templates: readonly MealTemplate[]): MainS
 function toTemplate(name: string, rows: readonly Row[], slot: MainSlot): MealTemplate {
   const items = rows.map(templateItem);
   const kind = kindOfRows(rows);
-  const id = `${AD_HOC}${fnv1a(JSON.stringify([name, kind, items]))}`;
-  return { id, name, slot, kind, items };
+  return { id: adhocId({ name, kind, items }), name, slot, kind, items };
+}
+
+/**
+ * A pasted meal's id: a hash of its name, kind and rows (each row's fields in one order), so the
+ * same meal always has the same id and a meal brought in by a link can be checked against it.
+ */
+export function adhocId({ name, kind, items }: Pick<MealTemplate, "name" | "kind" | "items">) {
+  const rows = items.map(({ ingredient, role, grams, min, max, fixed }) =>
+    fixed ? { ingredient, role, grams, fixed } : { ingredient, role, grams, min, max },
+  );
+  return `${AD_HOC}${fnv1a(JSON.stringify([name, kind, rows]))}`;
 }
 
 /** The template at the slot (a copy becomes a meal of its own), the day refitted and on household portions. */

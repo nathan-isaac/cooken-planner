@@ -2,6 +2,7 @@ import { AD_HOC, dayOf, isLinked, mealIn, type Day, type DayMeal, type OwnMeal }
 import { SLOTS, type MealRow, type MealTemplate, type Slot } from "./fit.ts";
 import { isObject } from "./json.ts";
 import type { IngredientTable } from "./nutrition.ts";
+import { adhocId } from "./paste.ts";
 import { restoreTemplate, withTemplateRows } from "./saved.ts";
 
 /**
@@ -122,12 +123,12 @@ function readShared(
   table: IngredientTable,
 ): Shared {
   const dropped: string[] = [];
-  const adhoc = (Array.isArray(json.a) ? json.a.slice(0, LIMITS.adhoc) : [])
-    .map((t) => readAdhoc(t, table))
-    .filter((t): t is MealTemplate => {
-      if (!t) dropped.push("a pasted meal that no longer checks out");
-      return t !== null;
-    });
+  const adhoc: MealTemplate[] = [];
+  for (const v of Array.isArray(json.a) ? json.a.slice(0, LIMITS.adhoc) : []) {
+    const t = readAdhoc(v, table);
+    if (t && !adhoc.some((a) => a.id === t.id)) adhoc.push(t);
+    else dropped.push("a pasted meal that does not check out");
+  }
   const known = [...templates, ...adhoc];
   if (isObject(json.m)) {
     const meal = readMeal(json.m, known, table, dropped);
@@ -167,11 +168,15 @@ function readShared(
 
 const isSlot = (v: unknown): v is Slot => SLOTS.includes(v as Slot);
 
-/** A pasted meal carried by a link: checked like a save's, and like a pasted answer (no recipe parts, few rows, a short name). */
+/**
+ * A pasted meal carried by a link: checked like a save's and like a pasted answer (no recipe
+ * parts, few rows, a short name), its id the hash of its content (adhocId).
+ */
 function readAdhoc(v: unknown, table: IngredientTable): MealTemplate | null {
   const t = restoreTemplate(v, table);
   if (!t || t.name.length > LIMITS.name || t.items.length > LIMITS.rows) return null;
-  return t.items.every((i) => !table.get(i.ingredient)?.recipeOnly) ? t : null;
+  if (t.items.some((i) => table.get(i.ingredient)?.recipeOnly)) return null;
+  return adhocId(t) === t.id ? t : null;
 }
 
 function readMeal(

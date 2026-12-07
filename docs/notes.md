@@ -228,7 +228,8 @@ For now: a specific app to plan the user's meals from this data
   leaves the row locks. If a lock makes the meal unrealistic or the day unreachable, the
   realism messages and checks say so; a locked row never moves. Locks are saved with the day
   (older saves: none locked). User: "The locking can be undone when you say new day": New day
-  clears every ingredient lock (locked meals stay).
+  clears every ingredient lock (locked meals stay). With every meal locked New day is off, so
+  row locks stay until a meal is unlocked.
 - 2026-12-06, sharing by link (user: "make it so that you can store state in the URL, that way
   meals can be shared"): "Share day" and each meal's "Share" make a link with the plan after the
   # (nothing goes to a server, the static site needs no routes): `#v1.` and base64url of the
@@ -239,7 +240,9 @@ For now: a specific app to plan the user's meals from this data
   loads into the slot picked; loading is undoable and takes the link out of the address. The
   link is read strictly: unknown foods or meals, bad grams or a damaged, newer or too long link
   are left out and named (never a crash), at most 3 meals of 30 rows; how the shared plan
-  measures up (checks, realism) shows before loading. Copy link, or the phone's share sheet.
+  measures up (checks, realism) shows before loading. Copy link, or the phone's share sheet. A
+  pasted meal in a link must match its id (a hash of its content), so the same pasted meal loaded
+  back is one meal, never a duplicate.
 - 2026-12-05, swap suggestions leave out a food the row's bounds would cut short of the row's
   macro (found when adding A2 milk shifted a seeded swap test): in a re-fitted shake, halibut,
   chicken or seitan for the pea protein stopped at the row's 105 g cap, under half its protein,

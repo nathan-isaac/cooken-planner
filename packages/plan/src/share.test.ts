@@ -104,49 +104,6 @@ describe("a shared link (2026-12-06)", () => {
     if (!shared.ok) expect(shared.reason).toContain("pasted meal");
   });
 
-  it("keeps a shared pasted meal apart from one of the same id the day already has", async () => {
-    const mine = {
-      id: "adhoc:same",
-      name: "Mine",
-      slot: "lunch" as const,
-      items: [
-        { ingredient: "brown-rice-cooked", grams: 100, role: "grain" as const, min: 50, max: 200 },
-      ],
-    };
-    const theirs = {
-      ...mine,
-      name: "Theirs",
-      items: [
-        { ingredient: "quinoa-cooked", grams: 120, role: "grain" as const, min: 50, max: 200 },
-      ],
-    };
-    const own = {
-      ...generated,
-      adhoc: [mine],
-      meals: generated.meals.map((m) =>
-        m.slot === "lunch"
-          ? {
-              ...m,
-              template: "adhoc:same",
-              name: "Mine",
-              items: [{ ingredient: "brown-rice-cooked", grams: 100 }],
-            }
-          : m,
-      ),
-    };
-    const meal = {
-      template: "adhoc:same",
-      name: "Theirs",
-      slot: "lunch" as const,
-      locked: false,
-      items: [{ ingredient: "quinoa-cooked", grams: 120 }],
-    };
-    const loaded = withSharedMeal(own, "extra", meal, [theirs]);
-    expect(loaded.adhoc.map((t) => t.name).sort()).toEqual(["Mine", "Theirs"]);
-    expect(mealIn(loaded, "extra")!.template).not.toBe("adhoc:same");
-    expect(mealIn(loaded, "lunch")!.template).toBe("adhoc:same");
-  });
-
   it("carries a meal pasted from an AI answer with it", async () => {
     const prompt = buildPrompt(generated, "lunch", MEALS, TABLE);
     const dayHash = /"dayHash":\s*"([0-9a-f]+)"/.exec(prompt)![1];
@@ -174,6 +131,18 @@ describe("a shared link (2026-12-06)", () => {
     if (!shared.ok || shared.kind !== "day") throw new Error(JSON.stringify(shared));
     expect(shared.day.adhoc.map((t) => t.name)).toEqual(["Tofu bowl"]);
     expect(rows(shared.day, "lunch")).toEqual(rows(pasted.day, "lunch"));
+    // Loading its own pasted meal back into the day keeps one copy of it.
+    const meal = await open((await shareMeal(pasted.day, "lunch"))!);
+    if (!meal.ok || meal.kind !== "meal") throw new Error(JSON.stringify(meal));
+    const twice = withSharedMeal(pasted.day, "extra", meal.meal, meal.adhoc);
+    expect(twice.adhoc.map((t) => t.name)).toEqual(["Tofu bowl"]);
+    expect(mealIn(twice, "extra")!.template).toBe(mealIn(pasted.day, "lunch")!.template);
+    // A pasted meal whose rows do not match its id (changed by hand) is left out.
+    const forged = { ...pasted.day.adhoc[0]!, name: "Forged" };
+    const left = await open(
+      await link({ a: [forged], d: [{ s: "lunch", t: forged.id, i: [["tofu-firm", 150]] }] }),
+    );
+    expect(left.ok).toBe(false);
   });
 
   it("is short: a day well under 600 characters, a meal under 300", async () => {

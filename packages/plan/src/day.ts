@@ -164,8 +164,8 @@ export const dayOf = (meals: readonly DayMeal[], adhoc: readonly MealTemplate[])
 
 /**
  * The day with a shared meal eaten at `slot` (added when the day has none there): its grams and
- * locks as shared, its pasted meal brought along; copies of the slot follow it. A pasted meal of
- * the same id but other rows than one the day has comes in under an id of its own.
+ * locks as shared, its pasted meal brought along unless the day has it (a pasted meal's id is a
+ * hash of its content, see adhocId); copies of the slot follow it.
  */
 export function withSharedMeal(
   day: Day,
@@ -173,16 +173,8 @@ export function withSharedMeal(
   meal: OwnMeal,
   adhoc: readonly MealTemplate[],
 ): Day {
-  let template = meal.template;
-  const brought: MealTemplate[] = [];
-  for (const t of adhoc) {
-    const mine = day.adhoc.find((a) => a.id === t.id);
-    if (mine && JSON.stringify(mine) === JSON.stringify(t)) continue;
-    const id = mine ? `${t.id}-shared` : t.id;
-    if (t.id === template) template = id;
-    brought.push({ ...t, id });
-  }
-  return put({ ...day, adhoc: [...day.adhoc, ...brought] }, { ...meal, template, slot });
+  const brought = adhoc.filter((t) => !day.adhoc.some((a) => a.id === t.id));
+  return put({ ...day, adhoc: [...day.adhoc, ...brought] }, { ...meal, slot });
 }
 
 /** A copy of the meal at `slot` becomes a meal of its own at `at`, same grams and lock. */
