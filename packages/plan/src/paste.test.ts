@@ -16,6 +16,7 @@ import {
   readAnswer,
   removeMeal,
   roleRange,
+  setItems,
   setLocked,
   TABLE,
   templatesOf,
@@ -199,6 +200,20 @@ describe("reading a pasted answer", () => {
     expect(row(20)).toBe(50);
     expect(row(170)).toBe(150);
     expect(kinds(eggs(180))).toEqual(["grams"]);
+  });
+
+  it("keeps another meal's locked ingredient as it is when the day is re-fitted around the paste", () => {
+    const breakfast = mealIn(day, "breakfast")!;
+    const row = breakfast.items.findIndex((p) => p.ingredient !== "walnuts");
+    const grams = breakfast.items[row]!.grams + 7;
+    const locked = setItems(
+      day,
+      "breakfast",
+      breakfast.items.map((p, i) => (i === row ? { ...p, grams, locked: true } : p)),
+    );
+    const result = paste(answer({}, locked), locked);
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(mealIn(result.day, "breakfast")!.items[row]).toMatchObject({ grams, locked: true });
   });
 
   it("keeps the pasted meal in the day across a save and reload, and drops pasted meals no longer eaten", () => {

@@ -189,6 +189,26 @@ describe("saving a day", () => {
     tiedByFood(items);
   });
 
+  it("keeps an ingredient's lock across a save and reload; a save without locks has none", () => {
+    const items = mealIn(generated, "lunch")!.items.map((p, i) =>
+      i === 0 ? { ...p, locked: true } : p,
+    );
+    const day = setItems(generated, "lunch", items);
+    const saved = { day, fitted: false, snapped: false };
+    expect(decode(json(encodeSaved(saved, MEALS)))).toEqual(saved);
+    const old = json(encodeSaved({ day: generated, fitted: true, snapped: true }, MEALS));
+    expect(mealIn(decode(old)!.day, "lunch")!.items.some((p) => p.locked)).toBe(false);
+    // Rows tied again by food (an older template) keep their lock too.
+    const value = json(encodeSaved(saved, MEALS));
+    const lunch = value.day.meals.find((m: { slot: string }) => m.slot === "lunch");
+    delete lunch.rows;
+    for (const p of lunch.items) delete p.templateRow;
+    expect(mealIn(decode(value)!.day, "lunch")!.items[0]!.locked).toBe(true);
+    const bad = json(encodeSaved(saved, MEALS));
+    bad.day.meals.find((m: { slot: string }) => m.slot === "lunch").items[0].locked = "yes";
+    expect(decode(bad)).toBeNull();
+  });
+
   it("brings back every kind of day as it was", () => {
     for (const day of [EMPTY_DAY, generated, linked, withBowl, setLocked(linked, "extra", true)])
       for (const [fitted, snapped] of [

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** Mobile checks on the production build (`pnpm e2e`): phones and a tablet, WebKit for iOS. */
+/** Browser checks on the production build (`pnpm e2e`): desktop, phones and a tablet, WebKit for iOS. */
 const PORT = 5195;
 
 export default defineConfig({
@@ -16,6 +16,12 @@ export default defineConfig({
     timeout: 120_000,
   },
   projects: [
+    // A mouse on a wide screen: the features, not the touch sizes (mobile.spec).
+    {
+      name: "desktop",
+      use: { browserName: "chromium", viewport: { width: 1280, height: 900 } },
+      testIgnore: /mobile\.spec/,
+    },
     {
       name: "phone-360",
       use: {

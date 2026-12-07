@@ -5,6 +5,7 @@ import {
   EMPTY_DAY,
   evaluateDay,
   evaluateMeal,
+  fixDay,
   generateDay,
   mealIn,
   MEALS,
@@ -407,5 +408,82 @@ describe("a new day", () => {
       const open = locked.includes("breakfast") ? "lunch" : "breakfast";
       expect(at(day, open)?.template).not.toBe(at(start, open)?.template);
     }
+  });
+});
+
+describe("an ingredient locked (2026-12-06)", () => {
+  // User: "Add the option to lock an ingredient, so that when you say balance, it doesn't adjust
+  // that ingredient amount."
+  const start = choose(
+    "lunch",
+    "black-beans-rice",
+    choose("breakfast", "overnight-oats", EMPTY_DAY),
+  );
+  /** The day with one lunch row set by hand and locked. */
+  const lockedAt = (ingredient: string, grams: number) =>
+    setItems(
+      start,
+      "lunch",
+      at(start, "lunch")!.items.map((p) =>
+        p.ingredient === ingredient ? { ...p, grams, locked: true } : p,
+      ),
+    );
+  const grams = (day: Day, slot: Slot, ingredient: string) =>
+    at(day, slot)!.items.find((p) => p.ingredient === ingredient)?.grams;
+
+  it("keeps its grams through a re-fit and snapping, the rest of the day fits around it", () => {
+    const day = lockedAt("seitan-homemade", 203);
+    const fitted = balanceDay(day, MEALS, TABLE);
+    expect(grams(fitted, "lunch", "seitan-homemade")).toBe(203);
+    expect(at(fitted, "lunch")!.items.find((p) => p.ingredient === "seitan-homemade")?.locked).toBe(
+      true,
+    );
+    expect(at(fitted, "lunch")!.items).not.toEqual(at(day, "lunch")!.items);
+    expect(grams(snapDay(fitted, MEALS, TABLE).day, "lunch", "seitan-homemade")).toBe(203);
+  });
+
+  it("is never changed, removed or swapped by a suggestion", () => {
+    const day = lockedAt("olive-oil-ev", 60);
+    const index = at(day, "lunch")!.items.findIndex((p) => p.ingredient === "olive-oil-ev");
+    const suggestions = fixDay(day, MEALS, TABLE)?.suggestions ?? [];
+    expect(suggestions.length).toBeGreaterThan(0);
+    for (const s of suggestions) {
+      const at = "index" in s.fix ? s.fix.index : -1;
+      expect(s.fix.slot === "lunch" && at === index, s.fix.kind).toBe(false);
+      expect(grams(s.day, "lunch", "olive-oil-ev")).toBe(60);
+    }
+  });
+
+  it("stays where the user put it when that makes the meal unrealistic, and says so", () => {
+    const day = balanceDay(lockedAt("olive-oil-ev", 150), MEALS, TABLE);
+    expect(grams(day, "lunch", "olive-oil-ev")).toBe(150);
+    expect(
+      evaluateDay(day, MEALS, TABLE).meals.lunch!.realism.problems.map((p) => p.rule),
+    ).toContain("row");
+  });
+
+  it("counts locked walnuts as placed and never adds a second walnut row for the rest", () => {
+    const day = setItems(
+      start,
+      "breakfast",
+      at(start, "breakfast")!.items.map((p) =>
+        p.ingredient === "walnuts" ? { ...p, grams: 20, locked: true } : p,
+      ),
+    );
+    const fitted = balanceDay(day, MEALS, TABLE);
+    const walnuts = at(fitted, "breakfast")!.items.filter((p) => p.ingredient === "walnuts");
+    expect(walnuts.map((p) => p.grams)).toEqual([20]);
+  });
+
+  it("is undone by a new day, which starts unlocked (meal locks stay)", () => {
+    // User: "The locking can be undone when you say new day."
+    const day = lock(lockedAt("seitan-homemade", 203), "lunch");
+    const next = newDay(day, MEALS, TABLE);
+    expect(at(next, "lunch")!.locked).toBe(true);
+    for (const slot of ["breakfast", "lunch"] as const)
+      expect(
+        at(next, slot)!.items.some((p) => p.locked),
+        slot,
+      ).toBe(false);
   });
 });

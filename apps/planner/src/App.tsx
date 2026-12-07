@@ -114,6 +114,20 @@ export function App() {
         (result.refitted ? "; the day was re-fitted around it." : "; nothing else changed."),
     );
   };
+  /** Lock or unlock a row's amount: no grams change, so the day stays as fitted as it was. */
+  const lockItem = (slot: Slot, index: number, locked: boolean) => {
+    const items = (mealIn(day, slot)?.items ?? []).map((p, i) => {
+      if (i !== index) return p;
+      const row = { ...p, locked: true };
+      if (!locked) delete (row as { locked?: boolean }).locked;
+      return row;
+    });
+    const name = TABLE.get(items[index]?.ingredient ?? "")?.name;
+    commit(
+      { day: setItems(day, slot, items) },
+      locked ? `Locked ${name}: Balance keeps its grams.` : `Unlocked ${name}.`,
+    );
+  };
   const applyFix = (s: Suggestion) =>
     commit({ day: s.day, fitted: false }, `Applied: ${describeFix(s.fix)}.`);
   const allLocked = owners(day).every((p) => p.meal.locked);
@@ -234,6 +248,7 @@ export function App() {
             onLock={(locked) => commit({ day: setLocked(day, slot, locked) })}
             onItems={(items) => editItems(slot, items)}
             onSwapItem={(index, to) => swapItem(slot, index, to)}
+            onLockItem={(index, locked) => lockItem(slot, index, locked)}
             onCopyPrompt={() => navigator.clipboard.writeText(buildPrompt(day, slot, MEALS, TABLE))}
             onPaste={() => setPasting(slot)}
           />

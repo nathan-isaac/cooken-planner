@@ -215,6 +215,20 @@ For now: a specific app to plan the user's meals from this data
   kept, never flagged nor clamped. Sweeps after both: realistic 231, on target 231 (pancakes +
   garbanzos now meets, was 230), breakfast twice 203 (unchanged); snapped 227 (was 228), lunch
   twice snapped 197 (was 198), both from the lighter pancakes.
+- 2026-12-06, the user accepted snapped 227 (was 228) and lunch twice snapped 197 (was 198) after
+  the pancake batch was weighed.
+- 2026-12-06, an ingredient locked (user): "Add the option to lock an ingredient, so that when you
+  say balance, it doesn't adjust that ingredient amount. It needs to work for both desktop and
+  mobile." Each row has a lock button (desktop: beside swap and remove; phone: before the name),
+  "Lock <food> amount". A locked row keeps its grams through Balance, every re-fit, snapping,
+  the suggestions (never adjusted, removed or swapped by one) and a paste into another meal; a
+  locked walnut row counts toward the 1/4 cup and no second walnut row is added beside it. The
+  user may still type its grams (it stays locked); swap and remove are off until it is unlocked.
+  A locked meal keeps everything as it is and shows which rows are locked; unlocking the meal
+  leaves the row locks. If a lock makes the meal unrealistic or the day unreachable, the
+  realism messages and checks say so; a locked row never moves. Locks are saved with the day
+  (older saves: none locked). User: "The locking can be undone when you say new day": New day
+  clears every ingredient lock (locked meals stay).
 - 2026-12-05, swap suggestions leave out a food the row's bounds would cut short of the row's
   macro (found when adding A2 milk shifted a seeded swap test): in a re-fitted shake, halibut,
   chicken or seitan for the pea protein stopped at the row's 105 g cap, under half its protein,

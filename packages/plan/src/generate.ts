@@ -32,6 +32,15 @@ import { TARGETS } from "./targets.ts";
 
 const isWalnut = (p: MealRow, table: IngredientTable) =>
   lookup(table, p.ingredient).tags?.includes("walnut") ?? false;
+/** A row with its ingredient lock taken off. */
+function unlocked(p: MealRow): MealRow {
+  const row = { ...p };
+  delete row.locked;
+  return row;
+}
+
+/** A walnut row the planner may resize: in an unlocked meal, not locked by the user. */
+const isFreeWalnut = (p: MealRow, table: IngredientTable) => isWalnut(p, table) && !p.locked;
 
 /** The day with the given own meals' rows replaced; copies follow the meal they copy. */
 function withRows(day: Day, rows: ReadonlyMap<Slot, MealRow[]>): Day {
@@ -42,11 +51,12 @@ function withRows(day: Day, rows: ReadonlyMap<Slot, MealRow[]>): Day {
   return { ...day, meals };
 }
 
-/** The day's walnuts that locked meals do not already hold. */
+/** The day's walnuts that locked meals and locked walnut rows do not already hold. */
 function walnutsLeft(day: Day, table: IngredientTable): number {
-  const held = owners(day)
-    .filter((p) => p.meal.locked)
-    .reduce((g, p) => g + gramsTagged(p.meal.items, table, "walnut") * p.count, 0);
+  const held = owners(day).reduce((g, p) => {
+    const kept = p.meal.locked ? p.meal.items : p.meal.items.filter((r) => r.locked);
+    return g + gramsTagged(kept, table, "walnut") * p.count;
+  }, 0);
   return Math.max(0, walnutTarget(table) - held);
 }
 
@@ -55,8 +65,11 @@ function splitAmongCarriers(carriers: readonly Planned[], left: number, table: I
   const copies = carriers.reduce((n, p) => n + p.count, 0);
   return new Map(
     carriers.map(({ meal }): [Slot, MealRow[]] => {
-      const each = left / copies / meal.items.filter((r) => isWalnut(r, table)).length;
-      return [meal.slot, meal.items.map((r) => (isWalnut(r, table) ? { ...r, grams: each } : r))];
+      const each = left / copies / meal.items.filter((r) => isFreeWalnut(r, table)).length;
+      return [
+        meal.slot,
+        meal.items.map((r) => (isFreeWalnut(r, table) ? { ...r, grams: each } : r)),
+      ];
     }),
   );
 }
@@ -83,14 +96,14 @@ function addToFirstUnlocked(day: Day, left: number, table: IngredientTable) {
 function placeWalnuts(day: Day, table: IngredientTable): Day {
   const left = walnutsLeft(day, table);
   const carriers = owners(day).filter(
-    (p) => !p.meal.locked && p.meal.items.some((r) => isWalnut(r, table)),
+    (p) => !p.meal.locked && p.meal.items.some((r) => isFreeWalnut(r, table)),
   );
-  return withRows(
-    day,
-    carriers.length
-      ? splitAmongCarriers(carriers, left, table)
-      : addToFirstUnlocked(day, left, table),
+  // A walnut row the user locked stays as it is, and no second row is added beside it.
+  const lockedRow = owners(day).some((p) =>
+    p.meal.items.some((r) => r.locked && isWalnut(r, table)),
   );
+  if (carriers.length) return withRows(day, splitAmongCarriers(carriers, left, table));
+  return lockedRow ? day : withRows(day, addToFirstUnlocked(day, left, table));
 }
 
 /** Each own meal as a fit: locked ones fixed, the rest with their bounds and caps. */
@@ -292,7 +305,14 @@ export function newDay(day: Day, templates: readonly MealTemplate[], table: Ingr
   const slots = slotsOf(day);
   const slot = slots.find((s) => !mealIn(day, s)?.locked);
   if (!slot) return day;
-  const kept: Day = { ...day, meals: day.meals.filter((m) => mealIn(day, m.slot)?.locked) };
+  // A new day starts with no ingredient locked (user: "The locking can be undone when you say
+  // new day"); locked meals stay.
+  const kept: Day = {
+    ...day,
+    meals: day.meals
+      .filter((m) => mealIn(day, m.slot)?.locked)
+      .map((m) => (isLinked(m) ? m : { ...m, items: m.items.map(unlocked) })),
+  };
   const choices = choicesFor(slot, templatesOf(day, templates)).filter(
     (t) => t.id !== mealIn(day, slot)?.template,
   );

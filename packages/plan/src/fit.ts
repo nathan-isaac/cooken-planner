@@ -69,6 +69,8 @@ export interface MealRow extends Portion {
    * the row's bounds. None for a row the user added.
    */
   templateRow?: number;
+  /** Locked by the user (2026-12-06): the planner never changes its grams; the user still may. */
+  locked?: boolean;
 }
 
 /** A planned meal: a template from the user's meal list, with its own grams. */
@@ -144,7 +146,7 @@ export function fitItems(
 ): FitItem[] {
   return meal.items.map((p) => {
     const { role, bounds } = rowSpec(p, template, table);
-    if (!bounds) return kept(p);
+    if (!bounds || p.locked) return kept(p);
     const { grams: shape, min, max } = bounds;
     return { ingredient: p.ingredient, shape, min, max, stiffness: stiffnessOf(role, template) };
   });

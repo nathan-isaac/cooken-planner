@@ -184,10 +184,13 @@ function restoreDayMeal(
 function restoreRow(p: unknown, table: IngredientTable): MealRow | null {
   if (!isObject(p) || typeof p.ingredient !== "string" || !table.has(p.ingredient)) return null;
   if (!isGrams(p.grams)) return null;
+  // Saves from before ingredient locks (2026-12-06) have none: every row unlocked.
+  if (p.locked !== undefined && typeof p.locked !== "boolean") return null;
+  const lock = p.locked ? { locked: true } : {};
   const row = p.templateRow;
-  if (row === undefined) return { ingredient: p.ingredient, grams: p.grams };
+  if (row === undefined) return { ingredient: p.ingredient, grams: p.grams, ...lock };
   if (!Number.isInteger(row) || (row as number) < 0) return null;
-  return { ingredient: p.ingredient, grams: p.grams, templateRow: row as number };
+  return { ingredient: p.ingredient, grams: p.grams, templateRow: row as number, ...lock };
 }
 
 /**
@@ -239,11 +242,10 @@ function restoreMeal(
  */
 function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
   const free = template.items.map((t, i) => ({ ingredient: t.ingredient, i }));
-  const items = meal.items.map(({ ingredient, grams }): MealRow => {
+  const items = meal.items.map(({ ingredient, grams, locked }): MealRow => {
     const at = free.findIndex((t) => t.ingredient === ingredient);
-    return at < 0
-      ? { ingredient, grams }
-      : { ingredient, grams, templateRow: free.splice(at, 1)[0]!.i };
+    const row = { ingredient, grams, ...(locked ? { locked } : {}) };
+    return at < 0 ? row : { ...row, templateRow: free.splice(at, 1)[0]!.i };
   });
   return { ...meal, items };
 }
