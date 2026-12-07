@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  adhocId,
   EMPTY_DAY,
   generateDay,
   linkMeal,
@@ -137,6 +138,14 @@ describe("a shared link (2026-12-06)", () => {
     const twice = withSharedMeal(pasted.day, "extra", meal.meal, meal.adhoc);
     expect(twice.adhoc.map((t) => t.name)).toEqual(["Tofu bowl"]);
     expect(mealIn(twice, "extra")!.template).toBe(mealIn(pasted.day, "lunch")!.template);
+    // A note is part of the id, and kept short.
+    const noted = { ...pasted.day.adhoc[0]!, note: "x".repeat(10) };
+    const notedLink = (t: typeof noted) =>
+      link({ a: [t], d: [{ s: "lunch", t: t.id, i: [["tofu-firm", 150]] }] });
+    expect((await open(await notedLink(noted))).ok).toBe(false);
+    expect((await open(await notedLink({ ...noted, id: adhocId(noted) }))).ok).toBe(true);
+    const long = { ...noted, note: "x".repeat(201) };
+    expect((await open(await notedLink({ ...long, id: adhocId(long) }))).ok).toBe(false);
     // A pasted meal whose rows do not match its id (changed by hand) is left out.
     const forged = { ...pasted.day.adhoc[0]!, name: "Forged" };
     const left = await open(

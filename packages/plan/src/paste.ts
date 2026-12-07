@@ -479,14 +479,21 @@ function toTemplate(name: string, rows: readonly Row[], slot: MainSlot): MealTem
 }
 
 /**
- * A pasted meal's id: a hash of its name, kind and rows (each row's fields in one order), so the
+ * A pasted meal's id: a hash of its name, kind, rows (each row's fields in one order) and note, so the
  * same meal always has the same id and a meal brought in by a link can be checked against it.
  */
-export function adhocId({ name, kind, items }: Pick<MealTemplate, "name" | "kind" | "items">) {
+export function adhocId({
+  name,
+  kind,
+  items,
+  note,
+}: Pick<MealTemplate, "name" | "kind" | "items" | "note">) {
   const rows = items.map(({ ingredient, role, grams, min, max, fixed }) =>
     fixed ? { ingredient, role, grams, fixed } : { ingredient, role, grams, min, max },
   );
-  return `${AD_HOC}${fnv1a(JSON.stringify([name, kind, rows]))}`;
+  // A note is hashed when there is one (a pasted meal has none, so its id is as it always was).
+  const content = note === undefined ? [name, kind, rows] : [name, kind, rows, note];
+  return `${AD_HOC}${fnv1a(JSON.stringify(content))}`;
 }
 
 /** The template at the slot (a copy becomes a meal of its own), the day refitted and on household portions. */

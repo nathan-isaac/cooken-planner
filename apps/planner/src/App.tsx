@@ -126,13 +126,13 @@ export function App() {
       // Inputs keep their own text undo.
       if (e.key.toLowerCase() !== "z" || !(e.metaKey || e.ctrlKey) || e.shiftKey) return;
       // A dialog owns the keyboard: the day behind it stays as it is.
-      if (pasting || isTyping(document.activeElement)) return;
+      if (pasting || sharing || isTyping(document.activeElement)) return;
       e.preventDefault();
       undo();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, pasting]);
+  }, [undo, pasting, sharing]);
 
   useEffect(() => {
     if (!notice) return;

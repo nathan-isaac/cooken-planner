@@ -222,7 +222,8 @@ For now: a specific app to plan the user's meals from this data
   mobile." Each row has a lock button (desktop: beside swap and remove; phone: before the name),
   "Lock <food> amount". A locked row keeps its grams through Balance, every re-fit, snapping,
   the suggestions (never adjusted, removed or swapped by one) and a paste into another meal; a
-  locked walnut row counts toward the 1/4 cup and no second walnut row is added beside it. The
+  locked walnut row counts toward the 1/4 cup, no second walnut row is added beside it, and the
+  rest goes to another unlocked meal. The
   user may still type its grams (it stays locked); swap and remove are off until it is unlocked.
   A locked meal keeps everything as it is and shows which rows are locked; unlocking the meal
   leaves the row locks. If a lock makes the meal unrealistic or the day unreachable, the

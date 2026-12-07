@@ -76,6 +76,18 @@ test("shares one meal, loaded into the slot the user picks", async ({ page, brow
   await other.context().close();
 });
 
+test("leaves the day alone on Ctrl+Z while the share dialog is open", async ({ page }) => {
+  const label = (await page.locator('[id="meal-lunch-g-0"]').getAttribute("aria-label"))!;
+  const name = label.replace(/ grams$/, "");
+  await press(page.getByRole("button", { name: `Lock ${name} amount` }));
+  await press(page.getByRole("button", { name: "Share day" }));
+  await expect(page.getByRole("dialog").getByLabel("Link")).toHaveValue(/#v1\./);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Meta+z");
+  await press(page.getByRole("dialog").getByRole("button", { name: "Close" }));
+  await expect(page.getByRole("button", { name: `Unlock ${name} amount` })).toBeVisible();
+});
+
 test("says so for a damaged link and keeps the day as it is", async ({ page }) => {
   const before = await amounts(page, "lunch");
   await page.goto("/#v1.AAAA");

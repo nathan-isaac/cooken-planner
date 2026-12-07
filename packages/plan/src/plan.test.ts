@@ -463,7 +463,7 @@ describe("an ingredient locked (2026-12-06)", () => {
     ).toContain("row");
   });
 
-  it("counts locked walnuts as placed and never adds a second walnut row for the rest", () => {
+  it("counts locked walnuts as placed, puts the rest in another meal, never a second row beside them", () => {
     const day = setItems(
       start,
       "breakfast",
@@ -474,6 +474,11 @@ describe("an ingredient locked (2026-12-06)", () => {
     const fitted = balanceDay(day, MEALS, TABLE);
     const walnuts = at(fitted, "breakfast")!.items.filter((p) => p.ingredient === "walnuts");
     expect(walnuts.map((p) => p.grams)).toEqual([20]);
+    // The rest of the 1/4 cup goes to the other meal (review t1796606828709).
+    expect(grams(fitted, "lunch", "walnuts")).toBe(9);
+    expect(evaluateDay(fitted, MEALS, TABLE).checks.find((c) => c.id === "walnuts")!.pass).toBe(
+      true,
+    );
   });
 
   it("is set and taken off one row at a time, its grams as they are", () => {

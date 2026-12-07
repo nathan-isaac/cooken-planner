@@ -37,7 +37,9 @@ const PHONE_ROW =
   "@max-md:grid @max-md:grid-cols-[2.75rem_minmax(0,1fr)_6.5rem_5.75rem] @max-md:items-center @max-md:gap-x-1.5 @max-md:gap-y-0.5 @max-md:py-1.5";
 /** Lock, swap and remove: small beside a wide table, 44 px on a phone or any touch screen. */
 const ROW_BUTTON =
-  "grid size-6 flex-none cursor-pointer place-items-center rounded-md disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent @max-md:size-11 pointer-coarse:size-11";
+  "grid size-6 flex-none cursor-pointer place-items-center rounded-md @max-md:size-11 pointer-coarse:size-11";
+/** Swap and remove while their row is locked: there but off. */
+const OFF = "disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent";
 const BY_MACRO: PickerSection[] = groupByMacro(INGREDIENTS).map((g) => ({
   key: g.group,
   label: g.label,
@@ -593,7 +595,7 @@ export function MealCard({
                             p.locked
                               ? "bg-accent text-accent-ink hover:brightness-110"
                               : "text-muted hover:bg-surface-2 hover:text-accent"
-                          } ${locked && !p.locked ? "invisible" : ""} disabled:opacity-100`}
+                          } ${locked && !p.locked ? "invisible" : ""} disabled:cursor-default`}
                         >
                           <LockIcon locked={p.locked === true} />
                         </button>
@@ -613,7 +615,7 @@ export function MealCard({
                             aria-expanded={swapping === i}
                             disabled={locked || p.locked}
                             onClick={() => setSwapping(swapping === i ? null : i)}
-                            className={`${ROW_BUTTON} hover:bg-surface-2 hover:text-accent ${
+                            className={`${ROW_BUTTON} ${OFF} hover:bg-surface-2 hover:text-accent ${
                               swapping === i ? "bg-surface-2 text-accent" : "text-muted"
                             }`}
                           >
@@ -622,7 +624,7 @@ export function MealCard({
                           <button
                             type="button"
                             title={p.locked ? `Unlock ${name} to remove it` : "Remove"}
-                            className={`${ROW_BUTTON} text-base leading-none text-muted hover:bg-fail-bg hover:text-fail`}
+                            className={`${ROW_BUTTON} ${OFF} text-base leading-none text-muted hover:bg-fail-bg hover:text-fail`}
                             aria-label={`Remove ${name}`}
                             disabled={locked || p.locked}
                             onClick={() => onItems(items.filter((_, j) => j !== i))}

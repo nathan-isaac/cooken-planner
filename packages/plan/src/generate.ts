@@ -70,7 +70,10 @@ function splitAmongCarriers(carriers: readonly Planned[], left: number, table: I
 
 /** The walnuts as a new row of the first unlocked meal (split by its copies), if any are left. */
 function addToFirstUnlocked(day: Day, left: number, table: IngredientTable) {
-  const first = owners(day).find((p) => !p.meal.locked);
+  // Never a second walnut row beside one the user locked.
+  const first = owners(day).find(
+    (p) => !p.meal.locked && !p.meal.items.some((r) => r.locked && isWalnut(r, table)),
+  );
   const walnut = [...table.values()].find((i) => i.tags?.includes("walnut"));
   const placed = new Map<Slot, MealRow[]>();
   if (left && first && walnut)
@@ -85,19 +88,20 @@ function addToFirstUnlocked(day: Day, left: number, table: IngredientTable) {
  * The day's 1/4 cup of walnuts, split over the meals that carry them: what
  * locked meals hold counts first, the rest is shared evenly by every copy of
  * an unlocked meal with walnuts (two linked shakes: 14.5 g each). With none
- * there, they go into the first unlocked meal.
+ * there, they go into the first unlocked meal without a walnut row the user
+ * locked (a locked row stays as it is, never with a second beside it).
  */
 function placeWalnuts(day: Day, table: IngredientTable): Day {
   const left = walnutsLeft(day, table);
   const carriers = owners(day).filter(
     (p) => !p.meal.locked && p.meal.items.some((r) => isFreeWalnut(r, table)),
   );
-  // A walnut row the user locked stays as it is, and no second row is added beside it.
-  const lockedRow = owners(day).some((p) =>
-    p.meal.items.some((r) => r.locked && isWalnut(r, table)),
+  return withRows(
+    day,
+    carriers.length
+      ? splitAmongCarriers(carriers, left, table)
+      : addToFirstUnlocked(day, left, table),
   );
-  if (carriers.length) return withRows(day, splitAmongCarriers(carriers, left, table));
-  return lockedRow ? day : withRows(day, addToFirstUnlocked(day, left, table));
 }
 
 /** Each own meal as a fit: locked ones fixed, the rest with their bounds and caps. */

@@ -3,7 +3,7 @@ import { SLOTS, type MealRow, type MealTemplate, type Slot } from "./fit.ts";
 import { isObject } from "./json.ts";
 import type { IngredientTable } from "./nutrition.ts";
 import { adhocId } from "./paste.ts";
-import { restoreTemplate, withTemplateRows } from "./saved.ts";
+import { restoreTemplate, withTemplateRows } from "./template-io.ts";
 
 /**
  * A day or one meal in a link (2026-12-06, user: "make it so that you can store state in the URL,
@@ -22,6 +22,7 @@ const LIMITS = {
   adhoc: 3,
   grams: 5000,
   name: 80,
+  note: 200,
 } as const;
 
 interface SharedMealJson {
@@ -95,26 +96,39 @@ export async function openShared(
   templates: readonly MealTemplate[],
   table: IngredientTable,
 ): Promise<Shared> {
+  if (typeof DecompressionStream !== "function")
+    return fail("This browser cannot open shared links; a recent one can.");
+  const parsed = parseFragment(fragment);
+  if ("reason" in parsed) return fail(parsed.reason);
+  const read = await readJson(parsed.payload);
+  if ("reason" in read) return fail(read.reason);
+  return isObject(read.json) ? readShared(read.json, templates, table) : fail(NO_PLAN);
+}
+
+const NO_PLAN = "This link holds no shared plan.";
+const fail = (reason: string): Shared => ({ ok: false, reason });
+
+/** The payload of a `v1.` fragment, or why there is none to read. */
+function parseFragment(fragment: string): { payload: string } | { reason: string } {
   const found = /^#?v(\d+)\.([A-Za-z0-9_-]+)$/.exec(fragment.trim());
-  if (!found) return { ok: false, reason: "This link holds no shared plan." };
-  if (Number(found[1]) !== SHARE_VERSION)
+  if (!found) return { reason: NO_PLAN };
+  const version = Number(found[1]);
+  if (version > SHARE_VERSION)
     return {
-      ok: false,
-      reason:
-        Number(found[1]) > SHARE_VERSION
-          ? "This link was made by a newer version of the planner; reload the page to get it."
-          : "This link is from an older format the planner no longer reads.",
+      reason: "This link was made by a newer version of the planner; reload the page to get it.",
     };
-  if (found[2]!.length > LIMITS.link)
-    return { ok: false, reason: "This link is too long to be a plan." };
-  let json: unknown;
+  if (version < SHARE_VERSION)
+    return { reason: "This link is from an older format the planner no longer reads." };
+  if (found[2]!.length > LIMITS.link) return { reason: "This link is too long to be a plan." };
+  return { payload: found[2]! };
+}
+
+async function readJson(payload: string): Promise<{ json: unknown } | { reason: string }> {
   try {
-    json = JSON.parse(await unpack(found[2]!));
+    return { json: JSON.parse(await unpack(payload)) };
   } catch {
-    return { ok: false, reason: "This link is damaged: part of it is missing or changed." };
+    return { reason: "This link is damaged: part of it is missing or changed." };
   }
-  if (!isObject(json)) return { ok: false, reason: "This link holds no shared plan." };
-  return readShared(json, templates, table);
 }
 
 function readShared(
@@ -123,60 +137,94 @@ function readShared(
   table: IngredientTable,
 ): Shared {
   const dropped: string[] = [];
-  const adhoc: MealTemplate[] = [];
-  for (const v of Array.isArray(json.a) ? json.a.slice(0, LIMITS.adhoc) : []) {
-    const t = readAdhoc(v, table);
-    if (t && !adhoc.some((a) => a.id === t.id)) adhoc.push(t);
-    else dropped.push("a pasted meal that does not check out");
-  }
+  const adhoc = readAdhocs(json.a, table, dropped);
   const known = [...templates, ...adhoc];
-  if (isObject(json.m)) {
-    const meal = readMeal(json.m, known, table, dropped);
-    if (!meal)
-      return { ok: false, reason: dropped.join("; ") || "The shared meal does not check out." };
-    return { ok: true, kind: "meal", meal, adhoc: adhocFor(adhoc, [meal]), dropped };
-  }
-  if (!Array.isArray(json.d)) return { ok: false, reason: "This link holds no shared plan." };
-  const meals: DayMeal[] = [];
-  for (const v of json.d.slice(0, LIMITS.meals)) {
-    if (!isObject(v) || !isSlot(v.s) || meals.some((m) => m.slot === v.s)) {
-      dropped.push("a meal with no slot of its own");
-      continue;
-    }
-    if ("c" in v) {
-      if (isSlot(v.c) && v.c !== v.s) meals.push({ slot: v.s, link: v.c });
-      else dropped.push(`the copy at ${v.s}`);
-      continue;
-    }
-    const meal = readMeal(v, known, table, dropped);
-    if (meal) meals.push(meal);
-  }
-  // Copies of a meal that did not come through go too.
-  const own = (slot: Slot) => meals.some((m) => m.slot === slot && !isLinked(m));
-  const kept = meals.filter((m) => {
-    const ok = !isLinked(m) || own(m.link);
-    if (!ok) dropped.push(`the copy at ${m.slot}`);
-    return ok;
-  });
+  if (isObject(json.m)) return sharedMeal(json.m, known, adhoc, table, dropped);
+  if (!Array.isArray(json.d)) return fail(NO_PLAN);
+  const kept = pruneCopies(readDayMeals(json.d, known, table, dropped), dropped);
   if (!kept.some((m) => !isLinked(m)))
-    return {
-      ok: false,
-      reason: dropped.join("; ") || "The shared day has no meal that checks out.",
-    };
+    return fail(dropped.join("; ") || "The shared day has no meal that checks out.");
   return { ok: true, kind: "day", day: dayOf(kept, adhoc), dropped };
+}
+
+function sharedMeal(
+  v: Record<string, unknown>,
+  known: readonly MealTemplate[],
+  adhoc: readonly MealTemplate[],
+  table: IngredientTable,
+  dropped: string[],
+): Shared {
+  const meal = readMeal(v, known, table, dropped);
+  if (!meal) return fail(dropped.join("; ") || "The shared meal does not check out.");
+  return { ok: true, kind: "meal", meal, adhoc: adhocFor(adhoc, [meal]), dropped };
 }
 
 const isSlot = (v: unknown): v is Slot => SLOTS.includes(v as Slot);
 
+/** The pasted meals a link carries that check out, each id once. */
+function readAdhocs(v: unknown, table: IngredientTable, dropped: string[]): MealTemplate[] {
+  const adhoc: MealTemplate[] = [];
+  for (const x of Array.isArray(v) ? v.slice(0, LIMITS.adhoc) : []) {
+    const t = readAdhoc(x, table);
+    if (t && !adhoc.some((a) => a.id === t.id)) adhoc.push(t);
+    else dropped.push("a pasted meal that does not check out");
+  }
+  return adhoc;
+}
+
 /**
  * A pasted meal carried by a link: checked like a save's and like a pasted answer (no recipe
- * parts, few rows, a short name), its id the hash of its content (adhocId).
+ * parts, few rows, a short name and note), its id the hash of its content (adhocId).
  */
 function readAdhoc(v: unknown, table: IngredientTable): MealTemplate | null {
   const t = restoreTemplate(v, table);
   if (!t || t.name.length > LIMITS.name || t.items.length > LIMITS.rows) return null;
+  if ((t.note?.length ?? 0) > LIMITS.note) return null;
   if (t.items.some((i) => table.get(i.ingredient)?.recipeOnly)) return null;
   return adhocId(t) === t.id ? t : null;
+}
+
+/** A day's meals as the link lists them, each slot once. */
+function readDayMeals(
+  list: readonly unknown[],
+  known: readonly MealTemplate[],
+  table: IngredientTable,
+  dropped: string[],
+): DayMeal[] {
+  const meals: DayMeal[] = [];
+  for (const v of list.slice(0, LIMITS.meals)) {
+    const meal = readDayMeal(v, meals, known, table, dropped);
+    if (meal) meals.push(meal);
+  }
+  return meals;
+}
+
+/** One of a day's meals: a meal of its own, or a copy (`c`) of another slot's. */
+function readDayMeal(
+  v: unknown,
+  before: readonly DayMeal[],
+  known: readonly MealTemplate[],
+  table: IngredientTable,
+  dropped: string[],
+): DayMeal | null {
+  if (!isObject(v) || !isSlot(v.s) || before.some((m) => m.slot === v.s)) {
+    dropped.push("a meal with no slot of its own");
+    return null;
+  }
+  if (!("c" in v)) return readMeal(v, known, table, dropped);
+  if (isSlot(v.c) && v.c !== v.s) return { slot: v.s, link: v.c };
+  dropped.push(`the copy at ${v.s}`);
+  return null;
+}
+
+/** Copies of a meal that did not come through go too. */
+function pruneCopies(meals: readonly DayMeal[], dropped: string[]): DayMeal[] {
+  const own = (slot: Slot) => meals.some((m) => m.slot === slot && !isLinked(m));
+  return meals.filter((m) => {
+    const ok = !isLinked(m) || own(m.link);
+    if (!ok) dropped.push(`the copy at ${m.slot}`);
+    return ok;
+  });
 }
 
 function readMeal(
@@ -185,47 +233,65 @@ function readMeal(
   table: IngredientTable,
   dropped: string[],
 ): OwnMeal | null {
-  if (!isSlot(v.s) || typeof v.t !== "string") {
-    dropped.push("a meal that does not check out");
-    return null;
-  }
-  const template = templates.find((t) => t.id === v.t);
-  if (!template) {
-    dropped.push(
-      v.t.startsWith(AD_HOC)
-        ? "a pasted meal that is missing"
-        : `the meal "${v.t}" (not on the list)`,
-    );
-    return null;
-  }
-  const items: MealRow[] = [];
-  for (const r of Array.isArray(v.i) ? v.i.slice(0, LIMITS.rows) : []) {
-    const [id, grams, lock] = Array.isArray(r) ? r : [];
-    const food = typeof id === "string" ? table.get(id) : undefined;
-    if (!food || food.recipeOnly) {
-      dropped.push(
-        `the food "${String(id).slice(0, 40)}" in ${template.name} (not in the catalog)`,
-      );
-      continue;
-    }
-    if (
-      typeof grams !== "number" ||
-      !Number.isFinite(grams) ||
-      grams <= 0 ||
-      grams > LIMITS.grams
-    ) {
-      dropped.push(`${food.name} in ${template.name} (its grams do not check out)`);
-      continue;
-    }
-    items.push({ ingredient: food.id, grams, ...(lock === 1 ? { locked: true } : {}) });
-  }
+  const template = mealTemplate(v, templates, dropped);
+  if (!template) return null;
+  const items = readRows(v.i, template, table, dropped);
   if (!items.length) {
     dropped.push(`${template.name} (no food in it checks out)`);
     return null;
   }
   const meal = withTemplateRows({ template: template.id, name: template.name, items }, template);
-  return { ...meal, slot: v.s, locked: v.l === 1 };
+  return { ...meal, slot: v.s as Slot, locked: v.l === 1 };
 }
+
+/** The meal a link's meal names: on the list or pasted with it. */
+function mealTemplate(
+  v: Record<string, unknown>,
+  templates: readonly MealTemplate[],
+  dropped: string[],
+): MealTemplate | null {
+  if (!isSlot(v.s) || typeof v.t !== "string") {
+    dropped.push("a meal that does not check out");
+    return null;
+  }
+  const template = templates.find((t) => t.id === v.t);
+  if (template) return template;
+  dropped.push(
+    v.t.startsWith(AD_HOC)
+      ? "a pasted meal that is missing"
+      : `the meal "${v.t}" (not on the list)`,
+  );
+  return null;
+}
+
+/** A meal's rows that check out; each one left out is named. */
+function readRows(
+  list: unknown,
+  template: MealTemplate,
+  table: IngredientTable,
+  dropped: string[],
+): MealRow[] {
+  const items: MealRow[] = [];
+  for (const r of Array.isArray(list) ? list.slice(0, LIMITS.rows) : []) {
+    const row = readRow(r, template, table);
+    if (typeof row === "string") dropped.push(row);
+    else items.push(row);
+  }
+  return items;
+}
+
+/** One row: a food the catalog has (no recipe part), grams over 0; else why it is left out. */
+function readRow(r: unknown, template: MealTemplate, table: IngredientTable): MealRow | string {
+  const [id, grams, lock] = Array.isArray(r) ? r : [];
+  const food = typeof id === "string" ? table.get(id) : undefined;
+  if (!food || food.recipeOnly)
+    return `the food "${String(id).slice(0, 40)}" in ${template.name} (not in the catalog)`;
+  if (!isAmount(grams)) return `${food.name} in ${template.name} (its grams do not check out)`;
+  return { ingredient: food.id, grams, ...(lock === 1 ? { locked: true } : {}) };
+}
+
+const isAmount = (g: unknown): g is number =>
+  typeof g === "number" && Number.isFinite(g) && g > 0 && g <= LIMITS.grams;
 
 /** JSON, deflated, as base64url, with the version in front. */
 async function pack(json: SharedJson): Promise<string> {
