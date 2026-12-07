@@ -62,6 +62,20 @@ test("shares the whole day, locks and all, into a fresh browser", async ({ page,
   await other.context().close();
 });
 
+test("says what a shared day misses before it is loaded", async ({ page, browser }) => {
+  const grams = page.locator('[id="meal-lunch-g-0"]');
+  await grams.fill("900");
+  await grams.blur();
+  const url = await linkFrom(page, "Share day");
+  const other = await fresh(browser, page);
+  await other.goto(url);
+  const banner = other.getByRole("region", { name: "Shared plan" });
+  await expect(
+    banner.getByText(/As shared, it misses: .*\. Balance can fix most of it\./),
+  ).toBeVisible();
+  await other.context().close();
+});
+
 test("shares one meal, loaded into the slot the user picks", async ({ page, browser }) => {
   const url = await linkFrom(page, "Share this lunch");
   const lunch = await amounts(page, "lunch");
@@ -76,12 +90,17 @@ test("shares one meal, loaded into the slot the user picks", async ({ page, brow
   await other.context().close();
 });
 
-test("leaves the day alone on Ctrl+Z while the share dialog is open", async ({ page }) => {
+test("keeps notices off the share dialog, and the day alone on Ctrl+Z while it is open", async ({
+  page,
+}) => {
   const label = (await page.locator('[id="meal-lunch-g-0"]').getAttribute("aria-label"))!;
   const name = label.replace(/ grams$/, "");
   await press(page.getByRole("button", { name: `Lock ${name} amount` }));
+  await expect(page.getByText("Balance keeps its grams")).toBeVisible();
   await press(page.getByRole("button", { name: "Share day" }));
   await expect(page.getByRole("dialog").getByLabel("Link")).toHaveValue(/#v1\./);
+  // The notice from the lock does not sit over the dialog.
+  await expect(page.getByText("Balance keeps its grams")).toHaveCount(0);
   await page.keyboard.press("Control+z");
   await page.keyboard.press("Meta+z");
   await press(page.getByRole("dialog").getByRole("button", { name: "Close" }));

@@ -97,7 +97,10 @@ export function App() {
     setIncoming(null);
   };
   const linkTo = (fragment: string) => `${location.origin}${location.pathname}#${fragment}`;
-  const share = (title: string, fragment: Promise<string | null>) =>
+  /** Open a dialog: a notice from before would only sit over it, so it goes. */
+  const openDialog = () => setNotice(null);
+  const share = (title: string, fragment: Promise<string | null>) => {
+    openDialog();
     setSharing({
       title,
       link: fragment.then((f) => {
@@ -105,6 +108,7 @@ export function App() {
         return linkTo(f);
       }),
     });
+  };
 
   /** Every change goes through here, so Undo can step back through all of them. */
   const commit = (next: Partial<SavedDay>, message: string | null = null) => {
@@ -306,7 +310,10 @@ export function App() {
             onLockItem={(index, locked) => lockItem(slot, index, locked)}
             onShare={() => share(`Share this ${SLOT_NAME[slot]}`, shareMeal(day, slot))}
             onCopyPrompt={() => navigator.clipboard.writeText(buildPrompt(day, slot, MEALS, TABLE))}
-            onPaste={() => setPasting(slot)}
+            onPaste={() => {
+              openDialog();
+              setPasting(slot);
+            }}
           />
         ))}
       </main>

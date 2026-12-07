@@ -243,7 +243,9 @@ For now: a specific app to plan the user's meals from this data
   are left out and named (never a crash), at most 3 meals of 30 rows; how the shared plan
   measures up (checks, realism) shows before loading. Copy link, or the phone's share sheet. A
   pasted meal in a link must match its id (a hash of its content), so the same pasted meal loaded
-  back is one meal, never a duplicate.
+  back is one meal, never a duplicate. The banner says what a shared day misses ("As shared, it
+  misses: 1750-1800 kcal and the 30/30/40 split, and a meal is not realistic. Balance can fix
+  most of it."); a notice goes when a dialog opens, so it never sits over it.
 - 2026-12-05, swap suggestions leave out a food the row's bounds would cut short of the row's
   macro (found when adding A2 milk shifted a seeded swap test): in a re-fitted shake, halibut,
   chicken or seitan for the pea protein stopped at the row's 105 g cap, under half its protein,

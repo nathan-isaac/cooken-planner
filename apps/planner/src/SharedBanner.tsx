@@ -10,7 +10,7 @@ import {
   type Slot,
 } from "@cooken/plan";
 import { useState } from "react";
-import { SLOT_LABEL } from "./format.ts";
+import { misses, SLOT_LABEL } from "./format.ts";
 
 const button =
   "min-h-11 cursor-pointer rounded-lg border px-3.5 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50";
@@ -42,7 +42,7 @@ export function SharedBanner({
   const next =
     shared.kind === "day" ? shared.day : withSharedMeal(day, slot, shared.meal, shared.adhoc);
   const report = evaluateDay(next, MEALS, TABLE);
-  const off = report.checks.filter((c) => !c.pass);
+  const missed = misses(report.checks);
   const names =
     shared.kind === "day"
       ? shared.day.meals
@@ -97,8 +97,7 @@ export function SharedBanner({
         {shared.kind === "day"
           ? "Loading it replaces your day (Undo brings yours back)."
           : `Loading it replaces your ${SLOT_NAME[slot]} (Undo brings it back).`}
-        {off.length > 0 &&
-          ` As shared, ${off.map((c) => (c.id === "realistic" ? "a meal is not realistic" : c.label)).join(", ")}: Balance can fix most of it.`}
+        {missed && ` As shared, ${missed}. Balance can fix most of it.`}
       </p>
       {shared.dropped.length > 0 && (
         <p>Left out (not in this planner's data): {shared.dropped.join("; ")}.</p>
