@@ -240,7 +240,7 @@ function restoreMeal(
  * template lacks (a swapped-in or added food) is tied to none, so it takes the
  * bounds of an added row.
  */
-function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
+export function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
   const free = template.items.map((t, i) => ({ ingredient: t.ingredient, i }));
   const items = meal.items.map(({ ingredient, grams, locked }): MealRow => {
     const at = free.findIndex((t) => t.ingredient === ingredient);
@@ -251,7 +251,7 @@ function withTemplateRows(meal: Meal, template: MealTemplate): Meal {
 }
 
 /** A meal made up for one day: its id starts with AD_HOC, every row a known food with a role. */
-function restoreTemplate(v: unknown, table: IngredientTable): MealTemplate | null {
+export function restoreTemplate(v: unknown, table: IngredientTable): MealTemplate | null {
   if (!isObject(v) || typeof v.id !== "string" || !v.id.startsWith(AD_HOC)) return null;
   const { id, name, slot, kind, note } = v;
   if (typeof name !== "string" || !isMainSlot(slot) || !Array.isArray(v.items)) return null;

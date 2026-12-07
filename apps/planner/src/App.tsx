@@ -12,11 +12,14 @@ import {
   mealIn,
   newDay,
   MEALS,
+  openShared,
   owners,
   planned as eaten,
   removeMeal,
   setItems,
   setLocked,
+  shareDay,
+  shareMeal,
   SLOT_NAME,
   slotsOf,
   swapInDay,
@@ -29,6 +32,7 @@ import {
   type Day,
   type Meal,
   type SavedDay,
+  type Shared,
   type Suggestion,
   type Slot,
 } from "@cooken/plan";
@@ -37,6 +41,8 @@ import { DaySummary } from "./DaySummary.tsx";
 import { describeFix, FixPanel } from "./FixPanel.tsx";
 import { MealCard } from "./MealCard.tsx";
 import { PasteDialog } from "./PasteDialog.tsx";
+import { ShareDialog } from "./ShareDialog.tsx";
+import { SharedBanner } from "./SharedBanner.tsx";
 import { loadDay, saveDay } from "./storage.ts";
 
 /** A day the planner fitted, on household portions where they keep every check. */
@@ -61,10 +67,39 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   /** The slot an AI answer is being pasted into. */
   const [pasting, setPasting] = useState<Slot | null>(null);
+  /** A link being shared: its title and the link, once made. */
+  const [sharing, setSharing] = useState<{ title: string; link: Promise<string> } | null>(null);
+  /** A plan opened from a shared link, waiting to be loaded or dismissed. */
+  const [incoming, setIncoming] = useState<Shared | null>(null);
   const { day, fitted } = saved;
   const report = useMemo(() => evaluateDay(day, MEALS, TABLE), [day]);
   const fixes = useMemo(() => fixDay(day, MEALS, TABLE), [day]);
   useEffect(() => saveDay(saved), [saved]);
+
+  // A shared link (#v1.…) opens as a banner to load or dismiss; the saved day stays until then.
+  useEffect(() => {
+    const read = () => {
+      if (/^#v\d+\./.test(location.hash))
+        void openShared(location.hash, MEALS, TABLE).then(setIncoming);
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  /** Done with a shared link: take it out of the address, so a reload opens the planner as it is. */
+  const closeShared = () => {
+    history.replaceState(null, "", location.pathname + location.search);
+    setIncoming(null);
+  };
+  const linkTo = (fragment: string) => `${location.origin}${location.pathname}#${fragment}`;
+  const share = (title: string, fragment: Promise<string | null>) =>
+    setSharing({
+      title,
+      link: fragment.then((f) => {
+        if (!f) throw new Error("nothing to share");
+        return linkTo(f);
+      }),
+    });
 
   /** Every change goes through here, so Undo can step back through all of them. */
   const commit = (next: Partial<SavedDay>, message: string | null = null) => {
@@ -160,6 +195,14 @@ export function App() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            className="min-h-11 cursor-pointer rounded-full border border-line px-4 py-2.5 font-semibold hover:border-accent hover:text-accent"
+            onClick={() => share("Share this day", shareDay(day))}
+            title="A link to this day, to send or keep"
+          >
+            Share day
+          </button>
+          <button
+            type="button"
             className="min-h-11 cursor-pointer rounded-full border border-line px-4 py-2.5 font-semibold hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:text-ink"
             disabled={past.length === 0}
             onClick={undo}
@@ -191,6 +234,18 @@ export function App() {
           </button>
         </div>
       </header>
+
+      {incoming && (
+        <SharedBanner
+          shared={incoming}
+          day={day}
+          onLoad={(next, message) => {
+            commit({ day: next, fitted: false }, message);
+            closeShared();
+          }}
+          onDismiss={closeShared}
+        />
+      )}
 
       {setAside && (
         <p
@@ -249,6 +304,7 @@ export function App() {
             onItems={(items) => editItems(slot, items)}
             onSwapItem={(index, to) => swapItem(slot, index, to)}
             onLockItem={(index, locked) => lockItem(slot, index, locked)}
+            onShare={() => share(`Share this ${SLOT_NAME[slot]}`, shareMeal(day, slot))}
             onCopyPrompt={() => navigator.clipboard.writeText(buildPrompt(day, slot, MEALS, TABLE))}
             onPaste={() => setPasting(slot)}
           />
@@ -264,6 +320,10 @@ export function App() {
         >
           + Add a third meal
         </button>
+      )}
+
+      {sharing && (
+        <ShareDialog title={sharing.title} link={sharing.link} onClose={() => setSharing(null)} />
       )}
 
       {pasting && (

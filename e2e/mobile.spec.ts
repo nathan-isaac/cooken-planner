@@ -1,3 +1,4 @@
+import { press } from "./press.ts";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -98,7 +99,7 @@ test("fits a meal with whole eggs, an added tortilla and the ingredient search o
   const option = page.getByRole("listbox").getByRole("option").first();
   await expect(option).toBeVisible();
   await expectFits(page);
-  await option.click();
+  await press(option);
   await expect(page.getByRole("group", { name: /Tortilla/ })).toBeVisible();
   await expectFits(page);
 });
@@ -112,16 +113,13 @@ test("fits an unrealistic hand edit with what to change", async ({ page }) => {
 });
 
 test("fits a row's swap picker", async ({ page }) => {
-  await page
-    .getByRole("button", { name: /^Swap .+/ })
-    .first()
-    .click();
+  await press(page.getByRole("button", { name: /^Swap .+/ }).first());
   await expect(page.getByRole("listbox")).toBeVisible();
   await expectFits(page);
 });
 
 test("fits the AI paste dialog, its box in view to type into", async ({ page }) => {
-  await page.getByRole("button", { name: "Paste answer" }).first().click();
+  await press(page.getByRole("button", { name: "Paste answer" }).first());
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expectFits(page);

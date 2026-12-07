@@ -220,6 +220,8 @@ interface Props {
   onSwapItem: (index: number, ingredient: string) => void;
   /** Lock or unlock a row's grams. */
   onLockItem: (index: number, locked: boolean) => void;
+  /** Make a link to this meal. */
+  onShare: () => void;
   /** Copy a prompt asking an AI for a new meal here. */
   onCopyPrompt: () => Promise<void>;
   /** Open the paste box for the AI's answer. */
@@ -246,6 +248,7 @@ export function MealCard({
   onItems,
   onSwapItem,
   onLockItem,
+  onShare,
   onCopyPrompt,
   onPaste,
 }: Props) {
@@ -360,6 +363,16 @@ export function MealCard({
             >
               <LockIcon locked={locked} />
               {locked ? "Locked" : "Lock"}
+            </button>
+            <button
+              type="button"
+              className="min-h-11 cursor-pointer rounded-lg border border-line px-3 py-2 font-medium hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!meal}
+              onClick={onShare}
+              title="A link to this meal, to send or keep"
+              aria-label={`Share this ${slotName(slot)}`}
+            >
+              Share
             </button>
           </div>
         </div>

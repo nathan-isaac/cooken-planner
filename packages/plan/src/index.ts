@@ -9,5 +9,6 @@ export * from "./paste.ts";
 export * from "./portions.ts";
 export * from "./realism.ts";
 export * from "./saved.ts";
+export * from "./share.ts";
 export * from "./swap.ts";
 export * from "./targets.ts";
