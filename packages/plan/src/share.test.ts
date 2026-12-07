@@ -87,6 +87,66 @@ describe("a shared link (2026-12-06)", () => {
     expect(rows(loaded, "lunch")).toEqual(rows(other, "lunch"));
   });
 
+  it("never takes a pasted meal from a link that a save would not, nor one with recipe parts", async () => {
+    const template = {
+      id: "adhoc:abc",
+      name: "Gluten bowl",
+      slot: "lunch",
+      items: [{ ingredient: "vital-wheat-gluten", grams: 100, role: "protein", min: 50, max: 200 }],
+    };
+    const shared = await open(
+      await link({
+        a: [template],
+        d: [{ s: "lunch", t: "adhoc:abc", i: [["vital-wheat-gluten", 100]] }],
+      }),
+    );
+    expect(shared.ok).toBe(false);
+    if (!shared.ok) expect(shared.reason).toContain("pasted meal");
+  });
+
+  it("keeps a shared pasted meal apart from one of the same id the day already has", async () => {
+    const mine = {
+      id: "adhoc:same",
+      name: "Mine",
+      slot: "lunch" as const,
+      items: [
+        { ingredient: "brown-rice-cooked", grams: 100, role: "grain" as const, min: 50, max: 200 },
+      ],
+    };
+    const theirs = {
+      ...mine,
+      name: "Theirs",
+      items: [
+        { ingredient: "quinoa-cooked", grams: 120, role: "grain" as const, min: 50, max: 200 },
+      ],
+    };
+    const own = {
+      ...generated,
+      adhoc: [mine],
+      meals: generated.meals.map((m) =>
+        m.slot === "lunch"
+          ? {
+              ...m,
+              template: "adhoc:same",
+              name: "Mine",
+              items: [{ ingredient: "brown-rice-cooked", grams: 100 }],
+            }
+          : m,
+      ),
+    };
+    const meal = {
+      template: "adhoc:same",
+      name: "Theirs",
+      slot: "lunch" as const,
+      locked: false,
+      items: [{ ingredient: "quinoa-cooked", grams: 120 }],
+    };
+    const loaded = withSharedMeal(own, "extra", meal, [theirs]);
+    expect(loaded.adhoc.map((t) => t.name).sort()).toEqual(["Mine", "Theirs"]);
+    expect(mealIn(loaded, "extra")!.template).not.toBe("adhoc:same");
+    expect(mealIn(loaded, "lunch")!.template).toBe("adhoc:same");
+  });
+
   it("carries a meal pasted from an AI answer with it", async () => {
     const prompt = buildPrompt(generated, "lunch", MEALS, TABLE);
     const dayHash = /"dayHash":\s*"([0-9a-f]+)"/.exec(prompt)![1];

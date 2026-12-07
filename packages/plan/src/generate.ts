@@ -3,6 +3,7 @@ import {
   distance,
   evaluateDay,
   isLinked,
+  unlockedRow,
   mealCount,
   mealIn,
   owners,
@@ -32,13 +33,6 @@ import { TARGETS } from "./targets.ts";
 
 const isWalnut = (p: MealRow, table: IngredientTable) =>
   lookup(table, p.ingredient).tags?.includes("walnut") ?? false;
-/** A row with its ingredient lock taken off. */
-function unlocked(p: MealRow): MealRow {
-  const row = { ...p };
-  delete row.locked;
-  return row;
-}
-
 /** A walnut row the planner may resize: in an unlocked meal, not locked by the user. */
 const isFreeWalnut = (p: MealRow, table: IngredientTable) => isWalnut(p, table) && !p.locked;
 
@@ -311,7 +305,7 @@ export function newDay(day: Day, templates: readonly MealTemplate[], table: Ingr
     ...day,
     meals: day.meals
       .filter((m) => mealIn(day, m.slot)?.locked)
-      .map((m) => (isLinked(m) ? m : { ...m, items: m.items.map(unlocked) })),
+      .map((m) => (isLinked(m) ? m : { ...m, items: m.items.map(unlockedRow) })),
   };
   const choices = choicesFor(slot, templatesOf(day, templates)).filter(
     (t) => t.id !== mealIn(day, slot)?.template,

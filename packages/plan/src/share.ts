@@ -1,4 +1,4 @@
-import { AD_HOC, isLinked, mealIn, type Day, type DayMeal, type OwnMeal } from "./day.ts";
+import { AD_HOC, dayOf, isLinked, mealIn, type Day, type DayMeal, type OwnMeal } from "./day.ts";
 import { SLOTS, type MealRow, type MealTemplate, type Slot } from "./fit.ts";
 import { isObject } from "./json.ts";
 import type { IngredientTable } from "./nutrition.ts";
@@ -13,7 +13,15 @@ import { restoreTemplate, withTemplateRows } from "./saved.ts";
 export const SHARE_VERSION = 1;
 
 /** The most a link may carry: its text, the JSON inside, and rows in a meal. */
-const LIMITS = { link: 8000, json: 65536, rows: 30, meals: 3, adhoc: 3, grams: 5000 } as const;
+const LIMITS = {
+  link: 8000,
+  json: 65536,
+  rows: 30,
+  meals: 3,
+  adhoc: 3,
+  grams: 5000,
+  name: 80,
+} as const;
 
 interface SharedMealJson {
   /** Slot. */
@@ -51,9 +59,9 @@ const mealJson = (meal: OwnMeal): SharedMealJson => ({
   i: rowsOf(meal),
 });
 
-/** The day's pasted meals that these meals eat, as the save keeps them. */
-const adhocFor = (day: Day, meals: readonly OwnMeal[]) =>
-  day.adhoc.filter((t) => meals.some((m) => m.template === t.id));
+/** The pasted meals that these meals eat, as the save keeps them. */
+const adhocFor = (adhoc: readonly MealTemplate[], meals: readonly OwnMeal[]) =>
+  adhoc.filter((t) => meals.some((m) => m.template === t.id));
 
 /** The link fragment (without `#`) for the whole day. */
 export async function shareDay(day: Day): Promise<string> {
@@ -61,7 +69,7 @@ export async function shareDay(day: Day): Promise<string> {
   const json: SharedJson = {
     d: day.meals.map((m) => (isLinked(m) ? { s: m.slot, c: m.link } : mealJson(m))),
   };
-  const adhoc = adhocFor(day, own);
+  const adhoc = adhocFor(day.adhoc, own);
   if (adhoc.length) json.a = adhoc;
   return pack(json);
 }
@@ -71,7 +79,7 @@ export async function shareMeal(day: Day, slot: Slot): Promise<string | null> {
   const meal = mealIn(day, slot);
   if (!meal) return null;
   const json: SharedJson = { m: mealJson({ ...meal, slot }) };
-  const adhoc = adhocFor(day, [meal]);
+  const adhoc = adhocFor(day.adhoc, [meal]);
   if (adhoc.length) json.a = adhoc;
   return pack(json);
 }
@@ -115,7 +123,7 @@ function readShared(
 ): Shared {
   const dropped: string[] = [];
   const adhoc = (Array.isArray(json.a) ? json.a.slice(0, LIMITS.adhoc) : [])
-    .map((t) => restoreTemplate(t, table))
+    .map((t) => readAdhoc(t, table))
     .filter((t): t is MealTemplate => {
       if (!t) dropped.push("a pasted meal that no longer checks out");
       return t !== null;
@@ -125,7 +133,7 @@ function readShared(
     const meal = readMeal(json.m, known, table, dropped);
     if (!meal)
       return { ok: false, reason: dropped.join("; ") || "The shared meal does not check out." };
-    return { ok: true, kind: "meal", meal, adhoc: adhocFor({ meals: [], adhoc }, [meal]), dropped };
+    return { ok: true, kind: "meal", meal, adhoc: adhocFor(adhoc, [meal]), dropped };
   }
   if (!Array.isArray(json.d)) return { ok: false, reason: "This link holds no shared plan." };
   const meals: DayMeal[] = [];
@@ -144,46 +152,26 @@ function readShared(
   }
   // Copies of a meal that did not come through go too.
   const own = (slot: Slot) => meals.some((m) => m.slot === slot && !isLinked(m));
-  const kept = meals
-    .filter((m) => {
-      const ok = !isLinked(m) || own(m.link);
-      if (!ok) dropped.push(`the copy at ${m.slot}`);
-      return ok;
-    })
-    .sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
+  const kept = meals.filter((m) => {
+    const ok = !isLinked(m) || own(m.link);
+    if (!ok) dropped.push(`the copy at ${m.slot}`);
+    return ok;
+  });
   if (!kept.some((m) => !isLinked(m)))
     return {
       ok: false,
       reason: dropped.join("; ") || "The shared day has no meal that checks out.",
     };
-  const eaten = new Set(kept.flatMap((m) => (isLinked(m) ? [] : [m.template])));
-  return {
-    ok: true,
-    kind: "day",
-    day: { meals: kept, adhoc: adhoc.filter((t) => eaten.has(t.id)) },
-    dropped,
-  };
+  return { ok: true, kind: "day", day: dayOf(kept, adhoc), dropped };
 }
 
 const isSlot = (v: unknown): v is Slot => SLOTS.includes(v as Slot);
 
-/**
- * The day with a shared meal eaten at `slot` (the slot added when the day has none there yet):
- * its grams and locks as shared, its pasted meal brought along; copies of the slot follow it.
- */
-export function withSharedMeal(
-  day: Day,
-  slot: Slot,
-  meal: OwnMeal,
-  adhoc: readonly MealTemplate[],
-): Day {
-  const brought = adhoc.filter((t) => !day.adhoc.some((a) => a.id === t.id));
-  const meals = [...day.meals.filter((m) => m.slot !== slot), { ...meal, slot }].sort(
-    (a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot),
-  );
-  // A pasted meal goes once no meal eats it (as everywhere else).
-  const eaten = new Set(meals.flatMap((m) => (isLinked(m) ? [] : [m.template])));
-  return { meals, adhoc: [...day.adhoc, ...brought].filter((t) => eaten.has(t.id)) };
+/** A pasted meal carried by a link: checked like a save's, and like a pasted answer (no recipe parts, few rows, a short name). */
+function readAdhoc(v: unknown, table: IngredientTable): MealTemplate | null {
+  const t = restoreTemplate(v, table);
+  if (!t || t.name.length > LIMITS.name || t.items.length > LIMITS.rows) return null;
+  return t.items.every((i) => !table.get(i.ingredient)?.recipeOnly) ? t : null;
 }
 
 function readMeal(

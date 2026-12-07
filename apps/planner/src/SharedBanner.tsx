@@ -2,6 +2,7 @@ import {
   evaluateDay,
   MEALS,
   SLOT_NAME,
+  SLOTS,
   TABLE,
   withSharedMeal,
   type Day,
@@ -49,7 +50,6 @@ export function SharedBanner({
           .filter(Boolean)
           .join(" · ")
       : shared.meal.name;
-  const slots: Slot[] = ["breakfast", "lunch", "extra"];
   return (
     <Frame
       tone="info"
@@ -68,7 +68,7 @@ export function SharedBanner({
                 onChange={(e) => setSlot(e.target.value as Slot)}
                 className="min-h-11 cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 pointer-coarse:text-base"
               >
-                {slots.map((s) => (
+                {SLOTS.map((s) => (
                   <option key={s} value={s}>
                     {SLOT_LABEL[s]}
                   </option>

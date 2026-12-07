@@ -21,6 +21,7 @@ export function ShareDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const canShare = typeof navigator.share === "function";
   useEffect(() => {
@@ -28,7 +29,7 @@ export function ShareDialog({
     let live = true;
     link.then(
       (u) => live && setUrl(u),
-      () => live && setUrl(null),
+      () => live && setFailed(true),
     );
     return () => {
       live = false;
@@ -79,7 +80,7 @@ export function ShareDialog({
           ref={input}
           id="share-link"
           readOnly
-          value={url ?? "Making the link…"}
+          value={url ?? (failed ? "Could not make the link" : "Making the link…")}
           onFocus={(e) => e.currentTarget.select()}
           className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 font-mono text-[12.5px] pointer-coarse:min-h-11 pointer-coarse:text-base"
         />

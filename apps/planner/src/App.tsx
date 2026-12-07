@@ -18,6 +18,7 @@ import {
   removeMeal,
   setItems,
   setLocked,
+  setRowLocked,
   shareDay,
   shareMeal,
   SLOT_NAME,
@@ -70,7 +71,7 @@ export function App() {
   /** A link being shared: its title and the link, once made. */
   const [sharing, setSharing] = useState<{ title: string; link: Promise<string> } | null>(null);
   /** A plan opened from a shared link, waiting to be loaded or dismissed. */
-  const [incoming, setIncoming] = useState<Shared | null>(null);
+  const [incoming, setIncoming] = useState<{ hash: string; shared: Shared } | null>(null);
   const { day, fitted } = saved;
   const report = useMemo(() => evaluateDay(day, MEALS, TABLE), [day]);
   const fixes = useMemo(() => fixDay(day, MEALS, TABLE), [day]);
@@ -79,8 +80,12 @@ export function App() {
   // A shared link (#v1.…) opens as a banner to load or dismiss; the saved day stays until then.
   useEffect(() => {
     const read = () => {
-      if (/^#v\d+\./.test(location.hash))
-        void openShared(location.hash, MEALS, TABLE).then(setIncoming);
+      const hash = location.hash;
+      if (!/^#v\d+\./.test(hash)) return;
+      // A later link wins: a slower read of an earlier one is dropped.
+      void openShared(hash, MEALS, TABLE).then((s) => {
+        if (location.hash === hash) setIncoming({ hash, shared: s });
+      });
     };
     read();
     window.addEventListener("hashchange", read);
@@ -151,15 +156,9 @@ export function App() {
   };
   /** Lock or unlock a row's amount: no grams change, so the day stays as fitted as it was. */
   const lockItem = (slot: Slot, index: number, locked: boolean) => {
-    const items = (mealIn(day, slot)?.items ?? []).map((p, i) => {
-      if (i !== index) return p;
-      const row = { ...p, locked: true };
-      if (!locked) delete (row as { locked?: boolean }).locked;
-      return row;
-    });
-    const name = TABLE.get(items[index]?.ingredient ?? "")?.name;
+    const name = TABLE.get(mealIn(day, slot)?.items[index]?.ingredient ?? "")?.name;
     commit(
-      { day: setItems(day, slot, items) },
+      { day: setRowLocked(day, slot, index, locked) },
       locked ? `Locked ${name}: Balance keeps its grams.` : `Unlocked ${name}.`,
     );
   };
@@ -237,7 +236,8 @@ export function App() {
 
       {incoming && (
         <SharedBanner
-          shared={incoming}
+          key={incoming.hash}
+          shared={incoming.shared}
           day={day}
           onLoad={(next, message) => {
             commit({ day: next, fitted: false }, message);

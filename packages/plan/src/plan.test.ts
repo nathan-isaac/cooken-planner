@@ -12,6 +12,7 @@ import {
   newDay,
   setItems,
   setLocked,
+  setRowLocked,
   snapDay,
   swapInDay,
   swapMeal,
@@ -473,6 +474,17 @@ describe("an ingredient locked (2026-12-06)", () => {
     const fitted = balanceDay(day, MEALS, TABLE);
     const walnuts = at(fitted, "breakfast")!.items.filter((p) => p.ingredient === "walnuts");
     expect(walnuts.map((p) => p.grams)).toEqual([20]);
+  });
+
+  it("is set and taken off one row at a time, its grams as they are", () => {
+    const locked = setRowLocked(start, "lunch", 0, true);
+    expect(at(locked, "lunch")!.items[0]).toEqual({
+      ...at(start, "lunch")!.items[0],
+      locked: true,
+    });
+    expect(at(setRowLocked(locked, "lunch", 0, false), "lunch")!.items).toEqual(
+      at(start, "lunch")!.items,
+    );
   });
 
   it("is undone by a new day, which starts unlocked (meal locks stay)", () => {

@@ -142,6 +142,49 @@ export const setItems = (day: Day, slot: Slot, items: MealRow[]): Day =>
 export const setLocked = (day: Day, slot: Slot, locked: boolean): Day =>
   update(day, slot, (m) => ({ ...m, locked }));
 
+/** A row with its ingredient lock taken off. */
+export function unlockedRow(p: MealRow): MealRow {
+  const row = { ...p };
+  delete row.locked;
+  return row;
+}
+
+/** Lock or unlock one row's grams at a slot (a copy's, in the meal it copies). */
+export const setRowLocked = (day: Day, slot: Slot, index: number, locked: boolean): Day =>
+  update(day, slot, (m) => ({
+    ...m,
+    items: m.items.map((p, i) =>
+      i !== index ? p : locked ? { ...p, locked: true } : unlockedRow(p),
+    ),
+  }));
+
+/** A day of these meals (in slot order) and the pasted meals they eat. */
+export const dayOf = (meals: readonly DayMeal[], adhoc: readonly MealTemplate[]): Day =>
+  withMeals({ meals: [], adhoc }, meals);
+
+/**
+ * The day with a shared meal eaten at `slot` (added when the day has none there): its grams and
+ * locks as shared, its pasted meal brought along; copies of the slot follow it. A pasted meal of
+ * the same id but other rows than one the day has comes in under an id of its own.
+ */
+export function withSharedMeal(
+  day: Day,
+  slot: Slot,
+  meal: OwnMeal,
+  adhoc: readonly MealTemplate[],
+): Day {
+  let template = meal.template;
+  const brought: MealTemplate[] = [];
+  for (const t of adhoc) {
+    const mine = day.adhoc.find((a) => a.id === t.id);
+    if (mine && JSON.stringify(mine) === JSON.stringify(t)) continue;
+    const id = mine ? `${t.id}-shared` : t.id;
+    if (t.id === template) template = id;
+    brought.push({ ...t, id });
+  }
+  return put({ ...day, adhoc: [...day.adhoc, ...brought] }, { ...meal, template, slot });
+}
+
 /** A copy of the meal at `slot` becomes a meal of its own at `at`, same grams and lock. */
 const freeCopy = (meal: OwnMeal, at: Slot): OwnMeal => ({
   ...meal,
