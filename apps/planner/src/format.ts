@@ -52,7 +52,7 @@ const MISSED: Partial<Record<Check["id"], string>> = {
 };
 
 /**
- * What a day misses, in words ("it misses: 1750-1800 kcal, the 30/30/40 split, and a meal is not
+ * What a day misses, in words ("it misses: 1750-1770 kcal, the 30/30/40 split, and a meal is not
  * realistic"); null when it misses nothing.
  */
 export function misses(checks: readonly Check[]): string | null {

@@ -62,7 +62,15 @@ describe("generating a day", () => {
     () => {
       // 2026-12-05, protein powder at most 2 scoops: pancakes + garbanzos missed 30% protein;
       // 2026-12-06, the pancake batch weighed (796 g, not the 725 g estimate): every pair meets.
-      const misses: Record<string, string[]> = {};
+      // 2026-12-22, the day capped at 1770 kcal (was 1800): pancakes + garbanzos cannot reach
+      // 40 g fiber and 30% protein under it, and no aim meets the day.
+      const misses: Record<string, string[]> = {
+        "whole-wheat-pancakes + garbanzos-rice": [
+          "kcal: 1774 kcal",
+          "macros: 29% / 32% / 38%",
+          "fiber-veg: 40 g fiber, 430 g vegetables",
+        ],
+      };
       let real = 0;
       for (const b of breakfasts)
         for (const l of lunches) {
@@ -142,7 +150,8 @@ describe("locks", () => {
     // at 29% protein, and the pancake breakfast (at least 120 g pancakes) at 28%.
     const misses: Record<string, string[]> = {
       "overnight-oats around locked lunch": ["macros: 29% / 34% / 38%"],
-      "whole-wheat-pancakes around locked lunch": ["macros: 27% / 34% / 39%"],
+      // 2026-12-22, the day capped at 1770 kcal: the pancake breakfast also lands over it.
+      "whole-wheat-pancakes around locked lunch": ["kcal: 1777 kcal", "macros: 27% / 34% / 39%"],
       // 2026-12-06: with broccoli at most 200 g, black beans, seitan steaks, salmon and chicken
       // breast missed 40 g fiber around the locked eggs until each got a second vegetable.
     };
@@ -372,6 +381,20 @@ describe("day checks", () => {
     expect(report.totals.kcal).toBeCloseTo(egg.kcal + walnut.kcal / 2);
     expect(report.totals.protein).toBeCloseTo(egg.protein + walnut.protein / 2);
     expect(report.eggs).toBe(2);
+  });
+
+  it("caps the day at 1770 kcal (2026-12-22)", () => {
+    const day = generateDay(EMPTY_DAY, MEALS, TABLE);
+    const kcal = (d: Day) => evaluateDay(d, MEALS, TABLE).checks.find((c) => c.id === "kcal")!;
+    expect(kcal(day).pass).toBe(true);
+    // Olive oil on the lunch until the day is at 1785 kcal: over 1770, under the old 1800.
+    const oil = TABLE.get("olive-oil-ev")!.per100g.kcal / 100;
+    const extra = (1785 - evaluateDay(day, MEALS, TABLE).totals.kcal) / oil;
+    const over = setItems(day, "lunch", [
+      ...at(day, "lunch")!.items,
+      { ingredient: "olive-oil-ev", grams: extra },
+    ]);
+    expect(kcal(over)).toMatchObject({ label: "1750-1770 kcal", pass: false, detail: "1785 kcal" });
   });
 
   it("an empty day misses its meals and kcal", () => {

@@ -240,8 +240,9 @@ describe("snapping a day to household portions", () => {
     // shake or yogurt (the pancake breakfast with soy milk and tofu): 198. 2026-12-06, steamed
     // broccoli at most 200 g and chia in the pancake breakfast: 201; a second vegetable in the
     // four lunches broccoli was the only one of: 198 (the user accepted it); the pancake batch
-    // weighed (796 g): 197.
-    expect(snapped).toBeGreaterThanOrEqual(197);
+    // weighed (796 g): 197. 2026-12-22, the day capped at 1770 kcal (a 20 kcal range, was 50):
+    // 182.
+    expect(snapped).toBeGreaterThanOrEqual(182);
     const unlinked = unlinkMeal(
       balanceDay(linkMeal(pair("overnight-oats", "haystacks"), "extra", "lunch"), MEALS, TABLE),
       "extra",

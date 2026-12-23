@@ -13,19 +13,19 @@ describe("what a shared day misses, in words (2026-12-06)", () => {
   it("lists what it misses, then says a meal is not realistic", () => {
     expect(
       misses([
-        check("kcal", false, "1750-1800 kcal"),
+        check("kcal", false, "1750-1770 kcal"),
         check("macros", false),
         check("walnuts", true),
         check("realistic", false),
       ]),
-    ).toBe("it misses: 1750-1800 kcal and the 30/30/40 split, and a meal is not realistic");
+    ).toBe("it misses: 1750-1770 kcal and the 30/30/40 split, and a meal is not realistic");
     expect(
       misses([
-        check("kcal", false, "1750-1800 kcal"),
+        check("kcal", false, "1750-1770 kcal"),
         check("macros", false),
         check("fiber-veg", false),
       ]),
-    ).toBe("it misses: 1750-1800 kcal, the 30/30/40 split and 40 g fiber or 1 lb vegetables");
+    ).toBe("it misses: 1750-1770 kcal, the 30/30/40 split and 40 g fiber or 1 lb vegetables");
   });
 
   it("reads right for one miss, only realism, or nothing", () => {

@@ -113,7 +113,8 @@ describe("the same meal twice", () => {
     // of the beans and steamed broccoli: 222. 2026-12-05, protein powder at most 2 scoops in a
     // shake or yogurt: two pancake breakfasts (each at least 120 g pancakes, 240 g soy milk and
     // 50 g tofu) leave too little of the day for protein; 20 of their 21 days miss it: 203.
-    expect(linkedOn).toBeGreaterThanOrEqual(203);
+    // 2026-12-22, the day capped at 1770 kcal: 202.
+    expect(linkedOn).toBeGreaterThanOrEqual(202);
   });
 
   it("puts the walnuts in a meal eaten twice at half the 1/4 cup each", () => {

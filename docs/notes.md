@@ -13,8 +13,9 @@ Key notes from the user, newest last. Read this first; keep work focused on it.
   adjusts the chosen meal's grams and fills / fits the other meal to hit the daily targets.
 - Locking a meal keeps it fixed while the other one is regenerated.
 - Show per-meal and day totals vs targets clearly.
-- Daily targets: 1750-1800 kcal, 30/30/40 protein/carbs/fat, fiber >= 40 g or 1 lb vegetables,
-  1/4 cup walnuts, no snacks, everything in grams.
+- Daily targets: 1750-1770 kcal (1770 the limit since 2026-12-22, was 1800), 30/30/40
+  protein/carbs/fat, fiber >= 40 g or 1 lb vegetables, 1/4 cup walnuts, no snacks, everything in
+  grams.
 - Out of scope for now: weekday rules (Wed shake, eggs M/T/Th/F, chicken / fish once on W/Th/F) and
   "all breakfasts / lunches equal". They stay in the raw data as background.
 
@@ -27,8 +28,9 @@ For now: a specific app to plan the user's meals from this data
 
 - Everything is measured in grams.
 - 2 meals a day, Mon-Sun: breakfast and lunch. No snacks.
-- Daily: 1750-1800 kcal; macros 30% protein / 30% carbs / 40% fat;
-  1 lb (454 g) vegetables or at least 40 g fiber; 1/4 cup walnuts (~29 g).
+- Daily: 1750-1770 kcal (limit 1770 since 2026-12-22,
+  [raw/2026-12-22-kcal-limit.md](raw/2026-12-22-kcal-limit.md)); macros 30% protein / 30% carbs /
+  40% fat; 1 lb (454 g) vegetables or at least 40 g fiber; 1/4 cup walnuts (~29 g).
 - Wednesday breakfast is a protein shake.
 - Eggs at least on Mon, Tue, Thu, Fri; at most 3 eggs per meal.
 - Chicken once per week, on Wed, Thu or Fri.
@@ -531,6 +533,12 @@ What changed:
 
 - Macro % is share of energy from protein (4 kcal/g), carbs (4 kcal/g, incl. fiber) and fat (9 kcal/g).
 - Daily macro tolerance: within 2 percentage points of 30/30/40.
+- Daily kcal (2026-12-22): 1770 is the ceiling, the floor stays 1750 (a 20 kcal range, was 50);
+  one source, `TARGETS.kcal` in packages/plan/src/targets.ts, feeds the checks, the fit's aim
+  (the middle, 1760), the fix suggestions and every label. Under it, pancakes + garbanzos-rice
+  cannot reach 40 g fiber and 30% protein (it lands at 1774 kcal), the pancake breakfast around
+  the locked eggs lunch lands at 1777 kcal, and fewer days with a lunch eaten twice snap to
+  household portions (182 of 231, was 197).
 - Nutrition values per 100 g from USDA FoodData Central via Statitrak's catalog unless noted per item.
 - Fitting keeps each meal close to its recipe (2026-11-30): every template row has a role and
   absolute gram bounds in `packages/plan/data/meals.json` (for now the old 40%..3x of the recipe
